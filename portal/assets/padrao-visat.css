@@ -3,3 +3,21 @@ html,body{background:#FAF8F5!important;font-family:Roboto,Arial,sans-serif!impor
 html:not(.visat-inicio) header.visat-top-logos{display:none!important}.visat-inicio .brand{position:static!important;display:flex!important;background:transparent!important;border:0!important;padding:0!important;overflow:visible!important;aspect-ratio:auto!important;box-shadow:none!important;width:auto!important;max-width:48%!important}.visat-inicio .brand img{position:static!important;transform:none!important}.visat-com-menu>[data-visat-navegacao]{background:#112C45!important}.visat-pesquisa{grid-column:2;background:#112C45;color:#fff;padding:10px 24px;min-width:0}.visat-pesquisa form{display:flex;gap:8px}.visat-pesquisa input{min-width:0;flex:1;min-height:40px;border:1px solid #8295a5;border-radius:6px;background:#fff;color:#112C45;padding:8px 12px;font:16px Roboto,Arial,sans-serif}.visat-pesquisa button{min-height:40px;padding:8px 14px;border:1px solid #fff;border-radius:6px;background:transparent;color:#fff;font:700 15px Roboto,Arial,sans-serif}.visat-pesquisa ul{margin:8px 0 0;padding:0;list-style:none}.visat-pesquisa a{display:block;color:#fff;padding:8px 4px}.visat-pesquisa p{margin:8px 0 0;font-size:14px}@media(max-width:799px){.visat-pesquisa{grid-column:1/-1;padding:10px 14px}}
 
 html.visat-replica-nativa,html.visat-replica-nativa body{background:#FAF8F5!important}.replica-conteudo section.access{padding:0!important;margin:0!important}.replica-conteudo header.visat-top-logos{margin-bottom:18px!important}html.visat-replica-nativa body.visat-com-menu{grid-template-rows:auto auto 1fr auto!important}html.visat-replica-nativa body :is(main,#conteudo) h1{font:700 22px/1.3 Roboto,Arial,sans-serif!important;color:#112C45!important;text-transform:uppercase!important;text-align:left!important}html.visat-replica-nativa body :is(main,#conteudo) h2{font:700 18px/1.35 Roboto,Arial,sans-serif!important;color:#112C45!important}.replica-conteudo main details>summary{font:700 18px/1.35 Roboto,Arial,sans-serif;color:#112C45}
+
+/* Acidentes de trabalho no Google Sites: alinhar ao ícone do menu lateral. */
+html[data-modo="oficial"]:has(#pack-mb) {
+  --visat-margem-menu-lateral: 15px;
+}
+
+html[data-modo="oficial"]:has(#pack-mb) .replica-conteudo {
+  margin-inline: 0 auto !important;
+  padding-inline: var(--visat-margem-menu-lateral) !important;
+}
+
+html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa {
+  padding-inline: var(--visat-margem-menu-lateral);
+}
+
+html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa form {
+  max-width: calc(76rem - 2 * var(--visat-margem-menu-lateral));
+}
