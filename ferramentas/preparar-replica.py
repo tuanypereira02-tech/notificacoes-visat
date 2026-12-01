@@ -155,7 +155,7 @@ def safe_pdf_module(source: str) -> str:
 
 
 def local_search(source: str) -> str:
-    old = "a.href='https://sites.google.com/view/visat-sms-pmf/'+encodeURIComponent(slug);a.target='_top';"
+    old = "a.href=window.VisatPortal.url(slug);a.target='_top';"
     new = "a.href='../conteudo/'+" + json.dumps(ROUTES, ensure_ascii=False, separators=(",", ":")) + "[slug];a.target='_self';"
     return replace_once(source, old, new, "navegação da pesquisa")
 
@@ -206,6 +206,9 @@ def assert_local_resource(bundle: dict[str, bytes], origin: str, value: str) -> 
     if parsed.scheme or parsed.netloc or not parsed.path:
         return
     path = PurePosixPath(origin).parent / unquote(parsed.path)
+    # Única exceção: o modo-visat compartilhado do portal (portal/assets), fora da pasta fichas/.
+    if origin == "consulta-sites.html" and parsed.path == "../assets/modo-visat.js":
+        return
     # Recursos executáveis/mídia nunca devem sair da cópia; links de navegação
     # são verificados pelo portal, não entram nesta lista de recursos.
     if path.is_absolute() or ".." in path.parts or str(path) not in bundle:
@@ -262,6 +265,8 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     if not csp:
         raise ReplicaError("A fonte não contém a política de segurança esperada.")
     html = html[:csp.end()] + '\n  <script src="assets/replica-fichas.js"></script>' + html[csp.end():]
+    # Na réplica, a navegação usa o modo-visat da própria cópia (portal/assets) e as rotas locais.
+    html = re.sub(r'src="\.\./portal/assets/modo-visat\.js(\?[^"]*)?" data-visat-apenas-rotas', 'src="../assets/modo-visat.js"', html)
     inline_styles = re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S | re.I)
     html = re.sub(r"<style\b[^>]*>.*?</style>", "", html, flags=re.S | re.I)
     html = replace_once(html, "</head>", '<meta name="robots" content="noindex,nofollow">\n<link rel="stylesheet" href="assets/replica-fichas.css">\n</head>', "cabeçalho")
