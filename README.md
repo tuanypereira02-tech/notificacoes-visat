@@ -2,6 +2,8 @@
 
 ## Portal compartilhado com Google Sites e réplica
 
+Estrutura atual: `portal/` (páginas do Sites e da réplica), `site-visat/` (fichas oficiais de Como notificar), `ferramentas/` e `docs/`. A versão antiga da raiz foi retirada em 01/12/2026; `index.html` e `notificacao.html` apenas redirecionam para Como notificar.
+
 As páginas públicas estão em [portal/](portal/) e a operação está descrita no
 [guia de atualização conjunta](docs/portal-publicacao.md). A rotina publicar.sh
 prepara e confere a cópia de teste antes de enviar os arquivos. A ligação das
@@ -136,7 +138,7 @@ Decisões da comparação entre VISAT via Link, site de Notificações da VE, Go
 Lógica conjunta de preenchimento no bloco "Empresa ou empregador": qualquer dado, em qualquer ordem, reduz as opções dos demais —
 CNPJ completo ou raiz (8 dígitos), nome, CNAE (código do Sinan ou texto, ex.: "padaria"), município, CEP, bairro, endereço e número.
 
-- `js/teste/localizador-empregador.js` e `css/teste/localizador-empregador.css` (só na réplica, via `ferramentas/gerar-replica.py`).
+- `js/teste/localizador-empregador.js` e `css/teste/localizador-empregador.css` (só na réplica).
 - Base: empresas já cadastradas pela VISAT (`data/empresas-visat.json`); sem resultado, valem a lista online do nome e a consulta do CNPJ.
 - Nome com palavra de atividade (ex.: "panificadora") encontra também as empresas pela atividade (selo "Pela atividade");
   a lista do CNAE mostra só as atividades das empresas compatíveis com os dados já preenchidos, com o total de empresas

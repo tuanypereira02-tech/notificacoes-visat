@@ -132,15 +132,6 @@ A cópia contém formulários, PDF e tabelas locais, mas ainda depende de servi�
 externos para certas consultas opcionais de CBO, CID, CEP e CNPJ, fontes e
 referências. Ver portal/fichas/README.md. Não é totalmente offline.
 
-## Importação pontual
-
-montar-portal.py importa uma réplica antiga para conferência. Não é o comando
-cotidiano de publicação. Exige origem completa e destino novo:
-
-    python3 ferramentas/montar-portal.py --origem CAMINHO/site --output CAMINHO/importacao-nova
-
-Recusa destino existente e nunca substitui portal/. Comparar antes de integrar
-para evitar reintroduzir textos antigos.
 
 ## Referências de configuração
 
