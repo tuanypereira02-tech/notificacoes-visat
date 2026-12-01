@@ -376,7 +376,12 @@
         if (!exatos.length) exatos = lista.filter(function (x) { return norm(x.v) === valor; });
         if (exatos.length > 1 && uf) exatos = exatos.filter(function (x) { return norm(x.uf) === norm(uf); });
         if (exatos.length === 1) {
-          if (semPreencher !== true || (codigoDerivado && !codigoDerivado.value)) aoEscolher(exatos[0]);
+          var item = exatos[0];
+          // Um evento sintético pode validar a apresentação, mas não pode
+          // confirmar outro município enquanto o código antigo estiver no campo.
+          if (semPreencher === true && codigoDerivado?.value &&
+              norm(codigoDerivado.value) !== norm(item.c)) return;
+          if (semPreencher !== true || (codigoDerivado && !codigoDerivado.value)) aoEscolher(item);
           input.dataset.visatConfirmado = norm(input.value);
           estadoCodigo(input, 'validado', tipo, exatos[0].c);
         } else {
