@@ -1,0 +1,32 @@
+.notice .visat-resumo-abrir {
+  display: inline-grid; place-items:center; vertical-align:middle; margin-inline-start:.55rem;
+  width:1.85rem; height:1.85rem; padding:0; border:1px solid #977900; border-radius:50%;
+  background:#f5d745; color:#342900; cursor:pointer; font:700 1.22rem/1 Arial,sans-serif;
+}
+.visat-resumo-abrir:focus-visible, .visat-resumo-dialog :focus-visible { outline:3px solid #195e8c;outline-offset:2px; }
+.visat-resumo-dialog {
+  position:fixed; inset:0; margin:auto; width:min(43rem,calc(100vw - 2rem)); max-height:82vh;
+  padding:0; border:1px solid #b6c4ce; border-radius:12px; background:#fff;color:#112c45;
+  box-shadow:0 16px 64px #112c4540; font:400 1rem/1.5 Roboto,Arial,sans-serif; text-align:left;
+}
+.visat-resumo-dialog::backdrop { background:#112c4577; }
+.visat-resumo-dialog .vr-topo { position:sticky; top:0; z-index:1; padding:1rem 1.25rem; border-bottom:1px solid #dde4e9;background:#fff; }
+.visat-resumo-dialog .vr-titulo { display:flex;align-items:center;justify-content:space-between;gap:1rem; }
+.visat-resumo-dialog h2,.visat-resumo-dialog h3,.visat-resumo-dialog p { margin:0; }
+.visat-resumo-dialog h2 { font-size:1.25rem; color:#112c45; }
+.visat-resumo-dialog h3 { font-size:1.05rem; color:#195e8c; }
+.visat-resumo-dialog .vr-fechar,.visat-resumo-dialog select { padding:.35rem .55rem;border:1px solid #a9b9c5;border-radius:.4rem;background:white;color:#112c45;font:inherit; }
+.visat-resumo-dialog .vr-fechar { cursor:pointer; }
+.visat-resumo-dialog .vr-filtros { display:flex; flex-wrap:wrap; gap:.4rem 1rem; margin-top:.55rem; font-size:.86rem; }
+.visat-resumo-dialog label { display:flex; align-items:center; gap:.4rem; }
+.visat-resumo-dialog .vr-corpo { padding:1rem 1.25rem; }
+.visat-resumo-dialog .vr-contagem { color:#405461; font-size:.87rem; padding-bottom:.8rem; }
+.visat-resumo-dialog section + section { margin-top:1.25rem; }
+.visat-resumo-dialog ol { list-style:none; padding:0; margin:0; }
+.visat-resumo-dialog li { padding:.7rem 0; border-bottom:1px solid #e3e8eb; overflow-wrap:anywhere; }
+.visat-resumo-dialog li p { white-space:pre-line; margin-top:.2rem; }
+.visat-resumo-dialog .vr-local { font-size:.88rem; color:#405461; }
+@media print { .visat-resumo-abrir,.visat-resumo-dialog { display:none!important; } }
+.visat-resumo-dialog li.vr-selecionado {
+  background:#f1f6f9; border-inline-start:4px solid #195e8c; padding-inline:.75rem;
+}

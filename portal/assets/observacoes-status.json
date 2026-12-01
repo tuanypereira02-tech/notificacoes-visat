@@ -1,0 +1,60 @@
+{
+  "docs-mapeamento-visat-doencas-intoxicacao-notificacao": {
+    "replica": "integral"
+  },
+  "1795730498036-m0r79": {
+    "resultado": "aprovado",
+    "replica": "integral",
+    "titulo": "Rodapé duplicado",
+    "local": "Réplica · Denúncias · Rodapé",
+    "resolucao": "Retirado o rodapé interno. A página exibe somente o rodapé padrão do portal, sem contatos e sem links. Os contatos permanecem no bloco “Orientação da VISAT”.",
+    "alvo": "#den-alvo-rodape"
+  },
+  "1795731194923-hhg8i": {
+    "resultado": "aprovado",
+    "replica": "integral",
+    "titulo": "Botão “Copiar” desalinhado",
+    "local": "Réplica · Denúncias · Cartão SAÚDE DO TRABALHADOR",
+    "resolucao": "O botão “Copiar” tem o mesmo tamanho e o mesmo alinhamento dos demais. O cartão se destaca pela cor de fundo.",
+    "alvo": ".vx-destaque > span"
+  },
+  "1795731275237-b5rmb": {
+    "resultado": "verificado",
+    "titulo": "Serviços de Saúde",
+    "local": "Denúncias · Campo Tipo do formulário oficial da Vigilância Sanitária",
+    "resolucao": "O formulário apresenta duas opções distintas: “SERVIÇOS DE SAÚDE (Consultório médico, odonto etc)” e “SERVIÇOS DE SAÚDE ( Hospitais, Clínicas e etc.)”. Os botões copiam os rótulos originais, inclusive o espaço depois do parêntese na segunda opção.",
+    "alvo": "#den-servicos-saude"
+  },
+  "1795731366410-mts2f": {
+    "resultado": "aprovado",
+    "replica": "integral",
+    "titulo": "Sintetizar",
+    "local": "Réplica · Denúncias · Explicação abaixo dos assuntos",
+    "resolucao": "Por que manter os demais assuntos? Riscos ao trabalhador também aparecem em outros temas, como saneamento, alimentos e vetores.",
+    "alvo": ".vx-nota"
+  },
+  "1795731690795-2oedq": {
+    "registroPrincipal": "1795730498036-m0r79"
+  },
+  "1795732294771-yg83c": {
+    "resultado": "verificado",
+    "replica": "integral",
+    "titulo": "Nome do formulário",
+    "local": "Réplica · Denúncias · Orientações para denúncias de saúde do trabalhador",
+    "resolucao": "Aplicado e conferido. A página passa a indicar o registro pelo Formulário da Vigilância em Saúde."
+  },
+  "1795732704222-w1mvi": {
+    "resultado": "verificado",
+    "replica": "integral",
+    "titulo": "Largura, rodapé e distorção",
+    "local": "Réplica · Inspeções",
+    "resolucao": "Aplicado e conferido. A página segue o padrão de Denúncias: quadro claro com borda, mesma largura, título em caixa alta 22 e rodapé padrão. Os textos dos cartões começam no topo e o marcador de observação voltou ao formato redondo."
+  },
+  "1795731134885-7xv5g": {
+    "resultado": "verificado",
+    "replica": "integral",
+    "titulo": "Margens",
+    "local": "Réplica · Doenças relacionadas ao trabalho",
+    "resolucao": "Aplicado e conferido. As margens internas seguem o padrão das demais páginas, com a mesma largura de Denúncias."
+  }
+}

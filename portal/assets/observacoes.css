@@ -1,0 +1,50 @@
+.vo-pin{position:absolute;z-index:2147483000;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#CC6A00;color:#fff;font:700 12px/24px Roboto,Arial,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
+.vo-caixa{position:absolute;z-index:2147483001;width:290px;max-width:calc(100vw - 20px);background:#fff;color:#112C45;border:1px solid #c9d3dc;border-top:4px solid #CC6A00;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px;font:13px/1.4 Roboto,Arial,sans-serif}
+.vo-caixa strong{display:block;margin-bottom:6px;font-size:13px}
+.vo-caixa small{display:block;color:#5b6b78;margin-bottom:6px}
+.vo-caixa textarea,.vo-caixa input{width:100%;box-sizing:border-box;border:1px solid #c9d3dc;border-radius:6px;padding:6px;font:13px/1.4 Roboto,Arial,sans-serif}
+.vo-caixa textarea{min-height:90px;resize:vertical}
+.vo-caixa input{margin-top:6px}
+.vo-acoes{display:flex;gap:6px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+.vo-acoes button,.vo-botao,.vo-painel button{border:0;border-radius:6px;padding:6px 10px;font:600 12px Roboto,Arial,sans-serif;cursor:pointer;background:#e8edf2;color:#112C45}
+.vo-acoes .vo-ok,.vo-painel .vo-ok{background:#112C45;color:#fff}
+.vo-acoes .vo-del{background:#fbe3d2;color:#8a3c00}
+.vo-botao{position:fixed;left:12px;bottom:12px;z-index:2147483002;background:#112C45;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.vo-painel{position:fixed;left:12px;bottom:52px;z-index:2147483003;width:370px;max-width:calc(100vw - 24px);max-height:70vh;overflow:auto;background:#fff;color:#112C45;border:1px solid #c9d3dc;border-top:4px solid #CC6A00;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:12px;font:13px/1.45 Roboto,Arial,sans-serif}
+.vo-painel p{margin:0 0 8px}
+.vo-painel ol{margin:0 0 10px;padding-left:20px}
+.vo-painel li{margin-bottom:8px;white-space:pre-wrap}
+.vo-painel small{color:#5b6b78}
+.vo-painel a{color:#CC6A00}
+.vo-caixa{position:fixed;left:12px;bottom:58px;width:370px;box-sizing:border-box;max-height:calc(100dvh - 76px);overflow:auto;z-index:2147483004}
+
+.vo-painel .vo-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+.vo-atalhos{position:fixed;left:12px;bottom:12px;z-index:2147483002;display:flex;gap:6px;max-width:calc(100vw - 24px)}
+.vo-atalhos button,.vo-painel button,.vo-acoes button{min-height:44px;touch-action:manipulation}
+.vo-atalhos .vo-botao,.vo-atalhos .vo-nova{position:static;border:0;border-radius:6px;padding:6px 12px;font:600 12px Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.vo-atalhos .vo-nova{color:#112C45;background:#fff}
+.vo-painel,.vo-caixa{bottom:64px}
+.vo-painel{box-sizing:border-box}
+.vo-pin{box-sizing:border-box;width:32px;height:32px;margin:-16px 0 0 -16px;padding:0;display:grid;place-items:center;touch-action:manipulation}
+.vo-pin::before{content:"";position:absolute;inset:-6px;border-radius:50%}
+
+.vo-pin{cursor:grab}
+.vo-pin.vo-arrastando{cursor:grabbing;user-select:none;z-index:2147483001}
+.vo-retorno-movimento{position:absolute;bottom:calc(100% + 8px);left:0;max-width:100%;padding:8px 10px;border-radius:6px;background:#112C45;color:#fff;font:600 12px/1.4 Roboto,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+
+.vo-pin::before{inset:-8px}
+.vo-pin.vo-arrastando{transform:scale(1.15);box-shadow:0 0 0 4px rgba(204,106,0,.24),0 3px 10px rgba(0,0,0,.35)}
+html.vo-movendo-observacao{user-select:none;cursor:grabbing}
+
+.vo-pin:not(.vo-proprio){cursor:grab}
+.vo-texto-leitura{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 14px}
+
+.vo-leitura-hover{position:fixed;z-index:2147483001;box-sizing:border-box;width:max-content;max-width:min(360px,calc(100vw - 16px));max-height:60vh;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;padding:10px 12px;border:1px solid #c9d3dc;border-radius:8px;background:#fff;color:#112C45;font:13px/1.5 Roboto,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+
+.vo-pin{background:#946600;color:#fff;border-color:#fff}
+.vo-pin.vo-implementada{background:#176142;color:#fff;border-color:#fff}
+.vo-pin.vo-arrastando{box-shadow:0 0 0 4px rgba(151,121,0,.22),0 3px 10px rgba(0,0,0,.35)}
+.vo-alvo-marcador{box-sizing:border-box;padding-inline-end:var(--vo-largura-grupo);min-block-size:var(--vo-altura-grupo);align-content:center}
+.vo-alvo-marcador-externo{margin-inline-end:var(--vo-largura-grupo)}
+.vo-pin.vo-implementada[data-revisao-equipe]{background:#83CC95;color:#173C29;border-color:#487A55}

@@ -17,7 +17,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 PORTAL = RAIZ / 'portal'
 PAGINAS = ('index', 'como-notificar', 'acidentes', 'doencas', 'denuncias',
            'inspecoes', 'legislacao', 'materiais', 'contatos', 'dados', 'conheca')
-PRIVADOS = re.compile(r'(?:observacoes\.js|qualificacao-observacoes|melhorias\.html|fichas-revisao-)')
+# observacoes.js liberado em 01/12/2026 (ferramenta de observações da equipe acompanha a réplica).
+PRIVADOS = re.compile(r'(?:qualificacao-observacoes|melhorias\.html|fichas-revisao-[0-9a-f]+/(?!notificacao\.html))')
 
 
 class Referencias(HTMLParser):

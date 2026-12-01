@@ -1,0 +1,71 @@
+# Publica a pasta portal/ na réplica do Posit Connect Cloud a cada envio à main.
+# Atualiza o item existente (mesmo endereço): 01a21622-b3d6-40e8-d434-347e3a615066.
+# Segredos necessários (GitHub › Settings › Secrets and variables › Actions):
+#   RSCONNECT_CLIENT_ID e RSCONNECT_CLIENT_SECRET
+#   (login.posit.cloud › Credentials › New Credentials › Use with: Connect Cloud)
+name: Réplica no Posit Connect
+
+on:
+  push:
+    branches: [main]
+    paths: ['portal/**', '.github/workflows/replica-connect.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: replica-connect
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      SERVER: connect.posit.cloud
+      RSCONNECT_USERNAME: saudetrab
+      APP_NAME: visat__rplica_do_portal_testes
+      APP_TITLE: VISAT — Réplica do portal (testes)
+      CONNECT_CONTENT_ID: 01a21622-b3d6-40e8-d434-347e3a615066
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Instalar rsconnect
+        run: Rscript -e 'install.packages("rsconnect")'
+
+      - name: Registro do item existente (mantém o endereço)
+        run: |
+          mkdir -p "portal/rsconnect/${SERVER}/${RSCONNECT_USERNAME}"
+          cat > "portal/rsconnect/${SERVER}/${RSCONNECT_USERNAME}/${APP_NAME}.dcf" <<EOF
+          name: ${APP_NAME}
+          title: ${APP_TITLE}
+          username: ${RSCONNECT_USERNAME}
+          account: ${RSCONNECT_USERNAME}
+          server: ${SERVER}
+          hostUrl: https://api.${SERVER}/v1
+          appId: ${CONNECT_CONTENT_ID}
+          EOF
+
+      - name: Publicar
+        env:
+          RSCONNECT_CLIENT_ID: ${{ secrets.RSCONNECT_CLIENT_ID }}
+          RSCONNECT_CLIENT_SECRET: ${{ secrets.RSCONNECT_CLIENT_SECRET }}
+        run: |
+          Rscript -e '
+            rsconnect::connectCloudClientCredentials(
+              clientId = Sys.getenv("RSCONNECT_CLIENT_ID"),
+              clientSecret = Sys.getenv("RSCONNECT_CLIENT_SECRET"),
+              accountName = Sys.getenv("RSCONNECT_USERNAME"))
+            rsconnect::deployApp(
+              appDir = "portal",
+              appPrimaryDoc = "index.html",
+              appName = Sys.getenv("APP_NAME"),
+              appTitle = Sys.getenv("APP_TITLE"),
+              appId = Sys.getenv("CONNECT_CONTENT_ID"),
+              account = Sys.getenv("RSCONNECT_USERNAME"),
+              server = Sys.getenv("SERVER"),
+              forceUpdate = TRUE,
+              launch.browser = FALSE)
+            rsconnect::removeAccount(Sys.getenv("RSCONNECT_USERNAME"), Sys.getenv("SERVER"))
+          '
