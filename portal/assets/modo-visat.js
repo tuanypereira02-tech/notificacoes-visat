@@ -14,6 +14,22 @@
   if (window.VisatPortal) return;
 
   var SITES = new URL('https://sites.google.com/view/visat-sms-pmf/');
+  // Ativar os endereços públicos somente quando o Google Sites for publicado.
+  var sitesPublished = false;
+  var SITES_DRAFT = new URL('/u/0/d/1V1gEo73Bk9LNYbjAY5AKdMRVWlR7cj3n/p/', SITES);
+  var draftPageIds = {
+    'inicio': '1S7yfstIbTEoF7MuW1fDOD5bt21o6SZrL',
+    'como-notificar': '1G94v6XSVJmFaTRP-6ZZBI5WKEKoMx14v',
+    'acidentes-de-trabalho': '1oAiKqmNxUwE8MrJ7uTjZKcVz8stBODjS',
+    'doencas-do-trabalho': '1hjY6lqj2ndxeYJNzk2CYEW1NJPuHJhpV',
+    'denúncias': '1Zv6XH1cJz5vcyFoQi1PUDHocOkGArU2B',
+    'inspecoes': '1Tu4QG9yNCQm2ZgkbcSLi3XVRv4pNAaDz',
+    'legislacao': '1Kd1-Juf82OFxcTiPmk4KOMtktKwyrtJr',
+    'materiais-e-cursos': '1QiX3vw4XXCkkaygaEb8lZVzXYvcIhru3',
+    'contatos': '1sj_2v_q6hB6tR4JyFePkqbfq0cTbi1p0',
+    'dados-e-indicadores': '1l0uN6umvE2kRK3MjDPP1kWESAuETfZox',
+    'conheça-a-visat': '1L6HQRUqbuAmKeK_Y0xYApoaCY1WxZDoH'
+  };
   var PAGES_BASE = new URL('https://tuanypereira02-tech.github.io/notificacoes-visat/');
   var pages = [
     ['index.html', 'inicio', 'Início', 'portal saúde trabalhador'],
@@ -32,8 +48,10 @@
   });
   Object.freeze(pages);
 
-  var mode = new URLSearchParams(window.location.search).get('modo') === 'oficial' ? 'oficial' : 'replica';
   var ownScript = document.currentScript;
+  var routesOnly = ownScript && ownScript.hasAttribute('data-visat-apenas-rotas');
+  var mode = routesOnly || new URLSearchParams(window.location.search).get('modo') === 'oficial'
+    ? 'oficial' : 'replica';
   var scriptURL = ownScript && ownScript.src ? new URL(ownScript.src, window.location.href) : null;
   // A raiz do próprio asset preserva subdiretórios do Pages e a raiz do Connect.
   var fallbackBase = new URL('./', window.location.href);
@@ -49,29 +67,36 @@
   pages.forEach(function (page) {
     localPaths.set(new URL('conteudo/' + page.file, portalBase).pathname, page);
     officialPaths.set(SITES.pathname + page.slug, page);
+    officialPaths.set(SITES_DRAFT.pathname + draftPageIds[page.slug] + '/preview', page);
     pageKeys.set(page.file, page);
     pageKeys.set(page.slug, page);
   });
   localPaths.set(new URL('index.html', portalBase).pathname, pages[0]);
   localPaths.set(portalBase.pathname, pages[0]);
   officialPaths.set(SITES.pathname.slice(0, -1), pages[0]);
-  document.documentElement.setAttribute('data-modo', mode);
-  window.VisatModo = mode; // Compatibilidade com os estilos e integrações existentes.
+  if (!routesOnly) {
+    document.documentElement.setAttribute('data-modo', mode);
+    window.VisatModo = mode;
+  }
 
   function decodedPath(path) {
     try { return decodeURIComponent(path); } catch (e) { return path; }
   }
 
   function destination(page, hash, search) {
-    var url = mode === 'oficial'
-      ? new URL(encodeURIComponent(page.slug), SITES)
-      : new URL('conteudo/' + page.file, portalBase);
+    var url = new URL('conteudo/' + page.file, portalBase);
+    if (mode === 'oficial') {
+      url = sitesPublished
+        ? new URL(encodeURIComponent(page.slug), SITES)
+        : new URL(draftPageIds[page.slug] + '/preview', SITES_DRAFT);
+    }
     var params = new URLSearchParams(search || '');
     params.delete('modo');
     // Parâmetros da ficha legada não pertencem às páginas do portal.
     ['escopo', 'homologacao', 'paginaInteira', 'rotulosExames', 'authuser'].forEach(function (key) {
       params.delete(key);
     });
+    if (mode === 'oficial' && !sitesPublished) params.set('authuser', '0');
     url.search = params.toString();
     url.hash = hash || '';
     return url.href;
@@ -296,7 +321,7 @@
   });
 
   function start() {
-    refresh(document);
+    if (!routesOnly) refresh(document);
     resolveReady(window.VisatPortal);
     document.dispatchEvent(new CustomEvent('visat:ready', { detail: { mode: mode } }));
   }
