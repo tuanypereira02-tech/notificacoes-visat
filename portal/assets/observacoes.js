@@ -56,7 +56,6 @@
   filtros.append(labelEscopo,labelEstado);topo.append(linha,filtros);
   const corpo=elemento('div',null,'vr-corpo');dialog.append(topo,corpo);document.body.append(dialog);
   let equipe=[],mensagem='';
-  const destinoDoMarcador = new Map();
   let casoSelecionado = '', origem = null;
   function paginaDe(pagina) {
     const arquivo=String(pagina||'').split('/').pop().replace(/\.html$/,'');
@@ -98,7 +97,6 @@
     escopo.options[1].disabled = !temFicha;
     escopo.value = temFicha && !idCaso.startsWith('observacao-') ? 'ficha' : 'todos';
     estado.value = 'todos';
-    idCaso = destinoDoMarcador.get(idCaso) || idCaso;
     casoSelecionado = idCaso;
     origem = acionador;
     dialog.showModal();
@@ -127,32 +125,16 @@
   window.visatResumoPublico = {
     registros, status, abrirLista,
     atualizar(lista, classificar, textoAplicacao, estadoDaLista, obterRegistro, deMinhaAutoria) {
-      const numeros = new Map(), casos = new Map();
-      destinoDoMarcador.clear();
-      for (const o of lista) {
-        const numero = (numeros.get(o.pagina) || 0) + 1;
-        numeros.set(o.pagina, numero);
+      equipe = lista.map((o, indice) => {
         const registro = obterRegistro(o);
-        const id = 'observacao-' + o.id;
-        const idCaso = 'observacao-' + (registro.registroPrincipal || o.id);
-        destinoDoMarcador.set(id, idCaso);
-        const proprio = deMinhaAutoria(o.id);
-        if (casos.has(idCaso)) {
-          const caso = casos.get(idCaso);
-          caso.numeros.push(numero);
-          caso.numero = caso.numeros.join(' e Nº ');
-          caso.prefixo = 'Observações';
-          caso.proprio = caso.proprio && proprio;
-          continue;
-        }
-        const grupo = paginaDe(o.pagina);
+        const pagina = paginaDe(o.pagina);
         const aplicacao = textoAplicacao(o);
-        casos.set(idCaso, {idCaso, grupo, numero, numeros:[numero], prefixo:'Observação', proprio,
+        return {idCaso:'observacao-' + o.id, grupo:'Observações da equipe',
+          numero:indice + 1, prefixo:'Observação', proprio:deMinhaAutoria(o.id),
           situacao:classificar(o), titulo:registro.titulo || '',
-          local:registro.local || grupo+(aplicacao?' · '+aplicacao:''),
-          texto:registro.resolucao || String(o.texto || '')});
-      }
-      equipe = [...casos.values()];
+          local:registro.local || pagina+(aplicacao?' · '+aplicacao:''),
+          texto:registro.resolucao || String(o.texto || '')};
+      });
       mensagem=/Sem conexão|Carregando/.test(estadoDaLista)?estadoDaLista:'';
       render();
     }
@@ -214,7 +196,7 @@
       var registro = obs.find(function (o) { return String(o.id) === String(d.id) && o.pagina === d.pagina; });
       if (!registro) throw new Error('Gravação não confirmada');
       if (d.acao === 'editar' && registro.texto !== d.texto) throw new Error('Edição não confirmada');
-      var numero = obs.filter(function (o) { return o.pagina === d.pagina; }).indexOf(registro) + 1;
+      var numero = obs.indexOf(registro) + 1;
       estado = registro.texto === d.texto ? 'Observação nº ' + numero + ' salva nesta página.' : 'Observação já salva com o texto do primeiro envio.';
       gravando = false;
       fecharCaixa();
@@ -595,12 +577,13 @@
     esconderLeitura();
     camada.innerHTML = '';
     pinosAncorados = [];
-    daPagina().forEach(function (obs, i) {
+    daPagina().forEach(function (obs) {
+      var numero = lista.indexOf(obs) + 1;
       var pino = document.createElement('button');
       pino.type = 'button';
       pino.className = 'vo-pin';
       pino.dataset.obsId = obs.id;
-      pino.textContent = i + 1;
+      pino.textContent = numero;
       var proprio = Boolean(chaveGuardada(obs.id));
       var situacao = classificarObservacao(obs);
       var registro = registroObservacao(obs);
@@ -608,7 +591,7 @@
       var data = dataObservacao(obs);
       if (data) leitura = data + ' · ' + leitura;
       if (registro.resultado) pino.dataset.revisaoEquipe = registro.resultado;
-      var rotulo = (proprio ? 'Sua observação ' : 'Ler observação ') + (i + 1);
+      var rotulo = (proprio ? 'Sua observação ' : 'Ler observação ') + numero;
       pino.classList.toggle('vo-proprio', proprio);
       pino.classList.toggle('vo-implementada', ['ajuste','aprovado','verificado','feito'].includes(situacao));
       var nomeSituacao = window.visatResumoPublico?.status[situacao][1];
@@ -619,7 +602,7 @@
         selo.setAttribute('aria-hidden', 'true');
         selo.textContent = 'Minha';
         pino.appendChild(selo);
-        pino.title = 'Sua observação nº ' + (i + 1) + '\n' + leitura + '\nClique para ler ou arraste para mover.';
+        pino.title = 'Sua observação nº ' + numero + '\n' + leitura + '\nClique para ler ou arraste para mover.';
       } else {
         pino.addEventListener('mouseenter', function () { mostrarLeitura(pino, leitura); });
         pino.addEventListener('mouseleave', esconderLeitura);
@@ -768,7 +751,7 @@
     var s = 'Minhas observações sobre a réplica do Portal VISAT\n';
     Object.keys(por).forEach(function (k) {
       s += '\n' + k + '\n';
-      por[k].forEach(function (o, i) { s += ' ' + (i + 1) + '. ' + o.texto.replace(/\n/g, '\n ') + '\n'; });
+      por[k].forEach(function (o, i) { s += ' ' + numero + '. ' + o.texto.replace(/\n/g, '\n ') + '\n'; });
     });
     return s;
   }
@@ -809,16 +792,9 @@
     });
     var html = '<p>Nenhuma observação criada neste navegador.</p>';
     if (minhas.length) {
-      var numeros = new Map();
-      var porPagina = new Map();
-      lista.forEach(function (o) {
-        var numero = (porPagina.get(o.pagina) || 0) + 1;
-        porPagina.set(o.pagina, numero);
-        numeros.set(o.id, numero);
-      });
-      html = '<ol class="vo-numeros-da-pagina">';
+      html = '<ol class="vo-numeros-globais">';
       minhas.forEach(function (o) {
-        html += '<li><small>' + esc(o.titulo) + ' · nº ' + numeros.get(o.id) +
+        html += '<li><small>' + esc(o.titulo) + ' · nº ' + (lista.indexOf(o) + 1) +
           '</small><br>' + esc(o.texto) + '</li>';
       });
       html += '</ol>';
