@@ -35,18 +35,60 @@ main.legislacao {
     border-radius: 14px;
     background: #fff;
   }
-  details.legislacao-nrs {
+  .legislacao-atalhos { margin: 0 0 .75rem; }
+  .legislacao-card.legislacao-nrs {
     display: block;
-    margin-top: 1rem;
+    margin-top: 1.25rem;
   }
-  details.legislacao-nrs > summary {
-    display: list-item;
-    width: fit-content;
-    cursor: pointer;
+  .legislacao-nrs-cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    border-bottom: 2px solid #a34b27;
+    padding-bottom: .75rem;
   }
-  details.legislacao-nrs > summary:hover {
-    text-decoration: underline;
+  .legislacao-nrs-cabecalho h2 { margin: 0; color: #112c45; }
+  .legislacao-nrs-total {
+    border-radius: 1rem;
+    background: #f3e8de;
+    color: #66341f;
+    padding: .15rem .65rem;
+    font-weight: 700;
+    white-space: nowrap;
   }
+  #legislacao-nrs-filtro { margin: 1rem 0; }
+  #legislacao-nrs-filtro label { display: block; font-weight: 700; }
+  #legislacao-nrs-busca {
+    box-sizing: border-box;
+    width: min(100%, 29rem);
+    min-height: 44px;
+    margin-top: .35rem;
+    padding: .55rem .75rem;
+    border: 1px solid #64768a;
+    border-radius: 8px;
+    font: inherit;
+  }
+  #legislacao-nrs-resultados { margin: .45rem 0 0; }
+  .legislacao-nrs #legislacao-nrs-lista { list-style: none; margin: 0; padding: 0; }
+  #legislacao-nrs-lista li { margin: 0; border-top: 1px solid #e5d8cc; }
+  #legislacao-nrs-lista a {
+    display: grid;
+    grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: .55rem .4rem;
+    color: #112c45;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  #legislacao-nrs-lista a:hover,
+  #legislacao-nrs-lista a:focus-visible { background: #f8f2eb; text-decoration: underline; }
+  .legislacao-nrs-numero { color: #195e8c; font-weight: 700; }
+  .legislacao-nrs-externo { color: #195e8c; }
+  #legislacao-nrs-filtro[hidden],
+  #legislacao-nrs-lista li[hidden] { display: none; }
   .legislacao-assunto {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
