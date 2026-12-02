@@ -160,24 +160,28 @@ def indice_busca(registros, saida):
 def migrar_busca(destino):
     caminho = destino / "indice.json"
     indice = json.loads(caminho.read_bytes())
-    if "nomes" not in indice:
-        raise ValueError("A base existente já usa o índice leve.")
-    registros = {}
-    for nomes in indice["cnpj"].values():
-        for nome in nomes:
-            registros.update(json.loads((destino / nome).read_bytes()))
-    if len(registros) != indice["total_estabelecimentos"]:
-        raise ValueError("Total de estabelecimentos da base existente diverge do índice.")
-    arquivos = indice_busca(registros, destino)
-    antigos = {nome for nomes in indice.pop("nomes").values() for nome in nomes}
-    indice["arquivos"] = sorted((set(indice["arquivos"]) - antigos) | arquivos.keys())
-    indice["busca"] = {Path(nome).stem: nome for nome in arquivos}
+    if "cnpj" not in indice:
+        raise ValueError("A base existente já contém somente o índice leve.")
+    if "busca" not in indice:
+        registros = {}
+        for nomes in indice["cnpj"].values():
+            for nome in nomes:
+                registros.update(json.loads((destino / nome).read_bytes()))
+        if len(registros) != indice["total_estabelecimentos"]:
+            raise ValueError("Total de estabelecimentos da base existente diverge do índice.")
+        arquivos = indice_busca(registros, destino)
+        indice["busca"] = {Path(nome).stem: nome for nome in arquivos}
+    antigos = set(indice["arquivos"]) - set(indice["busca"].values()) - {"indice.json"}
+    for chave in ("nomes", "cnpj", "socios", "legenda"):
+        indice.pop(chave, None)
+    indice["arquivos"] = sorted(["indice.json", *indice["busca"].values()])
     indice["gerado_em"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     caminho.write_bytes(json_bytes(indice))
     for nome in antigos:
         (destino / nome).unlink()
-    print(f"Índice leve gerado com {len(arquivos)} arquivos e {sum(arquivos.values()):,} bytes.")
-
+    for nome in ("cnpj", "socios"):
+        (destino / nome).rmdir()
+    print(f"Índice leve gerado com {len(indice['busca'])} arquivos.")
 
 def json_bytes(valor):
     return json.dumps(valor, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -226,69 +230,26 @@ def gerar(fonte, destino, *, partes=None):
         if bases - empresas.keys():
             raise ValueError("Há estabelecimentos sem empresa correspondente no mês selecionado.")
 
-        por_cnpj = defaultdict(dict)
-        for cnpj, registro in sorted(estabelecimentos.items()):
-            registro.update(empresas[registro["b"]])
-            registro["c"] = cnpj
-            registro["mu"] = municipios[registro["cm"]]
-            registro["nd"] = tabelas["Naturezas"].get(registro["nj"], "")
-            registro["qd"] = tabelas["Qualificacoes"].get(registro["qr"], "")
-            registro["cd"] = tabelas["Cnaes"].get(registro["cp"], "")
-            registro["sd"] = {k: tabelas["Cnaes"].get(k, "") for k in registro["cs"].split(",") if k}
-            por_cnpj[cnpj[:2]][cnpj] = registro
-        socios = defaultdict(lambda: defaultdict(list))
-        total_socios = 0
-        for i in range(10):
-            for row in linhas(pasta, tmp, f"Socios{i}.zip", len(SOC)):
-                if row[0] in bases:
-                    registro = dict(zip(SOC, row))
-                    registro["qd"] = tabelas["Qualificacoes"].get(registro["qs"], "")
-                    registro["ld"] = tabelas["Qualificacoes"].get(registro["ql"], "")
-                    socios[row[0][:2]][row[0]].append(registro)
-                    total_socios += 1
+        for registro in estabelecimentos.values():
+            registro["rs"] = empresas[registro["b"]]["rs"]
 
+        total_socios = sum(
+            row[0] in bases
+            for i in range(10)
+            for row in linhas(pasta, tmp, f"Socios{i}.zip", len(SOC))
+        )
         saida = tmp / "nova"
         saida.mkdir()
-        arquivos = {}
-
-        def salvar(nome, dados):
-            data = json_bytes(dados)
-            if len(data) >= LIMITE:
-                raise ValueError(f"Arquivo excede o limite de 10 MB: {nome}")
-            path = saida / nome
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-            arquivos[nome] = len(data)
-            return nome
-
-        def dividir(pasta, chave, registros, prefixos):
-            nome = f"{pasta}{chave}.json"
-            if len(json_bytes(registros)) < LIMITE:
-                return [salvar(nome, registros)]
-            grupos = defaultdict(dict)
-            for codigo, registro in registros.items():
-                for prefixo in prefixos(codigo):
-                    grupos[prefixo][codigo] = registro
-            return [salvar(f"{pasta}{chave}-{prefixo}.json", grupo)
-                    for prefixo, grupo in sorted(grupos.items())]
 
         busca = indice_busca(estabelecimentos, saida)
-        arquivos.update(busca)
-        indice_cnpj = {k: dividir("cnpj/", k, itens, lambda c: [c[:3]])
-                       for k, itens in sorted(por_cnpj.items())}
-        indice_socios = {k: dividir("socios/", k, {c: sorted(v, key=json_bytes) for c, v in sorted(itens.items())}, lambda c: [c[:3]])
-                         for k, itens in sorted(socios.items())}
+        arquivos = dict(busca)
         indice = {
             "fonte": "Dados Abertos do CNPJ – Receita Federal",
             "finalidade": "identificação do empregador em notificações da VISAT/SMS Florianópolis",
             "referencia": mes, "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "total_empresas": len(bases), "total_estabelecimentos": len(estabelecimentos),
             "total_socios": total_socios,
-            "legenda": {"empresas": EST | EMP | dict(c="CNPJ completo", mu="município",
-                        nd="descrição da natureza jurídica", qd="qualificação do responsável por extenso",
-                        cd="descrição do CNAE principal", sd="descrições dos CNAEs secundários"),
-                        "socios": SOC | dict(qd="qualificação do sócio por extenso", ld="qualificação do representante por extenso")},
-            "busca": {Path(nome).stem: nome for nome in busca}, "cnpj": indice_cnpj, "socios": indice_socios,
+            "busca": {Path(nome).stem: nome for nome in busca},
             "arquivos": sorted([*arquivos, "indice.json"]),
         }
         anterior = destino / "indice.json"
@@ -299,7 +260,9 @@ def gerar(fonte, destino, *, partes=None):
                 for nome in arquivos
             ):
                 indice["gerado_em"] = antigo["gerado_em"]
-        salvar("indice.json", indice)
+        dados_indice = json_bytes(indice)
+        (saida / "indice.json").write_bytes(dados_indice)
+        arquivos["indice.json"] = len(dados_indice)
         backup = tmp / "anterior"
         if destino.exists():
             destino.rename(backup)

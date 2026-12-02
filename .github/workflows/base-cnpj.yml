@@ -35,7 +35,7 @@ jobs:
         id: plano
         run: |
           echo "previa=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = push ] && python3 -c 'import json,sys; sys.exit("nomes" not in json.load(open("site-visat/data/cnpj-floripa/indice.json")))'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && python3 -c 'import json,sys; sys.exit("cnpj" not in json.load(open("site-visat/data/cnpj-floripa/indice.json")))'; then
             echo "migracao=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi

@@ -603,50 +603,31 @@
   }
   window.visatTitulo = titulo;
 
-  /* Consulta a BrasilAPI e, se falhar (limite de uso ou indisponibilidade), a CNPJ.ws.
-     Devolve sempre o mesmo formato. */
   async function consultarCnpj(n) {
-    var local = await window.visatCnpjFloripa?.(n).catch(function () { return null; });
-    if (local) {
-      return {
-        local: true, nome: local.rs, cnae: local.cp, cnaeDescricao: local.cd,
-        secundarios: Object.keys(local.sd).map(function (codigo) { return { codigo: codigo, descricao: local.sd[codigo] }; }),
-        cep: local.cep, situacao: 'Ativa', matrizFilial: local.mf === '1' ? 'Matriz' : 'Filial',
-        uf: local.uf, municipio: PADRAO.municipio, ibge: PADRAO.ibge, bairro: local.ba, tipoLogradouro: local.tl,
-        logradouro: local.l, numero: local.n, complemento: local.co,
-        telefone: local.t1 ? (local.d1 ? '(' + local.d1 + ') ' : '') + local.t1 : '',
-        email: local.em
-      };
+    async function consultar(url) {
+      var resposta = await fetch(url + n, { signal: AbortSignal.timeout(5000), credentials: 'omit' });
+      if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+      var dados = await resposta.json();
+      if (!dados.razao_social) throw new Error('Cadastro indisponível');
+      return dados;
     }
-    return fetch('https://brasilapi.com.br/api/cnpj/v1/' + n)
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (d) {
-        return {
-          nome: d.razao_social, cnae: d.cnae_fiscal, cnaeDescricao: d.cnae_fiscal_descricao, secundarios: d.cnaes_secundarios, cep: d.cep,
-          situacao: d.descricao_situacao_cadastral, matrizFilial: d.descricao_identificador_matriz_filial,
-          uf: d.uf, municipio: d.municipio, ibge: d.codigo_municipio_ibge, bairro: d.bairro,
-          tipoLogradouro: d.descricao_tipo_de_logradouro, logradouro: d.logradouro, numero: d.numero, complemento: d.complemento,
-          email: d.email, telefone: d.ddd_telefone_1 && String(d.ddd_telefone_1).length >= 10
-            ? '(' + String(d.ddd_telefone_1).slice(0, 2) + ') ' + String(d.ddd_telefone_1).slice(2) : d.ddd_telefone_1
-        };
-      })
-      .catch(function () {
-        return fetch('https://publica.cnpj.ws/cnpj/' + n)
-          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-          .then(function (d) {
-            var e = d.estabelecimento || {};
-            var ap = e.atividade_principal || {};
-            return {
-              nome: d.razao_social, cnae: ap.id, cnaeDescricao: ap.descricao, cep: e.cep,
-              situacao: e.situacao_cadastral, matrizFilial: e.tipo,
-              secundarios: (e.atividades_secundarias || []).map(function (x) { return { codigo: x.id, descricao: x.descricao }; }),
-              uf: e.estado && e.estado.sigla, municipio: e.cidade && e.cidade.nome,
-              ibge: e.cidade && e.cidade.ibge_id, bairro: e.bairro,
-              tipoLogradouro: e.tipo_logradouro, logradouro: e.logradouro, numero: e.numero, complemento: e.complemento,
-              email: e.email, telefone: e.ddd1 && e.telefone1 ? '(' + e.ddd1 + ') ' + e.telefone1 : ''
-            };
-          });
-      });
+
+    var d;
+    try {
+      d = await consultar('https://brasilapi.com.br/api/cnpj/v1/');
+    } catch (erro) {
+      d = await consultar('https://minhareceita.org/');
+    }
+    var telefone = String(d.ddd_telefone_1 || '');
+    return {
+      nome: d.razao_social, cnae: d.cnae_fiscal, secundarios: d.cnaes_secundarios,
+      cep: d.cep, situacao: d.descricao_situacao_cadastral, matrizFilial: d.descricao_identificador_matriz_filial,
+      uf: d.uf, municipio: d.municipio, ibge: d.codigo_municipio_ibge, bairro: d.bairro,
+      tipoLogradouro: d.descricao_tipo_de_logradouro, logradouro: d.logradouro, numero: d.numero,
+      complemento: d.complemento, email: d.email,
+      telefone: /^\d{10,11}$/.test(telefone) ? '(' + telefone.slice(0, 2) + ') ' + telefone.slice(2) : telefone,
+      socios: Array.isArray(d.qsa) ? d.qsa : []
+    };
   }
 
   var empresasConsultadas = new WeakMap();
@@ -709,27 +690,22 @@
       blocoSocios?.remove();
       blocoSocios = null;
     }
-    function mostrarSocios(n) {
+    function mostrarSocios(socios) {
       var bloco = document.createElement('details');
       var titulo = document.createElement('summary');
       titulo.textContent = 'Sócios (Receita Federal)';
       bloco.append(titulo);
-      blocoSocios = bloco;
-      el.after(bloco);
-      window.visatSociosFloripa(n).then(function (socios) {
-        if (bloco !== blocoSocios) return;
+      if (socios.length) {
         var lista = document.createElement('ul');
         socios.forEach(function (socio) {
           var item = document.createElement('li');
-          var representante = [socio.nr, socio.rl, socio.ld].filter(Boolean).join(' · ');
-          item.textContent = [socio.ns, socio.id, socio.qd || socio.qs,
-            socio.dt && 'Entrada ' + socio.dt, socio.fe && 'Faixa etária ' + socio.fe,
-            representante && 'Representante legal ' + representante].filter(Boolean).join(' · ');
+          item.textContent = [socio.nome_socio, socio.qualificacao_socio].filter(Boolean).join(' · ');
           lista.append(item);
         });
-        if (socios.length) bloco.append(lista);
-        else bloco.append('Sem sócios na base da Receita.');
-      }).catch(function () { bloco.append('Dados dos sócios indisponíveis.'); });
+        bloco.append(lista);
+      } else bloco.append('Sem sócios informados pela fonte consultada.');
+      blocoSocios = bloco;
+      el.after(bloco);
     }
     function removerOpcoes() {
       if (opcoesCnae) opcoesCnae.remove();
@@ -769,13 +745,8 @@
         if (campo.value === valor) limparCampo(campo);
       });
       preenchidos.clear();
-      // Troca de empresa (decisão VISAT 17/11/2026): ao mudar um CNPJ já consultado, o CNAE da empresa
-      // anterior sai, inclusive quando foi digitado ou escolhido à mão.
       limparCnaeSecundario();
-      if (el.dataset.cnpjConsultado && el.dataset.cnpjConsultado !== n) {
-        if (destino.cnae) limparCampo(campo(raiz, destino.cnae));
-        delete el.dataset.cnpjConsultado;
-      }
+      delete el.dataset.cnpjConsultado;
       aviso(el, '');
     });
 
@@ -794,7 +765,7 @@
         .then(function (respostas) {
           if (!el.isConnected || atual !== consulta || normalizarCnpj(el.value) !== n) return;
           var d = respostas[0];
-          if (d.local) mostrarSocios(n);
+          mostrarSocios(d.socios);
           el.dataset.cnpjConsultado = n;
           empresasConsultadas.set(el, { cnpj: n, dados: d, destino: destino });
           var codSinan = cnaeSinan(d.cnae);
@@ -884,7 +855,7 @@
         .catch(function () {
           if (!el.isConnected || atual !== consulta || normalizarCnpj(el.value) !== n) return;
           delete el.dataset.ultimoCnpj;
-          aviso(el, 'Não foi possível consultar o CNPJ agora. Tente novamente ou preencha manualmente.', true);
+          aviso(el, 'Não foi possível carregar os dados completos agora. Confira e preencha manualmente.', true);
         });
     }
     el.addEventListener('input', buscar);

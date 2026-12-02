@@ -128,17 +128,14 @@ class WebDavTest(unittest.TestCase):
                 self.assertEqual((indice["total_empresas"], indice["total_estabelecimentos"], indice["total_socios"]),
                                  (2, 2, 1))
                 self.assertEqual(indice["busca"], {"br": "busca/br.json", "co": "busca/co.json"})
-                comcap = json.loads((destino / "cnpj/99.json").read_bytes())["99123456000106"]
-                self.assertEqual((comcap["rs"], comcap["nf"], comcap["nj"], comcap["em"]),
-                                 ("COMPANHIA SINTÉTICA", "COMCAP TESTE", "2135", "contato@example.invalid"))
                 linhas_co = json.loads((destino / "busca/co.json").read_bytes())
-                self.assertEqual(linhas_co[0]["n"], ["COMCAP TESTE", "COMPANHIA SINTETICA"])
-                self.assertEqual(set(linhas_co[0]), {"n", "rs", "nf", "c", "ba"})
-                alfanumericos = json.loads((destino / "cnpj/AB.json").read_bytes())
-                self.assertIn("AB234567000101", alfanumericos)
-                socios = json.loads((destino / "socios/99.json").read_bytes())
-                self.assertEqual(socios["99123456"][0]["id"], "***123456**")
-                self.assertEqual(set(socios), {"99123456"})
+                self.assertEqual(linhas_co[0], {"n": ["COMCAP TESTE", "COMPANHIA SINTETICA"],
+                    "rs": "COMPANHIA SINTÉTICA", "nf": "COMCAP TESTE", "c": "99123456000106", "ba": "CENTRO"})
+                linhas_br = json.loads((destino / "busca/br.json").read_bytes())
+                self.assertEqual(linhas_br[0]["c"], "AB234567000101")
+                self.assertEqual(set(indice["arquivos"]), {"busca/co.json", "busca/br.json", "indice.json"})
+                self.assertFalse((destino / "cnpj").exists())
+                self.assertFalse((destino / "socios").exists())
                 self.assertTrue(all((destino / nome).stat().st_size < gerador.LIMITE for nome in indice["arquivos"]))
                 host = f"http://127.0.0.1:{server.server_port}"
                 plano = acelerador.planejar(host + raiz, host + "/espelho/")

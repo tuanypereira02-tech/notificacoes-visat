@@ -171,23 +171,11 @@
     return arquivosReceita.get(nome);
   }
 
-  async function consultarPartes(tipo, chave, prefixo) {
+  async function consultarPartes(tipo, chave) {
     var indice = await carregarReceita('indice.json');
-    var partes = (indice[tipo][chave] || []).filter(function (nome) {
-      return !prefixo || nome.endsWith('/' + chave + '.json') || nome.endsWith('-' + prefixo + '.json');
-    });
+    var partes = indice[tipo][chave] || [];
     return Promise.all(partes.map(function (nome) { return carregarReceita(nome, indice.gerado_em); }));
   }
-  window.visatCnpjFloripa = async function (cnpj) {
-    var partes = await consultarPartes('cnpj', cnpj.slice(0, 2), cnpj.slice(0, 3));
-    return partes.find(function (parte) { return parte[cnpj]; })?.[cnpj];
-  };
-  window.visatSociosFloripa = async function (cnpj) {
-    var raiz = cnpj.slice(0, 8);
-    var partes = await consultarPartes('socios', raiz.slice(0, 2), raiz.slice(0, 3));
-    return partes.find(function (parte) { return parte[raiz]; })?.[raiz] || [];
-  };
-
   async function buscarReceita(f) {
     var termo = f.nome.join(' ');
     var indice = await carregarReceita('indice.json');
@@ -378,7 +366,9 @@
           var botao = el('button', 'visat-loc-item', [texto, fmtCnpj(r.c), r.ba].filter(Boolean).join(' – '));
           botao.type = 'button';
           botao.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
-          botao.addEventListener('click', function () { escolherCnpj(r.c); });
+          botao.addEventListener('click', function () {
+            if (escolherCnpj(r.c) && c.bairro && !c.bairro.value.trim()) escrever(c.bairro, titulo(r.ba));
+          });
           li.append(botao);
           lista.append(li);
         });
@@ -409,7 +399,9 @@
         var b = el('button', 'visat-loc-item');
         b.type = 'button';
         b.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
-        var nome = el('span', 'visat-loc-nome', titulo(r[1] || r[2]));
+        var porNome = campoAtivo === c.nome;
+        var rotulo = r[2] + (r[1] && r[1] !== r[2] ? ' (' + r[1] + ')' : '');
+        var nome = el('span', 'visat-loc-nome', porNome ? [rotulo, fmtCnpj(r[0]), d.bairros[r[6]]].filter(Boolean).join(' – ') : titulo(r[1] || r[2]));
         var subs = d.cnaeSinan[r[3]] || [];
         var cnaeTxt = subs.length === 1 ? subs[0] + ' – ' + titulo(descricaoCnae(subs[0])) : d.cnaes[r[3]] ? 'CNAE ' + d.cnaes[r[3]] : '';
         var m = d.municipios[r[12]] || [];
@@ -420,7 +412,8 @@
         var sel = el('span', 'visat-loc-selos');
         selos(d, r, x).forEach(function (s) { sel.append(el('span', 'visat-loc-selo ' + s[1], s[0])); });
         if (local) nome.append(el('span', 'visat-loc-local', local));
-        b.append(nome, sel, linha2, linha3);
+        b.append(nome);
+        if (!porNome) b.append(sel, linha2, linha3);
         b.addEventListener('click', function () { selecionar(d, r); });
         li.append(b);
         lista.append(li);

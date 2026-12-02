@@ -96,7 +96,7 @@ def transferir(url, local, tamanho):
             raise BadZipFile(f"ZIP vazio: {local.name}")
 
 
-def filtrar(plano, arquivo, diretorio, largura, manter):
+def filtrar(plano, arquivo, diretorio, largura, manter, colunas=None):
     diretorio.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as tmp:
         local = Path(tmp) / arquivo
@@ -111,6 +111,8 @@ def filtrar(plano, arquivo, diretorio, largura, manter):
                     if len(row) != largura:
                         raise ValueError(f"Layout inesperado: {arquivo}, linha {numero}")
                     if manter(row):
+                        if colunas is not None:
+                            row = [valor if i in colunas else "" for i, valor in enumerate(row)]
                         saida.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 
@@ -128,7 +130,7 @@ def estabelecimentos(plano, parte, diretorio):
     if len(codigos) != 1:
         raise ValueError("Código de Florianópolis ausente ou duplicado.")
     filtrar(plano, f"Estabelecimentos{parte}.zip", diretorio, len(gerador.EST),
-            lambda row: row[20] == codigos[0] and row[5] == "02")
+            lambda row: row[20] == codigos[0] and row[5] == "02", {0, 1, 2, 4, 5, 17, 20})
     if parte != 0:
         (diretorio / "Municipios.zip.jsonl").unlink()
 
@@ -138,7 +140,8 @@ def complementos(plano, parte, diretorio, entrada):
     if not bases:
         raise ValueError("Nenhuma base de CNPJ recebida dos estabelecimentos.")
     for grupo, campos in (("Empresas", gerador.EMP), ("Socios", gerador.SOC)):
-        filtrar(plano, f"{grupo}{parte}.zip", diretorio, len(campos), lambda row: row[0] in bases)
+        colunas = {0, 1} if grupo == "Empresas" else {0}
+        filtrar(plano, f"{grupo}{parte}.zip", diretorio, len(campos), lambda row: row[0] in bases, colunas)
 
 
 def main():

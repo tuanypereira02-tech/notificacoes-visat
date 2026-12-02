@@ -54,7 +54,7 @@ EXTERNAL = [
     "Google Fonts: tipografia, com fallback Roboto/Arial/sans-serif.",
     "raw.githubusercontent.com: CSV de CBO e consulta genérica de CID-10.",
     "ViaCEP: consulta opcional de CEP/endereço.",
-    "BrasilAPI e publica.cnpj.ws: consultas cadastrais opcionais de empresas.",
+    "BrasilAPI e Minha Receita: consultas cadastrais opcionais de empresas.",
     "Links de referência (SINAN, CELK e demais serviços) abrem serviços externos.",
 ]
 FORBIDDEN = re.compile(
