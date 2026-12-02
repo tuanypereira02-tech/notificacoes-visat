@@ -56,5 +56,26 @@
     "titulo": "Margens",
     "local": "Réplica · Doenças relacionadas ao trabalho",
     "resolucao": "Aplicado e conferido. As margens internas seguem o padrão das demais páginas, com a mesma largura de Denúncias."
+  },
+  "docs-mapeamento-visat-legislacao-todas-nrs": {
+    "resultado": "verificado",
+    "replica": "integral",
+    "titulo": "Normas Regulamentadoras",
+    "local": "Réplica · Legislação",
+    "resolucao": "Incluído o grupo recolhível com links oficiais para as 36 NRs vigentes.",
+    "alvo": "main details.legislacao-card > summary"
+  },
+  "docs-mapeamento-visat-material-biologico-pack": {
+    "resultado": "verificado",
+    "replica": "integral",
+    "titulo": "Ficha do SINAN e referências do PACK",
+    "local": "Réplica · Acidentes de trabalho · Material biológico",
+    "resolucao": "O link Ficha do SINAN foi conferido. A seção reúne as páginas 108, 109, 128, 129 e 70 do PACK."
+  },
+  "docs-mapeamento-visat-notificacao-celk-ocupacao-cnae": {
+    "replica": "parcial",
+    "titulo": "Registro de material biológico no CELK",
+    "local": "Réplica · Como notificar · Rede municipal",
+    "resolucao": "O aviso orienta o registro de ocupação, nome da empresa e CNPJ no campo Observação. Falta avaliar os demais campos essenciais e como identificar o CNAE."
   }
 }
