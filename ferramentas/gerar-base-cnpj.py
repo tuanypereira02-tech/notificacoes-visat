@@ -137,11 +137,46 @@ def normalizar(nome):
     return re.sub("[^A-Z0-9]+", " ", sem_acento.upper()).strip()
 
 
-def bucket(nome):
-    inicial = nome[:1]
-    if inicial.isdigit():
-        return "0-9"
-    return inicial.lower() or "outros"
+def indice_busca(registros, saida):
+    grupos = defaultdict(list)
+    for cnpj, r in sorted(registros.items()):
+        nomes = sorted({normalizar(r["rs"]), normalizar(r["nf"])} - {""})
+        for prefixo in sorted({nome[:2].strip().lower() for nome in nomes}):
+            grupos[prefixo].append({"n": [n for n in nomes if n[:2].strip().lower() == prefixo],
+                                    "rs": r["rs"], "nf": r["nf"], "c": cnpj, "ba": r["ba"]})
+    arquivos = {}
+    for prefixo, linhas in sorted(grupos.items()):
+        nome = f"busca/{prefixo}.json"
+        dados = json_bytes(linhas)
+        if len(dados) >= LIMITE:
+            raise ValueError(f"Arquivo excede o limite de 10 MB: {nome}")
+        path = saida / nome
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(dados)
+        arquivos[nome] = len(dados)
+    return arquivos
+
+
+def migrar_busca(destino):
+    caminho = destino / "indice.json"
+    indice = json.loads(caminho.read_bytes())
+    if "nomes" not in indice:
+        raise ValueError("A base existente já usa o índice leve.")
+    registros = {}
+    for nomes in indice["cnpj"].values():
+        for nome in nomes:
+            registros.update(json.loads((destino / nome).read_bytes()))
+    if len(registros) != indice["total_estabelecimentos"]:
+        raise ValueError("Total de estabelecimentos da base existente diverge do índice.")
+    arquivos = indice_busca(registros, destino)
+    antigos = {nome for nomes in indice.pop("nomes").values() for nome in nomes}
+    indice["arquivos"] = sorted((set(indice["arquivos"]) - antigos) | arquivos.keys())
+    indice["busca"] = {Path(nome).stem: nome for nome in arquivos}
+    indice["gerado_em"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    caminho.write_bytes(json_bytes(indice))
+    for nome in antigos:
+        (destino / nome).unlink()
+    print(f"Índice leve gerado com {len(arquivos)} arquivos e {sum(arquivos.values()):,} bytes.")
 
 
 def json_bytes(valor):
@@ -191,7 +226,6 @@ def gerar(fonte, destino, *, partes=None):
         if bases - empresas.keys():
             raise ValueError("Há estabelecimentos sem empresa correspondente no mês selecionado.")
 
-        nomes = defaultdict(dict)
         por_cnpj = defaultdict(dict)
         for cnpj, registro in sorted(estabelecimentos.items()):
             registro.update(empresas[registro["b"]])
@@ -202,9 +236,6 @@ def gerar(fonte, destino, *, partes=None):
             registro["cd"] = tabelas["Cnaes"].get(registro["cp"], "")
             registro["sd"] = {k: tabelas["Cnaes"].get(k, "") for k in registro["cs"].split(",") if k}
             por_cnpj[cnpj[:2]][cnpj] = registro
-            for nome in {normalizar(registro["rs"]), normalizar(registro["nf"])}:
-                if nome or not any(map(normalizar, (registro["rs"], registro["nf"]))):
-                    nomes[bucket(nome)].setdefault(cnpj, set()).add(nome[:2].strip().lower() or "outros")
         socios = defaultdict(lambda: defaultdict(list))
         total_socios = 0
         for i in range(10):
@@ -241,11 +272,11 @@ def gerar(fonte, destino, *, partes=None):
             return [salvar(f"{pasta}{chave}-{prefixo}.json", grupo)
                     for prefixo, grupo in sorted(grupos.items())]
 
-        indice_nomes = {k: dividir("", k, {c: estabelecimentos[c] for c in itens}, itens.get)
-                        for k, itens in sorted(nomes.items())}
+        busca = indice_busca(estabelecimentos, saida)
+        arquivos.update(busca)
         indice_cnpj = {k: dividir("cnpj/", k, itens, lambda c: [c[:3]])
                        for k, itens in sorted(por_cnpj.items())}
-        indice_socios = {k: dividir("socios/", k, itens, lambda c: [c[:3]])
+        indice_socios = {k: dividir("socios/", k, {c: sorted(v, key=json_bytes) for c, v in sorted(itens.items())}, lambda c: [c[:3]])
                          for k, itens in sorted(socios.items())}
         indice = {
             "fonte": "Dados Abertos do CNPJ – Receita Federal",
@@ -257,7 +288,7 @@ def gerar(fonte, destino, *, partes=None):
                         nd="descrição da natureza jurídica", qd="qualificação do responsável por extenso",
                         cd="descrição do CNAE principal", sd="descrições dos CNAEs secundários"),
                         "socios": SOC | dict(qd="qualificação do sócio por extenso", ld="qualificação do representante por extenso")},
-            "nomes": indice_nomes, "cnpj": indice_cnpj, "socios": indice_socios,
+            "busca": {Path(nome).stem: nome for nome in busca}, "cnpj": indice_cnpj, "socios": indice_socios,
             "arquivos": sorted([*arquivos, "indice.json"]),
         }
         anterior = destino / "indice.json"
@@ -288,9 +319,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fonte", default=os.environ.get("RECEITA_SHARE_URL", FONTE))
     parser.add_argument("--destino", type=Path, default=DESTINO)
+    parser.add_argument("--migrar-busca", action="store_true")
     args = parser.parse_args()
     try:
-        gerar(args.fonte.rstrip("/") + "/", args.destino)
+        if args.migrar_busca:
+            migrar_busca(args.destino)
+        else:
+            gerar(args.fonte.rstrip("/") + "/", args.destino)
     except (OSError, ValueError) as erro:
         print(f"ERRO: {erro}", file=sys.stderr)
         sys.exit(1)

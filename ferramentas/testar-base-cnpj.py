@@ -127,10 +127,13 @@ class WebDavTest(unittest.TestCase):
                 self.assertLess(acessos.index(incompleta), acessos.index(completa))
                 self.assertEqual((indice["total_empresas"], indice["total_estabelecimentos"], indice["total_socios"]),
                                  (2, 2, 1))
-                self.assertEqual(indice["nomes"], {"b": ["b.json"], "c": ["c.json"]})
-                comcap = json.loads((destino / "c.json").read_bytes())["99123456000106"]
+                self.assertEqual(indice["busca"], {"br": "busca/br.json", "co": "busca/co.json"})
+                comcap = json.loads((destino / "cnpj/99.json").read_bytes())["99123456000106"]
                 self.assertEqual((comcap["rs"], comcap["nf"], comcap["nj"], comcap["em"]),
                                  ("COMPANHIA SINTÉTICA", "COMCAP TESTE", "2135", "contato@example.invalid"))
+                linhas_co = json.loads((destino / "busca/co.json").read_bytes())
+                self.assertEqual(linhas_co[0]["n"], ["COMCAP TESTE", "COMPANHIA SINTETICA"])
+                self.assertEqual(set(linhas_co[0]), {"n", "rs", "nf", "c", "ba"})
                 alfanumericos = json.loads((destino / "cnpj/AB.json").read_bytes())
                 self.assertIn("AB234567000101", alfanumericos)
                 socios = json.loads((destino / "socios/99.json").read_bytes())

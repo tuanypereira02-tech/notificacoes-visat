@@ -96,9 +96,41 @@ def verificar():
     return erros, referencias, arquivos
 
 
-def manifesto(arquivos):
+def verificar_cnpj(erros):
+    base = RAIZ / "site-visat/data/cnpj-floripa"
+    if (PORTAL / "fichas/data/cnpj-floripa").exists():
+        erros.append("Cópia duplicada da base CNPJ na réplica.")
+    if not base.exists():
+        return {}
+    arquivos = {}
+    for path in sorted(base.rglob("*")):
+        rel = path.relative_to(base).as_posix()
+        if path.is_symlink():
+            erros.append(f"Link simbólico na base CNPJ: {rel}")
+        elif path.is_dir() and rel in {"busca", "cnpj", "socios"}:
+            continue
+        elif (path.is_file() and path.stat().st_size < 10_000_000 and
+              re.fullmatch(r"indice\.json|busca/[a-z0-9]{1,2}\.json|(?:cnpj|socios)/[A-Z0-9]{2}(?:-[A-Z0-9]{3})?\.json", rel)):
+            arquivos[rel] = digest(path)
+        else:
+            erros.append(f"Arquivo inesperado ou acima do limite na base CNPJ: {rel}")
+    try:
+        indice = json.loads((base / "indice.json").read_bytes())
+        declarados = set(indice["busca"].values())
+        for grupo in ("cnpj", "socios"):
+            declarados.update(nome for lista in indice[grupo].values() for nome in lista)
+        if set(arquivos) != declarados | {"indice.json"} or set(arquivos) != set(indice["arquivos"]):
+            erros.append("A lista de arquivos da base CNPJ diverge do índice.")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        erros.append(f"Índice da base CNPJ inválido: {exc}")
+    return arquivos
+
+
+def manifesto(arquivos, cnpj):
     hashes = {p.relative_to(PORTAL).as_posix(): digest(p) for p in arquivos
               if p.name != 'versao.json' and '__pycache__' not in p.parts}
+    if cnpj:
+        hashes.update({f'../site-visat/data/cnpj-floripa/{nome}': hash_ for nome, hash_ in cnpj.items()})
     agregado = hashlib.sha256(json.dumps(hashes, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     return {'formato': 1, 'versao': agregado[:16], 'sha256': agregado,
             'paginas': list(PAGINAS), 'arquivos': hashes}
@@ -109,11 +141,12 @@ def main():
     parser.add_argument('--atualizar-versao', action='store_true')
     args = parser.parse_args()
     erros, referencias, arquivos = verificar()
+    cnpj = verificar_cnpj(erros)
     if erros:
         for erro in erros:
             print('ERRO:', erro, file=sys.stderr)
         return 1
-    atual = manifesto(arquivos)
+    atual = manifesto(arquivos, cnpj)
     path = PORTAL / 'versao.json'
     if args.atualizar_versao:
         path.write_text(json.dumps(atual, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
