@@ -6,7 +6,7 @@
   async function gerarPdf(area, rodape) {
     rodape = 'HOMOLOGAÇÃO — RÉPLICA PARA TESTES';
     const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
-    const pdf = await PDFDocument.create();
+    const pdf = await PDFDocument.create({ updateMetadata: !window.VisatProtocolo });
     const normal = await pdf.embedFont(StandardFonts.Helvetica);
     const negrito = await pdf.embedFont(StandardFonts.HelveticaBold);
     const margem = 44;

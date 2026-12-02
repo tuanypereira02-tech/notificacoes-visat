@@ -579,6 +579,9 @@
       email.href = 'mailto:saudetrab.sms.pmf@floripa.sc.gov.br';
       email.textContent = 'saudetrab.sms.pmf@floripa.sc.gov.br';
       instrucao.append(email, document.createTextNode('.'));
+      if (window.VisatProtocolo) {
+        instrucao.textContent = 'Preencha a ficha com dados fictícios. Ao concluir, revise os dados e confirme o envio para receber o protocolo.';
+      }
       painel.appendChild(instrucao);
       if (formularioInline) {
         const botaoFormulario = document.createElement('button');

@@ -1,0 +1,351 @@
+// VISAT/SMS Florianópolis — módulo de protocolo de notificações.
+const PROTO_FUSO = 'America/Sao_Paulo';
+const PROTO_CAMPOS = ['Protocolo','Data e hora','Tipo de ficha','Unidade notificadora','CNES','E-mail do notificador','Hash SHA-256 do PDF','Situação','Nº SINAN','Responsável','Data da situação','Observação interna'];
+const PROTO_AUDITORIA = ['Protocolo','Campo','Valor anterior','Valor novo','Data e hora'];
+const PROTO_SITUACOES = ['Recebida','Em análise','Inserida no SINAN','Em investigação','Encerrada','Duplicada','Devolvida para correção'];
+const PROTO_TIPOS = ['Acidente de trabalho','Acidente de trabalho com exposição a material biológico','Óbito por acidente de trabalho','Câncer relacionado ao trabalho','Dermatoses ocupacionais','Distúrbio de voz relacionado ao trabalho','LER/DORT','PAIR — Perda auditiva induzida por ruído','Pneumoconioses','Transtornos mentais relacionados ao trabalho'];
+
+function protoConfig_() {
+  const p = PropertiesService.getScriptProperties().getProperties();
+  const dono = String(p.CONTA_RESPONSAVEL || '').toLowerCase().trim();
+  const destino = String(p.EMAIL_VISAT_DESTINO || '').toLowerCase().trim();
+  if (!protoEmail_(destino) || !protoEmail_(dono) || !p.ID_PLANILHA ||
+      Session.getEffectiveUser().getEmail().toLowerCase() !== dono) throw Error('Configuração da conta');
+  return {dono: dono, destino: destino, id: p.ID_PLANILHA};
+}
+
+function protoEmail_(v) {
+  return typeof v === 'string' && v.length <= 254 && /^[a-zA-Z0-9._%'+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(v);
+}
+
+function protoAbrir_(config) {
+  const ss = SpreadsheetApp.openById(config.id);
+  const controle = ss.getSheetByName('Protocolos');
+  const historico = ss.getSheetByName('Histórico');
+  protoCabecalho_(controle, PROTO_CAMPOS);
+  protoCabecalho_(historico, PROTO_AUDITORIA);
+  return {ss: ss, controle: controle, historico: historico};
+}
+
+function protoCabecalho_(aba, campos) {
+  if (!aba || aba.getRange(1, 1, 1, campos.length).getDisplayValues()[0].join('\n') !== campos.join('\n')) {
+    throw Error('Estrutura de controle');
+  }
+}
+
+function protoCriarAba_(ss, nome, campos) {
+  const aba = ss.getSheetByName(nome) || ss.insertSheet(nome);
+  if (!aba.getLastRow()) aba.getRange(1, 1, 1, campos.length).setValues([campos]);
+  protoCabecalho_(aba, campos);
+  aba.setFrozenRows(1);
+  return aba;
+}
+
+function protoProteger_(aba, dono, editavel) {
+  const etiqueta = 'VISAT — controle de protocolos';
+  const protecoes = aba.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+  const protecao = protecoes.find(p => p.getDescription() === etiqueta) || aba.protect().setDescription(etiqueta);
+  protecao.setWarningOnly(false);
+  protecao.addEditor(dono);
+  const remover = protecao.getEditors().filter(u => u.getEmail() !== dono);
+  if (remover.length) protecao.removeEditors(remover);
+  if (protecao.canDomainEdit()) protecao.setDomainEdit(false);
+  protecao.setUnprotectedRanges(editavel ? [aba.getRange('H2:L')] : []);
+}
+
+// Executar pelo editor somente na planilha dedicada à VISAT.
+function configurarProtocolos() {
+  const config = protoConfig_();
+  const ss = SpreadsheetApp.openById(config.id);
+  ss.setSpreadsheetTimeZone(PROTO_FUSO);
+  const controle = protoCriarAba_(ss, 'Protocolos', PROTO_CAMPOS);
+  const historico = protoCriarAba_(ss, 'Histórico', PROTO_AUDITORIA);
+  controle.getRange('E2:E').setNumberFormat('@');
+  controle.getRange('G2:G').setNumberFormat('@');
+  controle.getRange('I2:I').setNumberFormat('@');
+  controle.getRange('B2:B').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+  controle.getRange('K2:K').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+  historico.getRange('E2:E').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+  controle.getRange('H2:H').setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList(PROTO_SITUACOES, true).setAllowInvalid(false).build());
+  protoProteger_(controle, config.dono, true);
+  protoProteger_(historico, config.dono, false);
+  const existe = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'aoEditarControleVisat' && t.getTriggerSourceId() === config.id);
+  if (!existe) ScriptApp.newTrigger('aoEditarControleVisat').forSpreadsheet(ss).onEdit().create();
+}
+
+// Pesos 2 a 9 a partir da direita; complementos 10 e 11 resultam em zero.
+function digitoProtocolo(anoSequencial) {
+  if (!/^\d{10}$/.test(anoSequencial)) throw Error('Ano e sequencial inválidos');
+  let soma = 0;
+  for (let i = 0; i < 10; i++) soma += Number(anoSequencial[9-i]) * (2 + i % 8);
+  const complemento = 11 - soma % 11;
+  return complemento > 9 ? 0 : complemento;
+}
+
+function conferirProtocolo(numero) {
+  const m = /^VISAT-(\d{4})-(\d{6})-(\d)$/.exec(numero);
+  return Boolean(m && Number(m[2]) > 0 && digitoProtocolo(m[1]+m[2]) === Number(m[3]));
+}
+
+function protoReservarNumero_(aba, ano, props) {
+  const chave = 'VISAT_SEQUENCIA_' + ano;
+  let maior = Number(props.getProperty(chave) || 0);
+  if (!Number.isInteger(maior) || maior < 0) throw Error('Sequência inválida');
+  const linhas = aba.getLastRow()-1;
+  if (linhas > 0) {
+    for (const [numero] of aba.getRange(2,1,linhas,1).getDisplayValues()) {
+      if (!numero.startsWith('VISAT-'+ano+'-')) continue;
+      if (!conferirProtocolo(numero)) throw Error('Sequência inconsistente');
+      maior = Math.max(maior, Number(numero.split('-')[2]));
+    }
+  }
+  if (maior >= 999999) throw Error('Sequência anual esgotada');
+  const seq = String(maior+1).padStart(6, '0');
+  // Uma interrupção após a reserva pode deixar um número sem uso.
+  props.setProperty(chave, String(maior+1));
+  return 'VISAT-'+ano+'-'+seq+'-'+digitoProtocolo(ano+seq);
+}
+
+function protoValidar_(d) {
+  const email = typeof d.email === 'string' ? d.email.toLowerCase().trim() : '';
+  const confirmacao = typeof d.confirmacaoEmail === 'string' ? d.confirmacaoEmail.toLowerCase().trim() : '';
+  if (d.acao !== 'enviarProtocolo' || !PROTO_TIPOS.includes(d.tipo) ||
+      typeof d.unidade !== 'string' || !d.unidade.trim() || d.unidade.length > 180 ||
+      /[\u0000-\u001f\u007f]/.test(d.unidade) ||
+      !/^(?:\d{7})?$/.test(d.cnes) || typeof d.cnes !== 'string' ||
+      !protoEmail_(email) || email !== confirmacao ||
+      typeof d.pdf !== 'string' || d.pdf.length > 12*1024*1024 || !d.pdf.startsWith('JVBERi0')) throw Error('Dados inválidos');
+  const bytes = Utilities.base64Decode(d.pdf);
+  if (bytes.length < 10 || bytes.slice(0,5).map(n => String.fromCharCode(n)).join('') !== '%PDF-') throw Error('PDF inválido');
+  const resumo = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
+  const hash = resumo.map(b => (b & 255).toString(16).padStart(2,'0')).join('');
+  return {tipo:d.tipo, unidade:d.unidade.trim(), cnes:d.cnes, email:email, bytes:bytes, hash:hash};
+}
+
+function protoCelula_(valor) {
+  return typeof valor === 'string' && /^[\s]*[=+@\-']/.test(valor) ? "'"+valor : valor;
+}
+
+function protoData_(data, formato) {
+  return Utilities.formatDate(data, PROTO_FUSO, formato);
+}
+
+function protoJson_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Pode ser chamado pelo despachante do /exec existente. Consulte o guia de implantação.
+function doPostProtocolo(e) {
+  let dados;
+  try {
+    const post = e.postData;
+    if (!post || post.contents.length > 13*1024*1024) throw Error('Tamanho inválido');
+    dados = protoValidar_(JSON.parse(post.contents));
+  } catch (erro) {
+    return protoJson_({ok:false,erro:'Confira a unidade, o CNES, o PDF e os dois campos de e-mail.'});
+  }
+  const trava = LockService.getScriptLock();
+  if (!trava.tryLock(25000)) return protoJson_({ok:false,erro:'Há um recebimento em andamento. Aguarde e tente novamente nesta tela.'});
+  try {
+    const props = PropertiesService.getScriptProperties();
+    if (props.getProperty('VISAT_PAUSADO') === '1') {
+      return protoJson_({ok:false,erro:'Recebimento pausado para manutenção. Mantenha a ficha aberta e tente novamente.'});
+    }
+    const config = protoConfig_();
+    const controle = protoAbrir_(config).controle;
+    const linha = protoObterRegistro_(controle, dados, props);
+    protoEntregar_(controle, linha, dados, config);
+    const numero = controle.getRange(linha,1).getDisplayValue();
+    const partes = dados.email.split('@');
+    return protoJson_({ok:true, protocolo:numero, emailMascarado:partes[0][0]+'***@'+partes[1]});
+  } catch (erro) {
+    // Nunca incluir conteúdo recebido, endereço, registro ou exceção na resposta ou nos logs.
+    return protoJson_({ok:false,erro:'Envio ainda sem confirmação. Mantenha a ficha aberta e tente novamente. Se persistir, contate a VISAT.'});
+  } finally {
+    trava.releaseLock();
+  }
+}
+
+function protoObterRegistro_(aba, dados, props) {
+  const total = aba.getLastRow();
+  const existente = total > 1 && aba.getRange(2,7,total-1,1).createTextFinder(dados.hash).matchEntireCell(true).findNext();
+  if (existente) {
+    const linha = existente.getRow();
+    const [tipo,unidade,cnes,email] = aba.getRange(linha,3,1,4).getDisplayValues()[0];
+    if (email !== dados.email || tipo !== dados.tipo || cnes !== dados.cnes || unidade !== dados.unidade) throw Error('Divergência no reenvio');
+    return linha;
+  }
+  const agora = new Date();
+  const numero = protoReservarNumero_(aba, protoData_(agora,'yyyy'), props);
+  const linha = total+1;
+  if (linha > aba.getMaxRows()) aba.insertRowsAfter(aba.getMaxRows(), 100);
+  const registro = [numero,agora,dados.tipo,protoCelula_(dados.unidade),dados.cnes,protoCelula_(dados.email),dados.hash,'Recebida','','',agora,''];
+  aba.getRange(linha,1,1,registro.length).setValues([registro]);
+  SpreadsheetApp.flush();
+  return linha;
+}
+
+function protoLerNota_(celula) {
+  const nota = celula.getNote();
+  return nota ? JSON.parse(nota) : {};
+}
+
+function protoGuardarNota_(celula, estado) {
+  celula.setNote(JSON.stringify(estado));
+  SpreadsheetApp.flush();
+}
+
+// O ID do rascunho guardado antes do envio permite tentar novamente o mesmo e-mail.
+function protoEnviarUmaVez_(celula, estado, chave, para, assunto, corpo, opcoes, dono) {
+  const etapa = estado[chave] || {};
+  if (etapa.enviado) return;
+  let rascunho;
+  if (etapa.id) {
+    try {
+      rascunho = GmailApp.getDraft(etapa.id);
+    } catch (erro) {
+      rascunho = null;
+    }
+    if (!rascunho) {
+      const protocolo = assunto.match(/VISAT-\d{4}-\d{6}-\d/)[0];
+      // A busca do Gmail agrupa conversas. Conferir a mensagem e o destinatário exatos.
+      const conversas = GmailApp.search('in:sent to:"'+para+'" subject:"'+protocolo+'"',0,30);
+      const enviado = conversas.some(c => c.getMessages().some(m =>
+        !m.isDraft() && m.getSubject() === assunto && protoEndereco_(m.getTo()) === para &&
+        protoEndereco_(m.getFrom()) === dono));
+      if (!enviado) throw Error('Aguardando confirmação da mensagem');
+    }
+  } else {
+    rascunho = GmailApp.createDraft(para, assunto, corpo, opcoes);
+    etapa.id = rascunho.getId();
+    estado[chave] = etapa;
+    protoGuardarNota_(celula, estado);
+  }
+  if (rascunho) {
+    const mensagem = rascunho.getMessage();
+    if (protoEndereco_(mensagem.getTo()) !== para || mensagem.getCc() || mensagem.getBcc() ||
+        mensagem.getSubject() !== assunto || mensagem.getAttachments().length !== (chave === 'visat' ? 1 : 0)) {
+      throw Error('Rascunho requer conferência');
+    }
+    rascunho.send();
+  }
+  estado[chave] = {enviado:true};
+  protoGuardarNota_(celula, estado);
+}
+
+function protoEndereco_(cabecalho) {
+  const m = /<([^<>]+)>$/.exec(cabecalho);
+  return (m ? m[1] : cabecalho).trim().toLowerCase();
+}
+
+function protoEntregar_(aba, linha, dados, config) {
+  const registro = aba.getRange(linha,1,1,2).getValues()[0];
+  const numero = registro[0], data = registro[1];
+  if (!conferirProtocolo(numero)) throw Error('Protocolo inconsistente');
+  const celula = aba.getRange(linha,7), estado = protoLerNota_(celula);
+  const recebido = protoData_(data,'dd/MM/yyyy')+' às '+protoData_(data,'HH:mm');
+  const assunto = '[Notificação] '+numero+' – '+dados.tipo;
+  const ficha = Utilities.newBlob(dados.bytes, 'application/pdf', numero+'.pdf');
+  protoEnviarUmaVez_(celula, estado, 'visat', config.destino, assunto,
+    'Protocolo '+numero+'. Recebida em '+recebido+'. Ficha: '+dados.tipo+'. PDF anexo.',
+    {attachments:[ficha]}, config.dono);
+  const recibo = 'Protocolo '+numero+'. Recebida em '+recebido+'. Ficha: '+dados.tipo+
+    '. Unidade notificadora: '+dados.unidade+'. Guarde este número para contato com a VISAT: saudetrab.sms.pmf@floripa.sc.gov.br | (48) 3239-1589.';
+  protoEnviarUmaVez_(celula, estado, 'recibo', dados.email, 'Comprovante '+numero, recibo, {}, config.dono);
+}
+
+function protoFoto_(aba, linha) {
+  return aba.getRange(linha,8,1,5).getDisplayValues()[0];
+}
+
+// Gatilho instalável "Ao editar", executado pela conta responsável.
+function aoEditarControleVisat(e) {
+  if (!e || !e.range) return;
+  const area = e.range, aba = area.getSheet();
+  if (aba.getName() !== 'Protocolos' || area.getLastRow() < 2 || area.getLastColumn() < 8 || area.getColumn() > 12) return;
+  const config = protoConfig_();
+  if (e.source.getId() !== config.id) return;
+  const trava = LockService.getScriptLock();
+  trava.waitLock(120000);
+  try {
+    const hist = protoAbrir_(config).historico;
+    const agora = new Date();
+    const primeiro = Math.max(2,area.getRow()), ultimo = Math.min(area.getLastRow(),aba.getLastRow());
+    const inicio = Math.max(8,area.getColumn()), fim = Math.min(12,area.getLastColumn());
+    for (let linha=primeiro; linha<=ultimo; linha++) {
+      const celula = aba.getRange(linha,1);
+      const numero = celula.getDisplayValue();
+      if (!conferirProtocolo(numero)) continue;
+      const criacao = aba.getRange(linha,2).getDisplayValue();
+      const antes = protoLerNota_(celula).campos || ['Recebida','','',criacao,''];
+      const atual = protoFoto_(aba,linha);
+      const escreve = [];
+      let mudouSituacao = false;
+      for (let col=inicio; col<=fim; col++) {
+        const i=col-8;
+        // Eventos unitários informam os dois valores mesmo quando edições se sucedem rapidamente.
+        const unico = area.getNumRows() === 1 && area.getNumColumns() === 1 && col !== 11;
+        const velho = unico ? String(e.oldValue == null ? '' : e.oldValue) : antes[i];
+        const novo = unico ? String(e.value == null ? '' : e.value) : atual[i];
+        if (novo === velho) continue;
+        escreve.push([numero,PROTO_CAMPOS[col-1],protoCelula_(velho),protoCelula_(novo),agora]);
+        if (col === 8) mudouSituacao = true;
+      }
+      if (mudouSituacao) {
+        const dataAnterior = atual[3];
+        aba.getRange(linha,11).setValue(agora);
+        atual[3] = aba.getRange(linha,11).getDisplayValue();
+        if (atual[3] !== dataAnterior) escreve.push([numero,'Data da situação',dataAnterior,atual[3],agora]);
+      }
+      if (escreve.length) hist.getRange(hist.getLastRow()+1,1,escreve.length,5).setValues(escreve);
+      celula.setNote(JSON.stringify({campos:atual}));
+    }
+    SpreadsheetApp.flush();
+  } finally {
+    trava.releaseLock();
+  }
+}
+
+// Executar no editor antes da cópia final; aguarda um envio em andamento terminar.
+function pausarProtocolos() {
+  protoConfig_();
+  const trava = LockService.getScriptLock();
+  trava.waitLock(120000);
+  try { PropertiesService.getScriptProperties().setProperty('VISAT_PAUSADO','1'); }
+  finally { trava.releaseLock(); }
+}
+
+function retomarProtocolos() {
+  protoConfig_();
+  PropertiesService.getScriptProperties().deleteProperty('VISAT_PAUSADO');
+}
+
+// Executar no editor, com o recebimento pausado, antes da cópia final.
+function conferirEntregasParaMigracao() {
+  const aba = protoAbrir_(protoConfig_()).controle;
+  const total = aba.getLastRow()-1;
+  if (total <= 0) return;
+  const hashes = aba.getRange(2,7,total,1);
+  const notas = hashes.getNotes();
+  const valores = hashes.getDisplayValues();
+  for (let i=0; i<total; i++) {
+    if (!valores[i][0]) continue;
+    const estado = JSON.parse(notas[i][0] || '{}');
+    if (!estado.visat || !estado.visat.enviado || !estado.recibo || !estado.recibo.enviado) {
+      throw Error('Conferir a entrega da linha '+(i+2)+' antes da migração.');
+    }
+  }
+}
+
+// Executar pelo editor da conta definitiva após a homologação.
+function registrarMigracaoProtocolos() {
+  const config = protoConfig_();
+  const historico = protoAbrir_(config).historico;
+  if (config.dono !== 'saudetrab.sms.pmf@floripa.sc.gov.br') throw Error('Conta definitiva necessária.');
+  const marca = 'Migração de conta';
+  const dados = historico.getDataRange().getDisplayValues();
+  if (!dados.some(r => r[1] === marca && r[3] === config.dono)) {
+    historico.appendRow(['',marca,'saudetrab.sms.pmf@gmail.com',config.dono,new Date()]);
+  }
+}

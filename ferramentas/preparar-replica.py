@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera portal/fichas/ a partir de site-visat/, com PDF de teste e sem envio.
+"""Gera portal/fichas/ a partir de site-visat/, com PDF de teste e protocolo exclusivo da réplica.
 
 Uso: python3 ferramentas/preparar-replica.py [--check]
 Copia os arquivos rastreados abaixo. A base CNPJ é consultada no GitHub Pages. Não edite a saída:
@@ -34,6 +34,7 @@ FILES = (
     "data/cnes-atendimento.json", "data/cnes-florianopolis.json", "data/direcionamentos.json",
     "data/empresas-visat.json", "data/municipios.json",
     "js/envio-ficha.js", "js/vendor/pdf-lib.min.js",
+    "data/protocolo-replica.json", "js/teste/protocolo-replica.js", "css/teste/protocolo-replica.css",
     "js/teste/ajustes-replica.js", "js/teste/app.js",
     "js/teste/autopreenchimento-listas.js", "js/teste/autopreenchimento.js",
     "js/teste/balanceador-linhas.js", "js/teste/causas-acidente-dados.js",
@@ -63,6 +64,19 @@ FORBIDDEN = re.compile(
     rb"observacoes\.js|melhorias\.html", re.I
 )
 CPF_IN_NAME = re.compile(r"(?<!\d)\d{3}[. ]?\d{3}[. ]?\d{3}[- ]?\d{2}(?!\d)")
+CONFIG_PROTOCOLO = "data/protocolo-replica.json"
+REDIRECT_PROTOCOLO = "https://script.googleusercontent.com"
+PADRAO_EXEC = re.compile(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec")
+
+def endpoint_protocolo(config: bytes) -> str:
+    dados = json.loads(config)
+    if not isinstance(dados, dict) or set(dados) != {"exec"}:
+        raise ReplicaError("Configuração inválida do serviço de protocolo.")
+    url = dados["exec"]
+    if not isinstance(url, str) or (url and not PADRAO_EXEC.fullmatch(url)):
+        raise ReplicaError("O endereço do protocolo deve corresponder à implantação /exec do Apps Script.")
+    return url
+
 MESSAGE = "Esta réplica não envia fichas por e-mail. Use somente dados fictícios; o PDF é de homologação."
 BOOTSTRAP = """/* Gerado: modo de teste obrigatório, antes dos demais scripts. */
 (function () {
@@ -70,6 +84,10 @@ BOOTSTRAP = """/* Gerado: modo de teste obrigatório, antes dos demais scripts. 
   window.VISAT_REPLICA_SEM_ENVIO = true;
   window.VISAT_MODELO_FINAL_TODAS = true;
   var url = new URL(window.location.href);
+  if (url.origin === 'https://01a21622-b3d6-40e8-d434-347e3a615066.share.connect.posit.cloud' &&
+      url.pathname === '/fichas/consulta-sites.html' && !url.searchParams.getAll('modo').includes('oficial')) {
+    document.documentElement.dataset.envioProtocolo = 'replica';
+  }
   url.searchParams.set('escopo', 'visat');
   url.searchParams.set('homologacao', '1');
   if (url.href === window.location.href) return;
@@ -138,6 +156,9 @@ def safe_pdf_module(source: str) -> str:
     local = replace_once(pdf.group(), "  async function gerarPdf(area, rodape) {",
                          "  async function gerarPdf(area, rodape) {\n    rodape = 'HOMOLOGAÇÃO — RÉPLICA PARA TESTES';", "gerarPdf")
     local = replace_once(local, "pdf.setTitle(titulo);", "pdf.setTitle('HOMOLOGAÇÃO — ' + titulo);", "título do PDF")
+    # O mesmo documento deve conservar o hash após fechar e reabrir a revisão.
+    local = replace_once(local, "PDFDocument.create();",
+                         "PDFDocument.create({ updateMetadata: !window.VisatProtocolo });", "metadados do PDF")
     code = (
         "/* Gerado de site-visat/js/envio-ficha.js: somente PDF local; envio indisponível. */\n"
         "(function () {\n  'use strict';\n"
@@ -217,9 +238,19 @@ def assert_local_resource(bundle: dict[str, bytes], origin: str, value: str) -> 
 
 
 def validate_bundle(bundle: dict[str, bytes]) -> None:
+    endpoint = endpoint_protocolo(bundle[CONFIG_PROTOCOLO])
     for name, data in bundle.items():
         if name.endswith((".js", ".html", ".css", ".json", ".md")):
-            if FORBIDDEN.search(data):
+            examinar = data
+            if endpoint and name == CONFIG_PROTOCOLO:
+                examinar = examinar.replace(endpoint.encode(), b"")
+            if endpoint and name == "consulta-sites.html":
+                # Autoriza somente as ocorrências previstas (connect-src e atributo de configuração).
+                examinar = examinar.replace(
+                    ("connect-src 'self' " + endpoint + " " + REDIRECT_PROTOCOLO + " ").encode(),
+                    b"connect-src 'self' ", 1)
+                examinar = examinar.replace(('data-envio-protocolo="' + endpoint + '"').encode(), b'data-envio-protocolo=""', 1)
+            if FORBIDDEN.search(examinar):
                 raise ReplicaError(f"Destino de envio ou recurso interno proibido na réplica: {name}")
         if name.endswith(".html"):
             parser = Resources()
@@ -266,6 +297,9 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     if not csp:
         raise ReplicaError("A fonte não contém a política de segurança esperada.")
     html = replace_once(html, "connect-src 'self'", "connect-src 'self' https://tuanypereira02-tech.github.io/notificacoes-visat/site-visat/data/cnpj-floripa/", "CSP da base CNPJ")
+    endpoint = endpoint_protocolo(sources[CONFIG_PROTOCOLO])
+    if endpoint:
+        html = replace_once(html, "connect-src 'self' ", f"connect-src 'self' {endpoint} {REDIRECT_PROTOCOLO} ", "CSP de protocolo")
     csp = re.search(r'<meta\s+http-equiv="Content-Security-Policy"[^>]*>', html, re.I)
     html = html[:csp.end()] + '\n  <script src="assets/replica-fichas.js"></script>' + html[csp.end():]
     # Na réplica, a navegação usa o modo-visat da própria cópia (portal/assets) e as rotas locais.
@@ -273,10 +307,17 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     inline_styles = re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S | re.I)
     html = re.sub(r"<style\b[^>]*>.*?</style>", "", html, flags=re.S | re.I)
     html = replace_once(html, "</head>", '<meta name="robots" content="noindex,nofollow">\n<link rel="stylesheet" href="assets/replica-fichas.css">\n</head>', "cabeçalho")
+    html = replace_once(html, "</head>",
+        f'<link rel="stylesheet" href="css/teste/protocolo-replica.css">\n'
+        f'<script src="js/teste/protocolo-replica.js" data-envio-protocolo="{escape(endpoint, quote=True)}" defer></script>\n</head>',
+        "protocolo da réplica")
     html = replace_once(html, "<title>", "<title>RÉPLICA PARA TESTES · ", "título")
     banner = ('<aside class="visat-aviso-replica" role="note"><strong>RÉPLICA PARA TESTES</strong>'
               f'<p>{escape(MESSAGE)}</p><a href="../conteudo/index.html">← Voltar ao portal de testes</a></aside>')
+    banner += '<p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>'
     html = replace_once(html, "<body>", "<body>\n" + banner, "início da página")
+    for asset in ("js/teste/app.js", "js/teste/formulario-acidente.js", "js/envio-ficha.js"):
+        html = re.sub(r'(src="' + re.escape(asset) + r')\?v=[^"]+', r'\1?v=20261202-protocolo', html)
     bundle["consulta-sites.html"] = html.encode()
     bundle["assets/replica-fichas.js"] = BOOTSTRAP.encode()
     bundle["assets/replica-fichas.css"] = (REPLICA_CSS + "\n".join(inline_styles)).encode()
@@ -285,7 +326,9 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
         "Saída gerada por `python3 ferramentas/preparar-replica.py`. Não editar aqui. "
         "A fonte dos formulários e tabelas continua em `site-visat/`.\n\n"
         "Preenchimento, validações e PDF funcionam nesta cópia. O modo de homologação "
-        "é obrigatório e o envio está desativado: o código de envio, a chave e seu "
+        "é obrigatório. O fluxo de protocolo só está ativo no endereço da réplica do Posit. "
+        "Configure a implantação em site-visat/data/protocolo-replica.json e gere novamente a cópia. "
+        "O código de envio oficial, a chave e seu "
         "endereço não são copiados. O PDF recebe título e rodapé de homologação.\n\n"
         "Os arquivos de execução locais estão incluídos; isto não é uma aplicação "
         "totalmente offline. Dependências externas preservadas:\n\n" +
@@ -301,7 +344,7 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
             lines = [line.rstrip(" \t\r") for line in data.decode().splitlines()]
             bundle[name] = ("\n".join(lines).rstrip("\n") + "\n").encode()
     manifest = {
-        "formato": 1, "origem": "site-visat/", "modo": "replica-sem-envio",
+        "formato": 1, "origem": "site-visat/", "modo": "replica-protocolo",
         "fontes_sha256": {f"site-visat/{name}": sha(data) for name, data in sorted(sources.items())},
         "arquivos_sha256": {name: sha(data) for name, data in sorted(bundle.items())},
         "dependencias_externas": EXTERNAL,
@@ -366,7 +409,7 @@ def main() -> int:
         destination = ROOT / "portal" / "fichas"
         if args.check:
             check_directory(destination, bundle)
-            print(f"OK: {len(bundle)} arquivos da réplica correspondem à fonte; envio desativado.")
+            print(f"OK: {len(bundle)} arquivos da réplica correspondem à fonte; canal oficial isolado.")
         else:
             install_bundle(destination, bundle)
             size = sum(map(len, bundle.values()))

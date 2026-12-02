@@ -741,6 +741,7 @@ const template = document.getElementById(options.templateId);
 if (!template) throw new Error('Modelo do formulario nao encontrado.');
 container.replaceChildren(template.content.cloneNode(true));
 const root = container.querySelector('.acidente-inline');
+const usarProtocolo = document.documentElement.dataset.envioProtocolo === 'replica';
 root.querySelectorAll('[data-key="refEmp"], [data-key="refRes"]').forEach(campo => campo.parentElement.remove());
 const TOTAL = montarBlocoSinan(root, options);
 for (const grupo of root.querySelectorAll('[data-chips="regime"]')) {
@@ -793,7 +794,7 @@ if (VISAT_HOMOLOGACAO) {
   const faixa = document.createElement('p');
   faixa.className = 'highlight-box';
   faixa.dataset.visatHomologacao = '1';
-  faixa.textContent = 'Ambiente de homologação: use somente dados fictícios. O PDF sai marcado como HOMOLOGAÇÃO. O envio por e-mail está desativado.';
+  faixa.textContent = usarProtocolo ? 'Ambiente de homologação. Use somente dados fictícios.' : 'Ambiente de homologação: use somente dados fictícios. O PDF sai marcado como HOMOLOGAÇÃO. O envio por e-mail está desativado.';
   root.querySelector('#mainArea')?.before(faixa);
 }
 const counter = root.querySelector('#stepCounter');
@@ -805,7 +806,16 @@ btnPdfConferencia.className = 'btn';
 btnPdfConferencia.dataset.variant = 'ghost';
 btnPdfConferencia.dataset.visatPdfConferencia = '1';
 btnPdfConferencia.textContent = 'PDF para conferência';
-btnContinuar.before(btnPdfConferencia);
+if (usarProtocolo) {
+  root.querySelector('#btnImprimir')?.remove();
+  root.querySelectorAll('.hospital-alert p').forEach(p => {
+    if (/PDF|baixar|baix[e]/i.test(p.textContent)) p.textContent = 'Ao concluir, revise a ficha e confirme o envio para receber o protocolo.';
+  });
+  const rodape = root.querySelector('#form-status');
+  if (rodape) rodape.textContent = 'Réplica para testes · Use somente dados fictícios.';
+} else {
+  btnContinuar.before(btnPdfConferencia);
+}
 const bottomBar = root.querySelector('#bottomBar');
 const progSegs = root.querySelectorAll('.progress-seg');
 const campoEvento = root.querySelector('[data-key="' + config.event + '"]');
@@ -1364,7 +1374,7 @@ function mostrarRevisaoAntesDoPdf(pendencias, avisos) {
   caixa.className = 'highlight-box';
   caixa.dataset.visatPendencias = '1';
   const titulo = document.createElement('h2');
-  titulo.textContent = 'Revisão antes do PDF';
+  titulo.textContent = usarProtocolo ? 'Conferir antes do envio' : 'Revisão antes do PDF';
   titulo.tabIndex = -1;
   caixa.append(titulo);
 
@@ -1452,6 +1462,27 @@ let indiceFicha;
 function showScreen(n) {
   root.querySelector('[data-visat-pendencias]')?.remove();
   const revisao = n === TOTAL + 1;
+  if (revisao && usarProtocolo) {
+    if (!window.VisatProtocolo) {
+      const mensagem = root.querySelector('#form-status');
+      if (mensagem) mensagem.textContent = 'A revisão está indisponível. Os dados permanecem nesta tela.';
+      return;
+    }
+    buildPrint();
+    window.VisatProtocolo.abrir({
+      raiz: root, areaPdf: root.querySelector('#printArea'), tipo: agravoDaFicha(),
+      unidade: root.querySelector('#sinan-unid').value, cnes: root.querySelector('#sinan-cod-unid').value,
+      voltar: onVoltar, concluir() {
+        state.values = {};
+        valoresIniciais = '';
+        root.querySelectorAll('input, select, textarea').forEach(campo => { campo.value = ''; });
+        root.querySelectorAll('.chip.selected').forEach(chip => chip.classList.remove('selected'));
+        root.querySelector('#printArea').replaceChildren();
+        root.replaceChildren();
+      }
+    });
+    return;
+  }
   state.screen = revisao ? n : 1;
   bottomBar.style.display = revisao ? 'none' : 'block';
   for (const tela of getScreens()) {
@@ -1461,7 +1492,7 @@ function showScreen(n) {
   renderProgress();
   counter.textContent = revisao ? 'Ficha concluída' : 'Ficha de notificação';
   btnVoltar.hidden = true;
-  btnContinuar.textContent = 'Finalizar ficha';
+  btnContinuar.textContent = usarProtocolo ? 'Revisar notificação' : 'Finalizar ficha';
   if (indiceFicha) indiceFicha.hidden = revisao;
   if (revisao) buildSummary();
   const destino = revisao
@@ -1484,6 +1515,7 @@ root.querySelector('.pf-note').textContent = paraConferencia
   ? 'Prévia da ficha em preenchimento, sem validade como notificação. Não encaminhe este arquivo: finalize a ficha e gere o PDF final.'
   : (VISAT_HOMOLOGACAO ? 'Teste de homologação com dados fictícios. ' : '') +
     'Cada campo mostra somente o valor informado. PDF de homologação; não encaminhar como notificação.';
+if (usarProtocolo) root.querySelector('.pf-note').textContent = 'Ficha de teste com dados fictícios, encaminhada à VISAT.';
 root.querySelector('.pf-sign').hidden = paraConferencia;
 root.querySelector('#pfDataImpressao').textContent = formatDate(today) + ' · ' + VISAT_MODELO;
 const blocks = root.querySelector('#pfBlocks');
@@ -1630,7 +1662,7 @@ async function prepararPdfFinal(botao) {
   }
 }
 
-root.querySelector('#btnImprimir').addEventListener('click', async evento => {
+root.querySelector('#btnImprimir')?.addEventListener('click', async evento => {
   const botao = evento.currentTarget;
   const pdf = await prepararPdfFinal(botao);
   if (!pdf) return;

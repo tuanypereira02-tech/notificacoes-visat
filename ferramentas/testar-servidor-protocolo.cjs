@@ -1,0 +1,125 @@
+// Executa o Apps Script com planilha, relógio, Gmail e trava fictícios em memória.
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const assert = require('node:assert/strict');
+
+const dono = 'visat@example.org', destino = 'equipe@example.org', autor = 'teste@example.org';
+const notas = new Map(), props = new Map(), rascunhos = new Map(), enviados = [];
+let ocupado = false, interceptar, falhaNoRecibo = false, sequenciaRascunho = 0;
+const relogio = new Date('2026-12-02T13:00:00-03:00');
+function dataExibida(valor) {
+  if (!(valor instanceof Date)) return String(valor ?? '');
+  return valor.toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo'}).replace(',','');
+}
+class Aba {
+  constructor(nome, cabecalho) { this.nome = nome; this.valores = [cabecalho]; }
+  getName() { return this.nome; }
+  getLastRow() { return this.valores.length; }
+  getMaxRows() { return 1000; }
+  getRange(l,c,h=1,w=1) {
+    const aba=this;
+    const id=this.nome+'/'+l+'/'+c;
+    const linha = () => this.valores[l-1] || (this.valores[l-1]=[]);
+    return {
+      getSheet:()=>aba, getRow:()=>l, getColumn:()=>c, getLastColumn:()=>c+w-1, getLastRow:()=>l+h-1,
+      getNumRows:()=>h,getNumColumns:()=>w,getNote:()=>notas.get(id),
+      setNote:v=>notas.set(id,v),getValue:()=>linha()[c-1],getDisplayValue:()=>dataExibida(linha()[c-1]),
+      setValue:v=>{ linha()[c-1]=v; },
+      getValues:()=>Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>this.valores[l-1+i]?.[c-1+j])),
+      getDisplayValues(){return this.getValues().map(r=>r.map(dataExibida));},
+      setValues:rows=>rows.forEach((r,i)=>{ const a=this.valores[l-1+i] || (this.valores[l-1+i]=[]); r.forEach((v,j)=>a[c-1+j]=v); }),
+      createTextFinder:texto=>({matchEntireCell(){return this;},findNext:()=>{
+        const i=this.valores.findIndex((r,j)=>j>=l-1 && j<l-1+h && r[c-1]===texto);
+        return i<0?null:this.getRange(i+1,c);
+      }})
+    };
+  }
+}
+const planilha = {getId:()=> 'teste-id', getSheetByName:nome=>nome==='Protocolos'?controle:historico};
+const ambiente = {
+  Date: class extends Date { constructor(...args){super(...(args.length?args:[relogio.getTime()]));}},
+  SpreadsheetApp:{openById:()=>planilha,flush(){}},
+  Session:{getEffectiveUser:()=>({getEmail:()=>dono})},
+  PropertiesService:{getScriptProperties:()=>({
+    getProperties:()=>({CONTA_RESPONSAVEL:dono,EMAIL_VISAT_DESTINO:destino,ID_PLANILHA:'teste-id'}),
+    getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)
+  })},
+  LockService:{getScriptLock:()=>({
+    tryLock(){if(ocupado)return false;ocupado=true;if(interceptar){const f=interceptar;interceptar=null;f();}return true;},
+    waitLock(){assert.equal(ocupado,false);ocupado=true;},releaseLock(){ocupado=false;}
+  })},
+  Utilities:{
+    DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(alg,bytes)=>Array.from(crypto.createHash(alg).update(Buffer.from(bytes)).digest()),
+    base64Decode:v=>Array.from(Buffer.from(v,'base64')),newBlob:(bytes,tipo,nome)=>({bytes,tipo,nome}),
+    formatDate:(d,z,formato)=>formato==='yyyy'?String(d.getUTCFullYear()):formato==='HH:mm'?'13:00':'02/12/'+d.getUTCFullYear()
+  },
+  ContentService:{MimeType:{JSON:'json'},createTextOutput:json=>({setMimeType:()=>JSON.parse(json)})},
+  GmailApp:{
+    createDraft(para,assunto,corpo,opts){
+      const id=String(++sequenciaRascunho);
+      const msg={para,assunto,corpo,anexos:opts.attachments || [],getTo:()=>para,getFrom:()=>dono,
+        getSubject:()=>assunto,getCc:()=>'',getBcc:()=>'',getAttachments(){return this.anexos;},isDraft:()=>rascunhos.has(id)};
+      const draft={getMessage:()=>msg,getId:()=>id,send(){assert.ok(rascunhos.delete(id));enviados.push(msg);
+        if(falhaNoRecibo && para===autor){falhaNoRecibo=false;throw Error('Interrupção após aceite');}
+      }};
+      rascunhos.set(id,draft);
+      return draft;
+    },
+    getDraft:id=>rascunhos.get(id),search:()=>[{getMessages:()=>enviados}]
+  }
+};
+const ctx=vm.createContext(ambiente);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../docs/protocolo-apps-script.gs'),'utf8'), ctx);
+const controle=new Aba('Protocolos',vm.runInContext('PROTO_CAMPOS',ctx));
+const historico=new Aba('Histórico',vm.runInContext('PROTO_AUDITORIA',ctx));
+const notificar=(tipo='Acidente de trabalho')=>({
+  acao:'enviarProtocolo',tipo,unidade:'Unidade [TESTE]',cnes:'0123456',email:autor,confirmacaoEmail:autor,
+  pdf:Buffer.from('%PDF-1.7\n [TESTE] Conteúdo fictício reservado '+tipo+'\n%%EOF').toString('base64')
+});
+const enviar=d=>ctx.doPostProtocolo({postData:{contents:JSON.stringify(d)}});
+const a=notificar(), b=notificar('Acidente de trabalho com exposição a material biológico'), c=notificar('LER/DORT');
+let concorrente;
+interceptar=()=>{concorrente=enviar(b);};
+const primeiro=enviar(a);
+assert.equal(primeiro.ok,true);
+assert.equal(concorrente.ok,false);
+const segundo=enviar(b);
+falhaNoRecibo=true;
+assert.equal(enviar(c).ok,false);
+const terceiro=enviar(c);
+const respostas=[primeiro,segundo,terceiro];
+assert.ok(respostas.every(r=>r.ok));
+assert.deepEqual(respostas.map(r=>r.protocolo),['VISAT-2026-000001-3','VISAT-2026-000002-1','VISAT-2026-000003-0']);
+assert.equal(enviar(a).protocolo,primeiro.protocolo);
+assert.equal(enviar({...a,email:'outra@example.org',confirmacaoEmail:'outra@example.org'}).ok,false);
+assert.equal(enviar({...a,confirmacaoEmail:'outra@example.org'}).ok,false);
+assert.equal(enviar({...a,tipo:'Outra ficha livre'}).ok,false);
+assert.equal(ctx.conferirProtocolo(primeiro.protocolo.slice(0,-1)+'5'),false);
+assert.equal(ctx.conferirProtocolo('VISAT-2026-000000-0'),false);
+assert.equal(controle.valores.length,4);
+assert.equal(enviados.length,6);
+for(const [i,obj] of [a,b,c].entries()){
+  const institucional=enviados[i*2],recibo=enviados[i*2+1];
+  assert.equal(institucional.para,destino);
+  assert.equal(institucional.assunto,'[Notificação] '+respostas[i].protocolo+' – '+obj.tipo);
+  assert.equal(institucional.anexos.length,1);
+  assert.ok(institucional.corpo.includes(respostas[i].protocolo));
+  assert.equal(recibo.para,autor);
+  assert.deepEqual(recibo.anexos,[]);
+  assert.ok(!recibo.corpo.includes('Conteúdo fictício reservado'));
+  assert.ok(recibo.corpo.includes('Unidade [TESTE]'));
+  assert.equal(controle.valores[i+1][6],crypto.createHash('sha256').update(Buffer.from(obj.pdf,'base64')).digest('hex'));
+}
+assert.ok(!JSON.stringify(controle.valores).includes('Conteúdo fictício reservado'));
+const campo=controle.getRange(2,8);
+campo.setValue('Em análise');
+ctx.aoEditarControleVisat({source:planilha,range:campo,oldValue:'Recebida',value:'Em análise'});
+assert.deepEqual(historico.valores[1].slice(0,4),[primeiro.protocolo,'Situação','Recebida','Em análise']);
+relogio.setUTCFullYear(2027);
+const outro=enviar(notificar('Dermatoses ocupacionais'));
+assert.equal(outro.ok,true);
+assert.match(outro.protocolo,/^VISAT-2027-000001-\d$/);
+assert.equal(ctx.conferirProtocolo(outro.protocolo),true);
+console.log('OK — 3 fichas fictícias, série anual, dígito, trava, hash, reenvio após falha, PDF só para a VISAT, comprovante e histórico. Serviços Google simulados.');

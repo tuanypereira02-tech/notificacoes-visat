@@ -120,13 +120,9 @@ da publicação em cada host e eventual cache do navegador.
 
 ## Fichas de teste
 
-A geração usa site-visat/ como fonte, remove o canal de envio e força
-homologação. A cópia permite preencher, validar e baixar PDF de homologação.
-Não envia fichas por e-mail, mesmo alterando a query string. Use dados fictícios.
+O gerador parte de `site-visat/` e prepara a cópia de homologação para dados fictícios. No endereço da réplica, o profissional revisa a ficha na tela e informa duas vezes o e-mail do comprovante. Com o serviço de protocolos configurado, a VISAT recebe o PDF e o notificador recebe o comprovante. Enquanto a configuração estiver pendente, o botão de envio informa essa condição. [Implantação do protocolo](protocolo-implantacao.md)
 
-O fluxo oficial existente não foi alterado pela unificação. Recebimento
-institucional, protocolo, acesso, registros e guarda dos dados precisam de
-validação própria; a organização das páginas não substitui essa análise.
+A ficha oficial segue pelo módulo de envio existente. A ativação do protocolo exige o endereço da réplica, a página de consulta gerada e a opção de ambiente presente nessa cópia.
 
 A cópia contém formulários, PDF e tabelas locais, mas ainda depende de serviços
 externos para certas consultas opcionais de CBO, CID, CEP e CNPJ, fontes e

@@ -4,6 +4,10 @@
   window.VISAT_REPLICA_SEM_ENVIO = true;
   window.VISAT_MODELO_FINAL_TODAS = true;
   var url = new URL(window.location.href);
+  if (url.origin === 'https://01a21622-b3d6-40e8-d434-347e3a615066.share.connect.posit.cloud' &&
+      url.pathname === '/fichas/consulta-sites.html' && !url.searchParams.getAll('modo').includes('oficial')) {
+    document.documentElement.dataset.envioProtocolo = 'replica';
+  }
   url.searchParams.set('escopo', 'visat');
   url.searchParams.set('homologacao', '1');
   if (url.href === window.location.href) return;

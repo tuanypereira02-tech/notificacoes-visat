@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regressões locais: cópia íntegra, modo de teste, PDF e impossibilidade de envio."""
+"""Regressões locais: cópia íntegra, isolamento do fluxo oficial, PDF e configuração do protocolo."""
 from __future__ import annotations
 
 import importlib.util
@@ -51,6 +51,24 @@ class ReplicaTests(unittest.TestCase):
         broken["js/envio-ficha.js"] += b"\nconst ENVIO_CHAVE = 'nao-publicar';"
         with self.assertRaisesRegex(replica.ReplicaError, "proibido"):
             replica.validate_bundle(broken)
+
+    def test_protocol_allows_only_the_configured_deployment(self):
+        sources = dict(self.before)
+        url = "https://script.google.com/macros/s/IMPLANTACAO_FICTICIA/exec"
+        sources[replica.CONFIG_PROTOCOLO] = json.dumps({"exec": url}).encode()
+        with patch.object(replica, "read_sources", return_value=sources):
+            bundle = replica.prepare_bundle(ROOT)
+        html = bundle["consulta-sites.html"].decode()
+        self.assertIn("connect-src 'self' " + url + " https://script.googleusercontent.com ", html)
+        self.assertIn('data-envio-protocolo="' + url + '"', html)
+        self.assertNotIn(url.encode(), bundle["js/envio-ficha.js"])
+        self.assertNotIn("data-envio-protocolo=", self.before["consulta-sites.html"].decode())
+        bundle["consulta-sites.html"] += b"<!-- https://script.google.com/macros/s/OUTRO/exec -->"
+        with self.assertRaisesRegex(replica.ReplicaError, "proibido"):
+            replica.validate_bundle(bundle)
+        for invalido in ("http://example.invalid", url + "?destino=outro", url.replace("/exec", "/dev")):
+            with self.subTest(url=invalido), self.assertRaises(replica.ReplicaError):
+                replica.endpoint_protocolo(json.dumps({"exec": invalido}).encode())
 
     def test_company_cpf_is_rejected_without_revealing_it(self):
         row = ["", "EMPRESA 00000000000", "", ""] + [""] * 10
@@ -120,6 +138,18 @@ for (const query of ['', '?homologacao=0&escopo=outro&agravo=1-a', '?homologacao
   vm.runInNewContext(bootstrap,{window,URL});
   assert.equal(redirects,1,'O fallback não pode entrar em loop de redirecionamento');
 }
+const posit = 'https://01a21622-b3d6-40e8-d434-347e3a615066.share.connect.posit.cloud';
+const pathFicha = '/fichas/consulta-sites.html';
+for (const [href, ativo] of [
+  [posit + pathFicha, true], [posit + pathFicha + '?modo=oficial', false],
+  [posit + pathFicha + '?modo=outro&modo=oficial', false], [posit + '/conteudo/contatos.html', false],
+  ['https://tuanypereira02-tech.github.io/notificacoes-visat/portal' + pathFicha, false]
+]) {
+  const window = {location:{href}, history:{replaceState(){}}};
+  const document = {documentElement:{dataset:{}}};
+  vm.runInNewContext(bootstrap, {window,document,URL});
+  assert.equal(document.documentElement.dataset.envioProtocolo === 'replica', ativo);
+}
 (async()=>{
   let networkCalls = 0, sent = false;
   const window = {
@@ -141,7 +171,13 @@ for (const query of ['', '?homologacao=0&escopo=outro&agravo=1-a', '?homologacao
   assert(bytes.length>100); assert.equal(networkCalls,0);
   const pdf = await window.PDFLib.PDFDocument.load(bytes);
   assert.match(pdf.getTitle(),/^HOMOLOGAÇÃO/); assert(pdf.getPageCount()>0);
-  console.log('OK: homologação obrigatória, PDF válido e nenhuma chamada de envio.');
+  window.VisatProtocolo = {};
+  const gerarReplica = () => window.VisatEnvio.gerarPdf(area,'homologação');
+  const primeiro = Buffer.from(await gerarReplica());
+  await new Promise(resolve=>setTimeout(resolve,1100));
+  const mesmo = Buffer.from(await gerarReplica());
+  assert(primeiro.equals(mesmo),'Corrigir sem modificar e retornar à revisão deve conservar o hash');
+  console.log('OK: homologação, origens, PDF determinístico de protocolo e isolamento do envio oficial.');
 })().catch(error=>{console.error(error);process.exit(1);});
 """
             result = subprocess.run(["node", "-e", script, str(destination)], capture_output=True, text=True)
