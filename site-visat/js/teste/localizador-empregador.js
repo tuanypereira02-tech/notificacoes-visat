@@ -350,6 +350,38 @@
     avisoMunicipio.setAttribute('role', 'status');
     c.cnpj.after(avisoMunicipio);
 
+    var pesquisaExterna = el('div', 'visat-loc-pesquisa-externa');
+    pesquisaExterna.hidden = true;
+    var termoPesquisa = '';
+    var orientacao = el('p', null, 'Empresa não encontrada na base de Florianópolis. Pesquise o CNPJ e cole no campo CNPJ:');
+    orientacao.setAttribute('role', 'status');
+    var botoesPesquisa = el('div', 'visat-loc-pesquisa-botoes');
+    function linkPesquisa(rotulo, href) {
+      var link = el('a', 'btn', rotulo);
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.dataset.variant = 'outline';
+      return link;
+    }
+    var google = linkPesquisa('Pesquisar no Google', 'https://www.google.com/search');
+    var casa = linkPesquisa('Pesquisar na Casa dos Dados', 'https://casadosdados.com.br/solucao/cnpj/pesquisa-avancada');
+    var avisoCopia = el('p', 'visat-loc-aviso-municipio');
+    avisoCopia.setAttribute('role', 'status');
+    botoesPesquisa.append(google, casa);
+    pesquisaExterna.append(orientacao, botoesPesquisa, avisoCopia);
+    if (c.nome) c.nome.after(pesquisaExterna);
+    casa.addEventListener('click', function () {
+      avisoCopia.textContent = '';
+      var nome = c.nome.value.trim();
+      if (!nome || !navigator.clipboard?.writeText) return;
+      navigator.clipboard.writeText(nome).then(function () {
+        if (!pesquisaExterna.hidden && c.nome.value.trim() === nome) {
+          avisoCopia.textContent = 'Nome copiado – cole no campo de busca do site';
+        }
+      }).catch(function () {});
+    });
+
     var base = null, escolhido = null, limite = MAX_LISTA, espera = null, aplicando = false;
     var campoAtivo = null, revisao = 0;
 
@@ -373,7 +405,13 @@
       });
     }
 
-    function limparLista() { sugestoes.hidden = true; lista.replaceChildren(); mais.hidden = true; }
+    function limparLista() {
+      sugestoes.hidden = true;
+      lista.replaceChildren();
+      mais.hidden = true;
+      pesquisaExterna.hidden = true;
+      avisoCopia.textContent = '';
+    }
 
     function atualizar(evento) {
       if (aplicando) return;
@@ -382,6 +420,7 @@
         if (evento.target === c.nome) escolhido = null;
       }
       revisao++;
+      pesquisaExterna.hidden = true;
       sugestoes.hidden = true;
       clearTimeout(espera);
       espera = setTimeout(executar, 180);
@@ -427,9 +466,14 @@
         lista.append(li);
       });
       sugestoes.hidden = !lista.childElementCount;
-      if (!lista.childElementCount) avisoMunicipio.textContent = falhaIndice
-        ? 'Base de Florianópolis indisponível. Informe o CNPJ para buscar os dados.'
-        : 'Empresa não encontrada. Informe o CNPJ para buscar os dados.';
+      if (!lista.childElementCount) {
+        if (falhaIndice) avisoMunicipio.textContent = 'Base de Florianópolis indisponível. Informe o CNPJ para buscar os dados.';
+        else {
+          termoPesquisa = c.nome.value.trim();
+          google.href = 'https://www.google.com/search?q=CNPJ+' + encodeURIComponent(termoPesquisa);
+          pesquisaExterna.hidden = false;
+        }
+      }
     }
 
     function selos(d, r, x) {
@@ -587,9 +631,15 @@
         if (evento.isTrusted && document.activeElement === input) abrirNoCampo(input);
         atualizar(evento);
       });
-      input.addEventListener('change', atualizar);
+      input.addEventListener('change', function (evento) {
+        if (input === c.nome && !pesquisaExterna.hidden && input.value.trim() === termoPesquisa) return;
+        atualizar(evento);
+      });
       input.addEventListener('keydown', function (evento) {
-        if (evento.key === 'Escape' && campoAtivo === input) fecharSugestoes();
+        if (evento.key === 'Escape' && campoAtivo === input) {
+          fecharSugestoes();
+          pesquisaExterna.hidden = true;
+        }
       });
       input.parentElement.addEventListener('focusout', function (evento) {
         if (campoAtivo === input && !input.parentElement.contains(evento.relatedTarget)) fecharSugestoes();

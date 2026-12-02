@@ -67,3 +67,8 @@ div:has(> .visat-lista-apoio:not(.visat-loc-sugestoes):not([hidden])) > .visat-l
   .visat-loc { font-size: 16px; }
 }
 @media print { .visat-loc-host, .visat-loc-sugestoes { display: none !important; } }
+
+.visat-loc-pesquisa-externa > p { margin: 6px 0; }
+.visat-loc-pesquisa-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.visat-loc-pesquisa-botoes a { text-decoration: none; }
+.visat-loc-pesquisa-botoes a:focus-visible { outline: 2px solid #CC6A00; outline-offset: 2px; }

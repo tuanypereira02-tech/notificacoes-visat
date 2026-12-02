@@ -612,21 +612,19 @@
       return dados;
     }
 
+    var local = await window.visatCadastroPrioritario?.(n);
+    if (local) {
+      return { prioridade: true, nome: local.rs, cnae: local.cp, cep: local.cep,
+        matrizFilial: local.mf === '1' ? 'Matriz' : 'Filial',
+        uf: local.uf, municipio: local.mu, bairro: local.ba,
+        tipoLogradouro: local.tl, logradouro: local.l, numero: local.n, complemento: local.co,
+        telefone: local.t1 && (local.d1 ? '(' + local.d1 + ') ' : '') + local.t1, email: local.em };
+    }
     var d;
     try {
       d = await consultar('https://brasilapi.com.br/api/cnpj/v1/');
     } catch (erro) {
-      try {
-        d = await consultar('https://minhareceita.org/');
-      } catch (falha) {
-        var local = await window.visatCadastroPrioritario?.(n);
-        if (!local) throw falha;
-        return { prioridade: true, nome: local.rs, cnae: local.cp, cep: local.cep,
-          matrizFilial: local.mf === '1' ? 'Matriz' : 'Filial',
-          uf: local.uf, municipio: local.mu, bairro: local.ba,
-          tipoLogradouro: local.tl, logradouro: local.l, numero: local.n, complemento: local.co,
-          telefone: local.t1 && (local.d1 ? '(' + local.d1 + ') ' : '') + local.t1, email: local.em };
-      }
+      d = await consultar('https://minhareceita.org/');
     }
     var telefone = String(d.ddd_telefone_1 || '');
     return {
@@ -863,7 +861,7 @@
               mensagem += ' Há correspondência oficial ausente da tabela fornecida. Não foi substituída por outro código.';
             }
           }
-          aviso(el, (d.prioridade ? 'Cadastro público local. Consulte os sócios quando a conexão voltar. ' : '') + mensagem);
+          aviso(el, (d.prioridade ? 'Cadastro público prioritário. ' : '') + mensagem);
         })
         .catch(function () {
           if (!el.isConnected || atual !== consulta || normalizarCnpj(el.value) !== n) return;
