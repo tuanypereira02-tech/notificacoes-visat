@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "d2a0640e691ed06e",
-  "sha256": "d2a0640e691ed06e1d86d273b1cee4ff804e3fd8c4dcd5b0bbcb78f8192bf99a",
+  "versao": "583ffb8117d5cfb9",
+  "sha256": "583ffb8117d5cfb9aa65ea63d74df7b6f2d1afb8b90cb2fd213130f9d046b253",
   "paginas": [
     "index",
     "como-notificar",
@@ -34,7 +34,7 @@
     "assets/modo-visat.js": "acca8cceca0107bb6857a53883e3495f3e852995ca74b489db97c41280982510",
     "assets/moldura-visat.css": "10cac88286b32bb6a7d82f09db0c96261da58aa7bb1133fd38df244b6d653847",
     "assets/moldura-visat.js": "44c21fbdfe27d53e347a34f0b3833553147ad60ccbc468203a46a775f8a01eb4",
-    "assets/observacoes-status.json": "6299aa5171c6e536940e9dfbf9534f4f72c66b67dab56f9f6596942b8c9a5d94",
+    "assets/observacoes-status.json": "90f04de3b5c7b2445f2c524ace213ee03d94b2f0cd237efcef94faac068abbe7",
     "assets/observacoes.css": "d11acc65b9f6bbe4b34cf9f5318e0c8b2511b35bdc5d443021b33db8beb13997",
     "assets/observacoes.js": "cd299eaf47c2a1f60b3e85dd67c3c59db1439e2189f0cbf0a89c48f5c2f954bb",
     "assets/padrao-visat.css": "95410a78b2a97949f666682f3dfa75f68e3f1aad133f7c3055ec79372f76be9f",
@@ -55,7 +55,7 @@
     "conteudo/doencas.html": "58e075c3df1434ab411d9f429d9ef27e23a461cef41fda2e2b100b58e8a6df98",
     "conteudo/index.html": "c562e6bf3591f5039564f6475601bcc5ee077f57168258f95fc5f8c37bb81c74",
     "conteudo/inspecoes.html": "42857112f8a41f38a00f80a7997bd1c58d5bc8c35624cfbda5df8caed268e57f",
-    "conteudo/legislacao.html": "2e799e3c03e8b4229a174690118f4952a6c31bd33ef2e0825188b355d97bed57",
+    "conteudo/legislacao.html": "d2ca98bba4266058bcee653903f94ee6e53acc64b409ed43d24239038e20ba74",
     "conteudo/materiais.html": "32dd3a4798ebd293e0c2f15c9babae7fc40b7b80d016e850c2992ef8b27721bd",
     "dados.html": "41b05cfc7df5ddcf3524038728d3801ff130e5d760838f80960adbd1ca5b01c0",
     "denuncias.html": "afe0f4b219d86265ec95809f2cbae199c48d7c6d8d589dffcf156a2ad354a8f9",
