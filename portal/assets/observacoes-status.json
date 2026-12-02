@@ -62,7 +62,7 @@
     "replica": "integral",
     "titulo": "Normas Regulamentadoras",
     "local": "Réplica · Legislação",
-    "resolucao": "A lista das 36 NRs vigentes é exibida ao carregar a página, com links oficiais e filtro por número ou assunto.",
+    "resolucao": "As 36 NRs vigentes podem ser consultadas pelo filtro por número ou assunto. As normas correspondentes são exibidas com links oficiais.",
     "alvo": "#normas-regulamentadoras"
   },
   "docs-mapeamento-visat-material-biologico-pack": {
