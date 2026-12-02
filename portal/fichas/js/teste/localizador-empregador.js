@@ -12,8 +12,13 @@
   // Resolve os arquivos de apoio a partir da URL deste próprio script.
   // Isso preserva os caminhos em GitHub Pages, Posit Connect e incorporações.
   var VISAT_SCRIPT_SRC = document.currentScript && document.currentScript.src || '';
-  function visatCarregarJsonApoio(arquivo, versao) {
+  function visatCarregarJsonApoio(arquivo, versao, remoto) {
     var urls = [];
+    if (remoto && window.VISAT_REPLICA_SEM_ENVIO) {
+      var pages = new URL(arquivo, 'https://tuanypereira02-tech.github.io/notificacoes-visat/site-visat/data/');
+      if (versao) pages.searchParams.set('v', versao);
+      urls.push(pages.href);
+    }
     if (VISAT_SCRIPT_SRC) {
       var peloScript = new URL('../../data/' + arquivo, VISAT_SCRIPT_SRC);
       if (versao) peloScript.searchParams.set('v', versao);
@@ -28,7 +33,7 @@
       for (var i = 0; i < urls.length; i++) {
         try {
           var resposta = await fetch(urls[i], {
-            cache: 'no-store',
+            cache: remoto && versao ? 'force-cache' : 'no-cache',
             credentials: 'same-origin'
           });
           if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
@@ -160,7 +165,7 @@
   var arquivosReceita = new Map();
   function carregarReceita(nome, versao) {
     if (!arquivosReceita.has(nome)) {
-      arquivosReceita.set(nome, visatCarregarJsonApoio('cnpj-floripa/' + nome, versao)
+      arquivosReceita.set(nome, visatCarregarJsonApoio('cnpj-floripa/' + nome, versao, true)
         .catch(function (erro) { arquivosReceita.delete(nome); throw erro; }));
     }
     return arquivosReceita.get(nome);
@@ -185,13 +190,22 @@
 
   async function buscarReceita(f) {
     var termo = f.nome.join(' ');
-    var inicial = termo[0];
-    var partes = await consultarPartes('nomes', /[0-9]/.test(inicial) ? '0-9' : inicial.toLowerCase());
-    var registros = Object.assign({}, ...partes);
-    return Object.values(registros).filter(function (r) {
-      return (norm(r.rs).includes(termo) || norm(r.nf).includes(termo)) &&
-        (!f.cnpj || r.c.startsWith(f.cnpj)) &&
-        (!f.mun || norm(r.mu) === f.mun) && (!f.uf || r.uf === f.uf);
+    var indice = await carregarReceita('indice.json');
+    if ((f.mun && f.mun !== 'FLORIANOPOLIS') || (f.uf && f.uf !== 'SC')) return [];
+    var registros;
+    if (indice.busca) {
+      var caminho = indice.busca[termo.slice(0, 2).trim().toLowerCase()];
+      if (!caminho) return [];
+      registros = await carregarReceita(caminho, indice.gerado_em);
+    } else {
+      // Durante a primeira publicação, o Pages ainda pode servir o índice anterior.
+      var partes = await consultarPartes('nomes', /^[0-9]/.test(termo) ? '0-9' : termo[0].toLowerCase());
+      registros = Object.values(Object.assign({}, ...partes));
+    }
+    return registros.filter(function (r) {
+      var nomes = r.n || [norm(r.rs), norm(r.nf)];
+      return nomes.some(function (n) { return n.includes(termo); }) &&
+        (!f.cnpj || r.c.startsWith(f.cnpj)) && (!f.bairro || norm(r.ba).includes(f.bairro));
     });
   }
 
@@ -347,6 +361,7 @@
       avisoMunicipio.textContent = '';
       limparLista();
       if (!Object.keys(f).length || f.cnpj?.length === 14) return;
+      if (campoAtivo === c.nome && (!f.nome || f.nome.join('').length < 3)) return;
       var d = await garantirBase();
       if (consulta !== revisao || !c.cnpj.isConnected) return;
       var res = filtrar(d, f);

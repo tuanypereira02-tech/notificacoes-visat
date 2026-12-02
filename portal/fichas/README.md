@@ -6,6 +6,7 @@ Preenchimento, validações e PDF funcionam nesta cópia. O modo de homologaçã
 
 Os arquivos de execução locais estão incluídos; isto não é uma aplicação totalmente offline. Dependências externas preservadas:
 
+- GitHub Pages: base CNPJ de Florianópolis.
 - Google Fonts: tipografia, com fallback Roboto/Arial/sans-serif.
 - raw.githubusercontent.com: CSV de CBO e consulta genérica de CID-10.
 - ViaCEP: consulta opcional de CEP/endereço.
