@@ -43,7 +43,7 @@ html.visat-replica-nativa > body { display:block !important; margin:0; height:au
     grid-column: 1;
     grid-row: 1 / -1;
     align-self: stretch;
-    background: #19354f;
+    background: #112c45;
   }
   .visat-com-menu > .replica-conteudo,
   .visat-com-menu > main#principal {

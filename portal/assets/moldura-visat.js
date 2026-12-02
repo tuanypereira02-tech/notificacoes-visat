@@ -37,9 +37,22 @@
     abrir.setAttribute('aria-label', visivel ? 'Ocultar barra lateral' : 'Mostrar barra lateral');
   }
 
+  function alinharAoCampoDePesquisa() {
+    if (!desktop.matches) return;
+    const campo = document.querySelector('.visat-pesquisa input[type="search"]');
+    const primeiroLink = menu.querySelector('a');
+    if (!campo || !primeiroLink) return;
+
+    const caixa = campo.getBoundingClientRect();
+    const topo = coluna.getBoundingClientRect().top;
+    const espaco = caixa.top + caixa.height / 2 - topo - primeiroLink.offsetHeight / 2;
+    coluna.style.setProperty('--visat-menu-topo', Math.max(0, espaco) + 'px');
+  }
+
   function ajustarFixacao() {
     const cabe = desktop.matches && painel.offsetHeight <= document.documentElement.clientHeight;
     coluna.toggleAttribute('data-menu-cabe', cabe);
+    alinharAoCampoDePesquisa();
   }
 
   function adaptar() {
@@ -71,6 +84,10 @@
 
   desktop.addEventListener('change', adaptar);
   window.addEventListener('resize', ajustarFixacao);
-  new ResizeObserver(ajustarFixacao).observe(painel);
+  const observarLayout = new ResizeObserver(ajustarFixacao);
+  observarLayout.observe(painel);
+  observarLayout.observe(cabecalho);
+  const pesquisa = document.querySelector('.visat-pesquisa');
+  if (pesquisa) observarLayout.observe(pesquisa);
   adaptar();
 })();
