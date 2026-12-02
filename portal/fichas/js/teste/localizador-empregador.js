@@ -371,7 +371,7 @@
           botao.type = 'button';
           botao.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
           botao.addEventListener('click', function () {
-            if (escolherCnpj(r.c) && c.bairro && !c.bairro.value.trim()) escrever(c.bairro, titulo(r.ba));
+            if (escolherCnpj(r.c) && r.ba) c.cnpj.dispatchEvent(new CustomEvent('visat:bairro-sugerido', { detail: r.ba }));
           });
           li.append(botao);
           lista.append(li);

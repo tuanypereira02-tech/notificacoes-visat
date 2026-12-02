@@ -722,6 +722,9 @@
       lista.disabled = true;
     }
     // A seleção explícita de outra empresa invalida consultas e dados anteriores.
+    el.addEventListener('visat:bairro-sugerido', function (evento) {
+      if (destino.bairro) preencher(destino.bairro, titulo(evento.detail));
+    });
     el.addEventListener('visat:trocar-empresa', function () {
       consulta++;
       removerOpcoes();
