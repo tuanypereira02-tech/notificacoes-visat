@@ -187,6 +187,44 @@ def json_bytes(valor):
     return json.dumps(valor, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
+def ler_prioridade(destino):
+    caminho = destino / "prioridade.json"
+    if not caminho.is_file():
+        return None
+    dados = json.loads(caminho.read_bytes())
+    validar_prioridade(dados)
+    return dados
+
+
+CAMPOS_PRIORIDADE = {
+    "rs", "nf", "cp", "tl", "l", "n", "co", "ba", "cep", "mu", "uf", "d1", "t1", "em", "mf",
+}
+
+
+def validar_prioridade(dados):
+    if set(dados) != {"ordem", "cadastro"}:
+        raise ValueError("Estrutura inválida da prioridade.")
+    for grupo in dados["ordem"]:
+        if set(grupo) != {"ids", "termos"} or not grupo["ids"] or not grupo["termos"]:
+            raise ValueError("Grupo inválido na prioridade.")
+        if not all(re.fullmatch(r"(?:[A-Z0-9]{8}|[A-Z0-9]{12}[0-9]{2})", i) for i in grupo["ids"]):
+            raise ValueError("Identificador inválido na prioridade.")
+    ids = ids_prioridade(dados)
+    for cnpj, registro in dados["cadastro"].items():
+        if not re.fullmatch(r"[A-Z0-9]{12}[0-9]{2}", cnpj) or not prioritario(cnpj, ids):
+            raise ValueError("CNPJ fora da ordem de prioridade.")
+        if set(registro) != CAMPOS_PRIORIDADE or not all(isinstance(v, str) for v in registro.values()):
+            raise ValueError("Campos cadastrais inválidos na prioridade.")
+
+
+def ids_prioridade(prioridade):
+    return {i for grupo in prioridade["ordem"] for i in grupo["ids"]} if prioridade else set()
+
+
+def prioritario(cnpj, ids):
+    return cnpj in ids or cnpj[:8] in ids
+
+
 def gerar(fonte, destino, *, partes=None):
     if partes is None:
         mes, pasta = mes_recente(fonte)
@@ -204,6 +242,8 @@ def gerar(fonte, destino, *, partes=None):
                         raise ValueError(f"Layout inesperado: {arquivo}")
                     yield row
 
+    prioridade = ler_prioridade(destino)
+    ids = ids_prioridade(prioridade)
     destino.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".cnpj-", dir=destino.parent) as tmp:
         tmp = Path(tmp)
@@ -214,20 +254,26 @@ def gerar(fonte, destino, *, partes=None):
         if len(codigos) != 1:
             raise ValueError(f"Esperado um código de Florianópolis em Municipios.zip, encontrados {len(codigos)}")
         estabelecimentos = {}
+        prioritarios = {}
         for i in range(10):
             for row in linhas(pasta, tmp, f"Estabelecimentos{i}.zip", len(EST)):
-                if row[20] == codigos[0] and row[5] == "02":
-                    cnpj = "".join(row[:3])
+                if row[5] != "02":
+                    continue
+                cnpj = "".join(row[:3])
+                if row[20] == codigos[0]:
                     estabelecimentos[cnpj] = dict(zip(EST, row))
+                if prioritario(cnpj, ids):
+                    prioritarios[cnpj] = dict(zip(EST, row))
         if not estabelecimentos:
             raise ValueError("Nenhum estabelecimento ativo de Florianópolis foi encontrado.")
         bases = {r["b"] for r in estabelecimentos.values()}
+        bases_cadastro = bases | {c[:8] for c in prioritarios}
         empresas = {}
         for i in range(10):
             for row in linhas(pasta, tmp, f"Empresas{i}.zip", len(EMP)):
-                if row[0] in bases:
+                if row[0] in bases_cadastro:
                     empresas[row[0]] = dict(zip(EMP, row))
-        if bases - empresas.keys():
+        if bases_cadastro - empresas.keys():
             raise ValueError("Há estabelecimentos sem empresa correspondente no mês selecionado.")
 
         for registro in estabelecimentos.values():
@@ -243,6 +289,22 @@ def gerar(fonte, destino, *, partes=None):
 
         busca = indice_busca(estabelecimentos, saida)
         arquivos = dict(busca)
+        if prioridade:
+            cadastro = {}
+            for cnpj, registro in sorted(prioritarios.items()):
+                registro["rs"] = empresas[registro["b"]]["rs"]
+                registro["mu"] = municipios.get(registro["cm"], "")
+                cadastro[cnpj] = {campo: registro[campo] for campo in sorted(CAMPOS_PRIORIDADE)}
+            faltantes = sorted(i for i in ids if not any(
+                c == i or (len(i) == 8 and c.startswith(i)) for c in cadastro
+            ))
+            if faltantes:
+                raise ValueError("Prioridades sem cadastro ativo na competência: " + ", ".join(faltantes))
+            prioridade["cadastro"] = cadastro
+            validar_prioridade(prioridade)
+            dados_prioridade = json_bytes(prioridade)
+            (saida / "prioridade.json").write_bytes(dados_prioridade)
+            arquivos["prioridade.json"] = len(dados_prioridade)
         indice = {
             "fonte": "Dados Abertos do CNPJ – Receita Federal",
             "finalidade": "identificação do empregador em notificações da VISAT/SMS Florianópolis",

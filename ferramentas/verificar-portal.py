@@ -6,6 +6,7 @@ Só usa a biblioteca padrão; não abre páginas, envia fichas ou acessa a rede.
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 import sys
@@ -113,13 +114,21 @@ def verificar_cnpj(erros):
         elif path.is_dir() and rel == "busca":
             continue
         elif (path.is_file() and path.stat().st_size < 10_000_000 and
-              re.fullmatch(r"indice\.json|busca/[a-z0-9]{1,2}\.json", rel)):
+              re.fullmatch(r"(?:indice|prioridade)\.json|busca/[a-z0-9]{1,2}\.json", rel)):
             arquivos[rel] = digest(path)
         else:
             erros.append(f"Arquivo inesperado ou acima do limite na base CNPJ: {rel}")
     try:
         indice = json.loads((base / "indice.json").read_bytes())
         declarados = set(indice["busca"].values())
+        if "prioridade.json" in arquivos:
+            spec = importlib.util.spec_from_file_location("gerador", RAIZ / "ferramentas/gerar-base-cnpj.py")
+            gerador = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(gerador)
+            prioridade = gerador.ler_prioridade(base)
+            if not prioridade["cadastro"]:
+                erros.append("Cadastro de empregadores prioritários ainda não gerado.")
+            declarados.add("prioridade.json")
         if set(arquivos) != declarados | {"indice.json"} or set(arquivos) != set(indice["arquivos"]):
             erros.append("A lista de arquivos da base CNPJ diverge do índice.")
     except (OSError, ValueError, KeyError, TypeError) as exc:

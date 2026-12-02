@@ -175,6 +175,48 @@
     return arquivosReceita.get(nome);
   }
 
+  function carregarPrioridade() {
+    return carregarReceita('prioridade.json').catch(function () { return { ordem: [], cadastro: {} }; });
+  }
+
+  window.visatCadastroPrioritario = async function (cnpj) {
+    return (await carregarPrioridade()).cadastro[cnpj];
+  };
+
+  function ordenarEmpresas(prioridade, locais, receita, f) {
+    var termo = f.nome.join(' ');
+    var porCnpj = new Map();
+    var ranks = new Map();
+    var aliases = new Map();
+    prioridade.ordem.forEach(function (grupo, posicao) {
+      grupo.ids.forEach(function (id, desempate) {
+        if (!ranks.has(id)) ranks.set(id, [posicao, desempate]);
+        if (grupo.termos.some(function (alias) { return norm(alias).includes(termo); })) {
+          if (!aliases.has(id)) aliases.set(id, [posicao, desempate]);
+        }
+      });
+    });
+
+    locais.concat(receita).forEach(function (item) { if (!porCnpj.has(item.c)) porCnpj.set(item.c, item); });
+    Object.entries(prioridade.cadastro).forEach(function ([cnpj, r]) {
+      if (f.cnpj && !cnpj.startsWith(f.cnpj) || f.bairro && !norm(r.ba).includes(f.bairro) ||
+          f.mun && norm(r.mu) !== f.mun || f.uf && norm(r.uf) !== f.uf) return;
+      if (aliases.has(cnpj) || aliases.has(cnpj.slice(0, 8)) ||
+          norm(r.rs).includes(termo) || norm(r.nf).includes(termo)) {
+        if (!porCnpj.has(cnpj)) porCnpj.set(cnpj, { c: cnpj, rs: r.rs, nf: r.nf, ba: r.ba });
+      }
+    });
+
+    function posicao(item) {
+      var raiz = item.c.slice(0, 8);
+      return aliases.get(item.c) || ranks.get(raiz) || ranks.get(item.c) || [Infinity, 0];
+    }
+    return Array.from(porCnpj.values()).sort(function (a, b) {
+      var pa = posicao(a), pb = posicao(b);
+      return pa[0] - pb[0] || pa[1] - pb[1] || a.rs.localeCompare(b.rs, 'pt-BR') || a.c.localeCompare(b.c);
+    });
+  }
+
   async function buscarReceita(f) {
     var termo = f.nome.join(' ');
     var indice = await carregarReceita('indice.json');
@@ -357,33 +399,37 @@
       var d = await garantirBase();
       if (consulta !== revisao || !c.cnpj.isConnected) return;
       var res = filtrar(d, f);
-      if (res.length) desenhar(d, res);
-      if (!campoAtivo || campoAtivo !== c.nome || !f.nome || f.nome.join('').length < 3) return;
-      try {
-        var registros = await buscarReceita(f);
-        if (consulta !== revisao || campoAtivo !== c.nome) return;
-        var locais = new Set(res.map(function (item) { return d.registros[item.i][0]; }));
-        var disponiveis = Math.max(0, 10 - lista.childElementCount);
-        registros.filter(function (r) { return !locais.has(r.c); }).slice(0, disponiveis).forEach(function (r) {
-          var li = el('li');
-          var texto = r.rs + (r.nf && r.nf !== r.rs ? ' (' + r.nf + ')' : '');
-          var botao = el('button', 'visat-loc-item', [texto, fmtCnpj(r.c), r.ba].filter(Boolean).join(' – '));
-          botao.type = 'button';
-          botao.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
-          botao.addEventListener('click', function () {
-            if (escolherCnpj(r.c) && r.ba) c.cnpj.dispatchEvent(new CustomEvent('visat:bairro-sugerido', { detail: r.ba }));
-          });
-          li.append(botao);
-          lista.append(li);
-        });
-        sugestoes.hidden = !lista.childElementCount;
-        if (!lista.childElementCount) avisoMunicipio.textContent =
-          'Empresa não encontrada em Florianópolis. Informe o CNPJ para buscar os dados.';
-      } catch (erro) {
-        if (consulta === revisao && campoAtivo === c.nome && !res.length) {
-          avisoMunicipio.textContent = 'Base de Florianópolis indisponível. Informe o CNPJ para buscar os dados.';
-        }
+      if (campoAtivo !== c.nome || !f.nome) {
+        if (res.length) desenhar(d, res);
+        return;
       }
+      var locais = res.map(function (item) {
+        var r = d.registros[item.i];
+        return { c: r[0], rs: r[2], nf: r[1], ba: d.bairros[r[6]], registro: r };
+      });
+      var falhaIndice = false;
+      var [prioridade, receita] = await Promise.all([
+        carregarPrioridade(),
+        buscarReceita(f).catch(function () { falhaIndice = true; return []; })
+      ]);
+      if (consulta !== revisao || campoAtivo !== c.nome) return;
+      ordenarEmpresas(prioridade, locais, receita, f).slice(0, 10).forEach(function (r) {
+        var li = el('li');
+        var texto = r.rs + (r.nf && r.nf !== r.rs ? ' (' + r.nf + ')' : '');
+        var botao = el('button', 'visat-loc-item', [texto, fmtCnpj(r.c), r.ba].filter(Boolean).join(' – '));
+        botao.type = 'button';
+        botao.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
+        botao.addEventListener('click', function () {
+          if (r.registro) selecionar(d, r.registro);
+          else if (escolherCnpj(r.c) && r.ba) c.cnpj.dispatchEvent(new CustomEvent('visat:bairro-sugerido', { detail: r.ba }));
+        });
+        li.append(botao);
+        lista.append(li);
+      });
+      sugestoes.hidden = !lista.childElementCount;
+      if (!lista.childElementCount) avisoMunicipio.textContent = falhaIndice
+        ? 'Base de Florianópolis indisponível. Informe o CNPJ para buscar os dados.'
+        : 'Empresa não encontrada. Informe o CNPJ para buscar os dados.';
     }
 
     function selos(d, r, x) {
