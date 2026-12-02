@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "a8eacd546e756af7",
-  "sha256": "a8eacd546e756af795636c1fe5b2969354a7650a20198a7b41cdddcf7613344c",
+  "versao": "8c9154cd4d729505",
+  "sha256": "8c9154cd4d729505a645be99f2680177ecfd99fa7f9337cbdf687c23ae029d57",
   "paginas": [
     "index",
     "como-notificar",
@@ -26,7 +26,7 @@
     "assets/ajustes-sites-doencas.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
     "assets/ajustes-sites-index.css": "a070d64862c51cfaa0098a6e01011243ad4ff78cfad51713b129ebb57ee31e9d",
     "assets/ajustes-sites-inspecoes.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
-    "assets/ajustes-sites-legislacao.css": "a05ece0f7d94f00182993f9e6a36f2c6c98c6af961e045224245a2661feff362",
+    "assets/ajustes-sites-legislacao.css": "ba75ff54b9c7f439f1d9444634063994fc6f373e8583db3fe7abc511f1af2265",
     "assets/ajustes-sites-materiais.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
     "assets/entrada-visat.js": "25bf8d1dc5e65d3bbbdae0a652ed34095dc59641d6b85ff46e0508fa44f56891",
     "assets/filtrar-nrs.js": "f5561b28bb13dbc83945eae20a71a6524d90725d5b66d5f097aa42d673e55abd",
