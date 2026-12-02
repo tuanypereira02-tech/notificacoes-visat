@@ -177,7 +177,7 @@
       if (atual !== revisao) return;
       var obs = resultados[0];
       situacoesObservacoes = resultados[1] || {};
-      if (estado !== 'Observação salva na réplica.' && estado !== 'Observação excluída.') estado = 'Observações atualizadas.';
+      if (!estado.startsWith('Observação ')) estado = 'Observações atualizadas.';
       guardar(obs);
     }).catch(function () { if (atual === revisao) falhou(); });
   } function novaChaveMovimento() {
@@ -212,7 +212,8 @@
       var registro = obs.find(function (o) { return String(o.id) === String(d.id) && o.pagina === d.pagina; });
       if (!registro) throw new Error('Gravação não confirmada');
       if (d.acao === 'editar' && registro.texto !== d.texto) throw new Error('Edição não confirmada');
-      estado = registro.texto === d.texto ? 'Observação salva na réplica.' : 'Observação já salva com o texto do primeiro envio.';
+      var numero = obs.filter(function (o) { return o.pagina === d.pagina; }).indexOf(registro) + 1;
+      estado = registro.texto === d.texto ? 'Observação nº ' + numero + ' salva nesta página.' : 'Observação já salva com o texto do primeiro envio.';
       gravando = false;
       fecharCaixa();
       if (painel) painel.hidden = false;
@@ -588,13 +589,13 @@
       var data = dataObservacao(obs);
       if (data) leitura = data + ' · ' + leitura;
       if (registro.resultado) pino.dataset.revisaoEquipe = registro.resultado;
-      var rotulo = (proprio ? 'Editar sua observação ' : 'Ler observação ') + (i + 1);
+      var rotulo = (proprio ? 'Sua observação ' : 'Ler observação ') + (i + 1);
       pino.classList.toggle('vo-proprio', proprio);
       pino.classList.toggle('vo-implementada', ['ajuste','aprovado','verificado','feito'].includes(situacao));
       var nomeSituacao = window.visatResumoPublico?.status[situacao][1];
       pino.setAttribute('aria-label', rotulo + (nomeSituacao ? ' · ' + nomeSituacao : ''));
       if (proprio) {
-        pino.title = leitura + '\nClique para editar ou arraste com o botão esquerdo.';
+        pino.title = 'Sua observação nº ' + (i + 1) + '\n' + leitura + '\nClique para ler ou arraste para mover.';
       } else {
         pino.addEventListener('mouseenter', function () { mostrarLeitura(pino, leitura); });
         pino.addEventListener('mouseleave', esconderLeitura);
@@ -613,7 +614,7 @@
     atualizarBotao();
   }
 
-  function abrirCaixa(x, y, obs) { if (document.body.classList.contains('modo-formulario-acidente')) return;
+  function abrirCaixa(x, y, obs, editar) { if (document.body.classList.contains('modo-formulario-acidente')) return;
     esconderLeitura();
     if (caixaAberta) {
       if (caixaAberta.classList.contains('vo-leitura')) fecharCaixa();
@@ -624,21 +625,31 @@
     }
     if (painel) painel.hidden = true;
     var chave = obs ? chaveGuardada(obs.id) : novaChaveMovimento();
-    var somenteLeitura = Boolean(obs && !chave);
+    var somenteLeitura = Boolean(obs && !editar);
     var caixa = document.createElement('div');
     caixa.className = somenteLeitura ? 'vo-caixa vo-leitura' : 'vo-caixa';
     caixa.setAttribute('role', 'dialog');
-    caixa.setAttribute('aria-label', somenteLeitura ? 'Observação de revisão' : obs ? 'Editar sua observação' : 'Nova observação');
+    if (obs) caixa.dataset.obsId = obs.id;
+    caixa.setAttribute('aria-label', somenteLeitura ? (chave ? 'Sua observação' : 'Observação de revisão') : obs ? 'Editar sua observação' : 'Nova observação');
     caixa.addEventListener('click', function (e) { e.stopPropagation(); });
     caixa.addEventListener('contextmenu', function (e) { e.stopPropagation(); });
     function fechar() { fecharCaixa(); desenhar(); }
 
     if (somenteLeitura) {
-      caixa.innerHTML = '<strong>Observação de revisão</strong><p class="vo-texto-leitura"></p>' +
-        '<div class="vo-acoes"><button type="button" class="vo-ok">Fechar</button></div>';
+      caixa.innerHTML = '<strong>' + (chave ? 'Sua observação' : 'Observação de revisão') + '</strong>' +
+        '<p class="vo-texto-leitura"></p>' +
+        '<div class="vo-acoes"><button type="button" class="vo-cancel">Fechar</button>' +
+        (chave ? '<button type="button" class="vo-ok">Editar</button>' : '') +
+        '</div>';
       var data = dataObservacao(obs);
       caixa.querySelector('.vo-texto-leitura').textContent = data ? data + ' · ' + obs.texto : obs.texto;
-      caixa.querySelector('button').addEventListener('click', fechar);
+      caixa.querySelector('.vo-cancel').addEventListener('click', fechar);
+      if (chave) {
+        caixa.querySelector('.vo-ok').addEventListener('click', function () {
+          fecharCaixa();
+          abrirCaixa(x, y, obs, true);
+        });
+      }
     } else {
       var id = obs ? obs.id : Date.now() + '-' + Math.random().toString(36).slice(2, 10);
       caixa.innerHTML = '<strong>' + (obs ? 'Editar sua observação' : 'Incluir observação') + '</strong>' +
@@ -676,7 +687,13 @@
     caixa.querySelector('textarea,button').focus();
   }
 
-  var ultimo = 0, ux = 0, uy = 0; document.addEventListener('contextmenu', function (e) { var agora = Date.now(); if (agora - ultimo < 900 && Math.abs(e.pageX - ux) < 30 && Math.abs(e.pageY - uy) < 30) { e.preventDefault(); ultimo = 0; abrirCaixa(e.pageX, e.pageY, null); return; } ultimo = agora; ux = e.pageX; uy = e.pageY; }, true);  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !caixaAberta && painel) painel.hidden = true; }); var botao = null, painel = null, atalhos = null;
+  var ultimo = 0, ux = 0, uy = 0; document.addEventListener('contextmenu', function (e) { var agora = Date.now(); if (agora - ultimo < 900 && Math.abs(e.pageX - ux) < 30 && Math.abs(e.pageY - uy) < 30) { e.preventDefault(); ultimo = 0; abrirCaixa(e.pageX, e.pageY, null); return; } ultimo = agora; ux = e.pageX; uy = e.pageY; }, true);  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return;
+    if (!caixaAberta) { if (painel) painel.hidden = true; return; }
+    var id = caixaAberta.dataset.obsId;
+    fecharCaixa();
+    if (id && !caixaAberta) Array.from(camada.querySelectorAll('.vo-pin')).find(function (pino) {
+      return pino.dataset.obsId === id;
+    })?.focus(); }); var botao = null, painel = null, atalhos = null;
   var pinoEmMovimento = null, retornoMovimento = null, prazoRetorno; var leituraHover;
   function esconderLeitura() {
     if (leituraHover) leituraHover.hidden = true;
@@ -803,11 +820,15 @@
     atalhos.appendChild(retornoMovimento);
     painel = document.createElement('div'); painel.className = 'vo-painel';
     painel.innerHTML = '<p class="vo-cabecalho"><strong>Minhas observações</strong><button type="button" data-a="fechar">Fechar</button></p>' +
-      '<p><small>Passe o mouse sobre o número para ler a observação. Consulte os ajustes na lista do cabeçalho. Arraste qualquer número com o botão esquerdo para mudar a posição. Clique em uma observação sua para editar.</small></p>' +
+      '<p><small>Passe o mouse sobre o número para ler a observação. Consulte os ajustes na lista do cabeçalho. Arraste qualquer número com o botão esquerdo para mudar a posição. Suas observações têm um anel azul. Clique para ler ou editar.</small></p>' +
       '<p><button type="button" class="vo-ok" data-a="adicionar">Adicionar observação</button></p>' +
       '<p role="status"><small class="vo-estado"></small></p><div class="vo-lista"></div>' +
       '<div class="vo-acoes"><button type="button" data-a="atualizar">Atualizar</button><button type="button" data-a="baixar">Baixar minhas (.txt)</button><button type="button" class="vo-ok" data-a="copiar">Copiar minhas</button></div>'; painel.hidden = true; botao.onclick = function (e) { e.stopPropagation(); painel.hidden = !painel.hidden; if (!painel.hidden) { montarPainel(); carregar(); } }; painel.addEventListener('click', function (e) { e.stopPropagation(); var a = e.target.getAttribute('data-a'); if (!a) return; if (a === 'adicionar') abrirNovaObservacao(); if (a === 'fechar') painel.hidden = true; if (a === 'atualizar') carregar(); if (a === 'copiar' || a === 'baixar') exportarMinhas(a, e.target); }); document.body.appendChild(painel); document.body.appendChild(atalhos); } document.addEventListener('click', function (evento) {
-    if (!painel || painel.hidden || caixaAberta) return;
+    if (caixaAberta) {
+      if (caixaAberta.dataset.obsId && !evento.composedPath().includes(caixaAberta)) fecharCaixa();
+      return;
+    }
+    if (!painel || painel.hidden) return;
     if (painel.contains(evento.target) || atalhos.contains(evento.target)) return;
     painel.hidden = true;
   }, true);

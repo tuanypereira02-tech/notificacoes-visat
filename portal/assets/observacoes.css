@@ -48,3 +48,5 @@ html.vo-movendo-observacao{user-select:none;cursor:grabbing}
 .vo-alvo-marcador{box-sizing:border-box;padding-inline-end:var(--vo-largura-grupo);min-block-size:var(--vo-altura-grupo);align-content:center}
 .vo-alvo-marcador-externo{margin-inline-end:var(--vo-largura-grupo)}
 .vo-pin.vo-implementada[data-revisao-equipe]{background:#83CC95;color:#173C29;border-color:#487A55}
+.vo-pin.vo-proprio{outline:2px solid #195e8c;outline-offset:2px}
+.vo-leitura .vo-texto-leitura{white-space:pre-wrap;overflow-wrap:anywhere}
