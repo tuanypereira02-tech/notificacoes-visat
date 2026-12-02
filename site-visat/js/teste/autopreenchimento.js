@@ -605,7 +605,19 @@
 
   /* Consulta a BrasilAPI e, se falhar (limite de uso ou indisponibilidade), a CNPJ.ws.
      Devolve sempre o mesmo formato. */
-  function consultarCnpj(n) {
+  async function consultarCnpj(n) {
+    var local = await window.visatCnpjFloripa?.(n).catch(function () { return null; });
+    if (local) {
+      return {
+        local: true, nome: local.rs, cnae: local.cp, cnaeDescricao: local.cd,
+        secundarios: Object.keys(local.sd).map(function (codigo) { return { codigo: codigo, descricao: local.sd[codigo] }; }),
+        cep: local.cep, situacao: 'Ativa', matrizFilial: local.mf === '1' ? 'Matriz' : 'Filial',
+        uf: local.uf, municipio: local.mu, bairro: local.ba, tipoLogradouro: local.tl,
+        logradouro: local.l, numero: local.n, complemento: local.co,
+        telefone: local.t1 ? (local.d1 ? '(' + local.d1 + ') ' : '') + local.t1 : '',
+        email: local.em
+      };
+    }
     return fetch('https://brasilapi.com.br/api/cnpj/v1/' + n)
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
@@ -614,7 +626,7 @@
           situacao: d.descricao_situacao_cadastral, matrizFilial: d.descricao_identificador_matriz_filial,
           uf: d.uf, municipio: d.municipio, ibge: d.codigo_municipio_ibge, bairro: d.bairro,
           tipoLogradouro: d.descricao_tipo_de_logradouro, logradouro: d.logradouro, numero: d.numero, complemento: d.complemento,
-          telefone: d.ddd_telefone_1 && String(d.ddd_telefone_1).length >= 10
+          email: d.email, telefone: d.ddd_telefone_1 && String(d.ddd_telefone_1).length >= 10
             ? '(' + String(d.ddd_telefone_1).slice(0, 2) + ') ' + String(d.ddd_telefone_1).slice(2) : d.ddd_telefone_1
         };
       })
@@ -631,7 +643,7 @@
               uf: e.estado && e.estado.sigla, municipio: e.cidade && e.cidade.nome,
               ibge: e.cidade && e.cidade.ibge_id, bairro: e.bairro,
               tipoLogradouro: e.tipo_logradouro, logradouro: e.logradouro, numero: e.numero, complemento: e.complemento,
-              telefone: e.ddd1 && e.telefone1 ? '(' + e.ddd1 + ') ' + e.telefone1 : ''
+              email: e.email, telefone: e.ddd1 && e.telefone1 ? '(' + e.ddd1 + ') ' + e.telefone1 : ''
             };
           });
       });
@@ -686,6 +698,33 @@
     var preenchidos = new Map();
     var consulta = 0;
     var opcoesCnae = null;
+    var blocoSocios;
+    function removerSocios() {
+      blocoSocios?.remove();
+      blocoSocios = null;
+    }
+    function mostrarSocios(n) {
+      var bloco = document.createElement('details');
+      var titulo = document.createElement('summary');
+      titulo.textContent = 'Sócios (Receita Federal)';
+      bloco.append(titulo);
+      blocoSocios = bloco;
+      el.after(bloco);
+      window.visatSociosFloripa(n).then(function (socios) {
+        if (bloco !== blocoSocios) return;
+        var lista = document.createElement('ul');
+        socios.forEach(function (socio) {
+          var item = document.createElement('li');
+          var representante = [socio.nr, socio.rl, socio.ld].filter(Boolean).join(' · ');
+          item.textContent = [socio.ns, socio.id, socio.qd || socio.qs,
+            socio.dt && 'Entrada ' + socio.dt, socio.fe && 'Faixa etária ' + socio.fe,
+            representante && 'Representante legal ' + representante].filter(Boolean).join(' · ');
+          lista.append(item);
+        });
+        if (socios.length) bloco.append(lista);
+        else bloco.append('Sem sócios na base da Receita.');
+      }).catch(function () { bloco.append('Dados dos sócios indisponíveis.'); });
+    }
     function removerOpcoes() {
       if (opcoesCnae) opcoesCnae.remove();
       opcoesCnae = null;
@@ -704,6 +743,7 @@
     el.addEventListener('visat:trocar-empresa', function () {
       consulta++;
       removerOpcoes();
+      removerSocios();
       empresasConsultadas.delete(el);
       delete el.dataset.ultimoCnpj;
       delete el.dataset.cnpjConsultado;
@@ -716,6 +756,7 @@
       if (n === el.dataset.ultimoCnpj) return;
       consulta++;
       removerOpcoes();
+      removerSocios();
       empresasConsultadas.delete(el);
       delete el.dataset.ultimoCnpj;
       preenchidos.forEach(function (valor, campo) {
@@ -748,6 +789,7 @@
         .then(function (respostas) {
           if (!el.isConnected || atual !== consulta || digitos(el.value) !== n) return;
           var d = respostas[0];
+          if (d.local) mostrarSocios(n);
           el.dataset.cnpjConsultado = n;
           empresasConsultadas.set(el, { cnpj: n, dados: d, destino: destino });
           var codSinan = cnaeSinan(d.cnae);
@@ -765,6 +807,7 @@
           if (destino.numero) preencher(destino.numero, d.numero);
           if (destino.complemento) preencher(destino.complemento, d.complemento);
           if (destino.telefone) preencher(destino.telefone, d.telefone);
+          if (destino.email) preencher(destino.email, d.email);
           if (destino.cep) preencher(destino.cep, d.cep);
           if (destino.situacao) preencher(destino.situacao, titulo(d.situacao || ''));
           if (destino.matrizFilial) preencher(destino.matrizFilial, titulo(d.matrizFilial || ''));
@@ -856,6 +899,7 @@
       numero: ['numEmp', 'numero'],
       complemento: ['compEmp'],
       telefone: ['telEmp', 'telefone'],
+      email: ['emailEmp', 'emailEmpresa', 'emailEmpregador'],
       cep: ['cepEmp'],
       situacao: ['situacaoCadastral'],
       matrizFilial: ['matrizFilial'],
@@ -865,238 +909,6 @@
       nome: ['empresaPrincipal', 'razaoPrincipal', 'razaoPrinc'], cnae: ['cnaePrincipal', 'cnaePrinc'],
       uf: ['ufPrincipal'], municipio: ['munPrincipal'], ibge: ['ibgePrincipal'],
       bairro: ['bairroPrincipal'], endereco: ['endPrincipal'], numero: ['numPrincipal'], cep: ['cepPrincipal']
-    });
-  }
-
-  /* ---------- 5b. Empresa pelo nome (base VISAT + cadastro online) ---------- */
-
-  var baseEmpresas = null;
-  function carregarBaseEmpresas() {
-    if (!baseEmpresas) {
-      baseEmpresas = visatCarregarJsonApoio('empresas-visat.json', '20261127-cnpj-assets-1')
-        .then(function (lista) {
-          return lista.map(function (registro) {
-            return { registro: registro, nomes: [registro[1], registro[2], registro[3]].map(normalizarNome) };
-          });
-        })
-        .catch(function () {
-          baseEmpresas = null;
-          window.VISAT_BASE_EMPRESAS_INDISPONIVEL = true;
-          return [];
-        });
-    }
-    return baseEmpresas;
-  }
-  function normalizarNome(texto) {
-    return String(texto == null ? '' : texto).normalize('NFD').replace(/[̀-ͯ]/g, '')
-      .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  }
-  function iniciaisDe(nome) {
-    return nome.split(' ').filter(function (p) { return p && ['de', 'da', 'do', 'das', 'dos', 'e'].indexOf(p) < 0; })
-      .map(function (p) { return p[0]; }).join('');
-  }
-
-  function configurarBuscaEmpresa(raiz) {
-    var nome = campo(raiz, ['empresa', 'empresaNome', 'razao']);
-    var cnpj = campo(raiz, ['cnpj']);
-    if (!nome || !cnpj || nome.dataset.visatBuscaEmpresa) return;
-    nome.dataset.visatBuscaEmpresa = '1';
-    // Ordem do SINAN: CNPJ (35) antes do nome da empresa (36). A busca funciona pelos dois campos.
-    var retorno = document.createElement('p');
-    retorno.className = 'field-help';
-    retorno.setAttribute('role', 'status');
-    var resultados = document.createElement('ul');
-    resultados.className = 'empresa-resultados';
-    resultados.setAttribute('aria-label', 'Empresas encontradas');
-    resultados.hidden = true;
-    nome.after(retorno, resultados);
-    var enderecoEmpresa = {
-      ufEmp: campo(raiz, ['ufEmp']), munEmp: campo(raiz, ['munEmp']), endEmp: campo(raiz, ['endEmp', 'endereco']),
-      numEmp: campo(raiz, ['numEmp', 'numero']), bairroEmp: campo(raiz, ['bairroEmp', 'bairro']),
-      compEmp: campo(raiz, ['compEmp']), cepEmp: campo(raiz, ['cepEmp']),
-      ibgeEmp: campo(raiz, ['ibgeEmp']), cnae: campo(raiz, ['cnae']),
-      telEmp: campo(raiz, ['telEmp', 'telefone']),
-      situacaoCadastral: campo(raiz, ['situacaoCadastral']),
-      matrizFilial: campo(raiz, ['matrizFilial'])
-    };
-    var consultaAtual = 0;
-    var espera;
-    var aplicando = false;
-
-    function ocultar() { resultados.replaceChildren(); resultados.hidden = true; }
-    function cancelar() { consultaAtual++; clearTimeout(espera); }
-    function filtroDe(el) { return el && el.value.trim() ? normalizarNome(el.value) : ''; }
-
-    var selecionada = false;
-    var local = ['munEmp', 'ufEmp', 'ibgeEmp'];
-
-    function reiniciar(preservar, manterLocal) {
-      cancelar();
-      ocultar();
-      retorno.textContent = '';
-      selecionada = false;
-      cnpj.dispatchEvent(new Event('visat:trocar-empresa'));
-      enderecoEmpresa.cepEmp?.dispatchEvent(new Event('visat:trocar-empresa'));
-      if (preservar !== cnpj) limparCampo(cnpj);
-      if (preservar !== nome) limparCampo(nome);
-      Object.keys(enderecoEmpresa).forEach(function (chave) {
-        if (enderecoEmpresa[chave] !== preservar && (!manterLocal || !local.includes(chave))) limparCampo(enderecoEmpresa[chave]);
-      });
-      var terceirizada = raiz.querySelector('[data-chips="terceirizada"] .chip.selected');
-      if (terceirizada) terceirizada.click();
-      limparCampo(campo(raiz, ['terceirizada']));
-    }
-
-    function selecionar(empresa) {
-      aplicando = true;
-      try {
-        reiniciar();
-        selecionada = true;
-        nome.value = titulo(empresa.nome);
-        nome.dispatchEvent(new Event('input', { bubbles: true }));
-        // Preenche a seleção e consulta o CNPJ para completar os dados disponíveis.
-        Object.keys(enderecoEmpresa).forEach(function (chave) { definir(enderecoEmpresa[chave], empresa[chave], true); });
-        cnpj.value = empresa.cnpj;
-        cnpj.dispatchEvent(new Event('input', { bubbles: true }));
-        cnpj.dispatchEvent(new Event('change', { bubbles: true }));
-      } finally {
-        aplicando = false;
-      }
-      ocultar();
-      retorno.textContent = 'Empresa selecionada. Confira os dados.' +
-        (empresa.divergente ? ' O município diverge entre as fontes; confira o endereço.' : '');
-      nome.focus();
-    }
-
-    function mostrar(lista) {
-      ocultar();
-      lista.slice(0, 30).forEach(function (empresa) {
-        var li = document.createElement('li');
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn';
-        b.dataset.variant = 'outline';
-        var local = [empresa.munEmp, empresa.ufEmp].filter(Boolean).join('/');
-        b.textContent = [titulo(empresa.nome), local, empresa.tipo, empresa.cnpjFormatado, empresa.divergente ? 'Conferir município' : ''].filter(Boolean).join(' · ');
-        b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
-        b.addEventListener('click', function () { cancelar(); selecionar(empresa); });
-        li.append(b);
-        resultados.append(li);
-      });
-      resultados.hidden = !resultados.childElementCount;
-      return resultados.childElementCount;
-    }
-
-    function formatarCnpj(n) {
-      n = digitos(n);
-      return n.length === 14 ? n.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : n;
-    }
-
-    function atualizar() {
-      if (aplicando) return;
-      cancelar();
-      ocultar();
-      retorno.textContent = '';
-      var termo = nome.value.trim();
-      var busca = normalizarNome(termo);
-      if (busca.length < 3) return;
-      var atual = consultaAtual;
-      var uf = filtroDe(enderecoEmpresa.ufEmp);
-      var cidade = filtroDe(enderecoEmpresa.munEmp);
-      var palavras = busca.split(/\s+/);
-      var sigla = busca.replace(/ /g, '');
-      function relevancia(n) {
-        if (n === busca) return 4;
-        if (n.indexOf(busca) === 0) return 3;
-        if (sigla.length >= 2 && iniciaisDe(n) === sigla) return 2;
-        return palavras.every(function (p) { return n.indexOf(p) >= 0; }) ? 1 : 0;
-      }
-      carregarBaseEmpresas().then(function (indice) {
-        if (atual !== consultaAtual) return;
-        var locais = indice.filter(function (item) {
-          var r = item.registro;
-          return (!uf || normalizarNome(r[5]) === uf) && (!cidade || normalizarNome(r[4]) === cidade) &&
-            item.nomes.some(relevancia);
-        }).sort(function (a, b) {
-          return Math.max.apply(null, b.nomes.map(relevancia)) - Math.max.apply(null, a.nomes.map(relevancia));
-        }).slice(0, 20).map(function (item) {
-          var r = item.registro;
-          return { cnpj: r[0], cnpjFormatado: formatarCnpj(r[0]), nome: r[1] || r[2], munEmp: titulo(r[4]), ufEmp: r[5], tipo: r[6],
-            endEmp: titulo(r[8]), numEmp: r[9], compEmp: r[10], bairroEmp: titulo(r[11]), cepEmp: r[12], divergente: r[13] };
-        });
-        function exibir(online) {
-          var unicos = {};
-          var lista = [];
-          locais.concat(online || []).forEach(function (e) {
-            var chave = digitos(e.cnpj);
-            if (!unicos[chave]) { unicos[chave] = true; lista.push(e); }
-          });
-          return mostrar(lista);
-        }
-        var temLocais = exibir();
-        retorno.textContent = 'Buscando também no cadastro online…';
-        espera = setTimeout(function () {
-          var url = 'https://fichario.app/api/v1/busca?q=' + encodeURIComponent(termo) +
-            (uf ? '&uf=' + encodeURIComponent(uf.toUpperCase()) : '') + (cidade ? '&cidade=' + encodeURIComponent(cidade) : '');
-          fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
-            .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
-            .then(function (dados) {
-              if (atual !== consultaAtual || !nome.isConnected) return;
-              var online = (Array.isArray(dados.resultados) ? dados.resultados : []).map(function (item) {
-                var n = digitos(item.cnpj);
-                return { nome: item.nome_fantasia || item.razao_social, cnpj: n, cnpjFormatado: formatarCnpj(n),
-                  munEmp: titulo(item.municipio), ufEmp: item.uf };
-              }).filter(function (e) { return e.nome && e.cnpj.length === 14; });
-              retorno.textContent = exibir(online)
-                ? 'Confira o município e o CNPJ da unidade antes de selecionar.'
-                : 'Nenhuma empresa encontrada. Confira o nome ou preencha o CNPJ.';
-            })
-            .catch(function () {
-              if (atual !== consultaAtual || !nome.isConnected) return;
-              retorno.textContent = temLocais ? 'Consulta online indisponível. As sugestões da base VISAT continuam disponíveis.'
-                : 'Consulta online indisponível. Preencha o CNPJ manualmente.';
-            });
-        }, 450);
-      });
-    }
-
-    nome.addEventListener('input', function (ev) {
-      if (!ev.isTrusted) return;
-      if (selecionada || cnpj.dataset.ultimoCnpj || cnpj.dataset.cnpjConsultado) reiniciar(nome);
-      atualizar();
-    });
-    cnpj.addEventListener('input', function (ev) {
-      if (!ev.isTrusted) return;
-      var anterior = cnpj.dataset.ultimoCnpj;
-      if (anterior && digitos(cnpj.value) === anterior) return;
-      if (selecionada || anterior || cnpj.dataset.cnpjConsultado) reiniciar(cnpj);
-      else { cancelar(); ocultar(); retorno.textContent = ''; }
-    }, true);
-    cnpj.addEventListener('visat:empresa-selecionada', function () {
-      cancelar();
-      ocultar();
-      selecionada = true;
-      retorno.textContent = 'Empresa selecionada. Confira o CNPJ, o município e o CNAE preenchidos.';
-    });
-    ['cnae', 'cepEmp', 'bairroEmp', 'endEmp', 'numEmp'].forEach(function (chave) {
-      var el = enderecoEmpresa[chave];
-      el?.addEventListener('input', function (evento) {
-        if (evento.isTrusted && (selecionada || cnpj.dataset.ultimoCnpj || cnpj.dataset.cnpjConsultado)) {
-          reiniciar(el);
-        }
-      }, true);
-    });
-    enderecoEmpresa.munEmp?.addEventListener('visat:trocar-local-empresa', function () {
-      reiniciar(null, true);
-    });
-    nome.parentElement.addEventListener('focusout', function (ev) {
-      if (nome.parentElement.contains(ev.relatedTarget)) return;
-      cancelar();
-      ocultar();
-      if (retorno.textContent.indexOf('Buscando') === 0) retorno.textContent = '';
-    });
-    nome.parentElement.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') { cancelar(); ocultar(); retorno.textContent = ''; nome.focus(); }
     });
   }
 
@@ -1119,7 +931,6 @@
       uf: ['ufEmp'], localidade: ['munEmp'], ibge: ['ibgeEmp']
     });
     configurarEmpresas(raiz);
-    configurarBuscaEmpresa(raiz);
   }
 
   var agendado = null;

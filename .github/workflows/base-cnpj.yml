@@ -1,0 +1,53 @@
+name: Base CNPJ Florianópolis
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [previa]
+    paths:
+      - 'ferramentas/gerar-base-cnpj.py'
+      - '.github/workflows/base-cnpj.yml'
+  schedule:
+    - cron: '0 13 15 * *'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: base-cnpj-previa
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: previa
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: python3 ferramentas/gerar-base-cnpj.py
+      - run: python3 ferramentas/preparar-replica.py
+      - run: python3 ferramentas/verificar-portal.py --atualizar-versao
+      - run: node ferramentas/testar-navegacao.cjs
+      - name: Atualizar somente previa
+        id: atualizar
+        run: |
+          git add -- site-visat/data/cnpj-floripa portal/fichas portal/versao.json
+          if git diff --cached --quiet; then exit 0; fi
+          referencia=$(python3 -c 'import json; print(json.load(open("site-visat/data/cnpj-floripa/indice.json"))["referencia"])')
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Atualiza base CNPJ Florianópolis (referência ${referencia})"
+          git push origin HEAD:refs/heads/previa
+          echo 'alterou=true' >> "$GITHUB_OUTPUT"
+      # O push feito com GITHUB_TOKEN não dispara workflows de push.
+      - name: Acionar publicação da réplica
+        if: steps.atualizar.outputs.alterou == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run replica-connect.yml --ref previa

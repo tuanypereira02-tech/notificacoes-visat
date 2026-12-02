@@ -9,7 +9,7 @@ Os arquivos de execução locais estão incluídos; isto não é uma aplicação
 - Google Fonts: tipografia, com fallback Roboto/Arial/sans-serif.
 - raw.githubusercontent.com: CSV de CBO e consulta genérica de CID-10.
 - ViaCEP: consulta opcional de CEP/endereço.
-- BrasilAPI, publica.cnpj.ws e fichario.app: consultas cadastrais opcionais de empresas.
+- BrasilAPI e publica.cnpj.ws: consultas cadastrais opcionais de empresas.
 - Links de referência (SINAN, CELK e demais serviços) abrem serviços externos.
 
 A tabela empresarial rastreada é preservada; a geração recusa padrão de CPF nos campos de nome/razão social. Não incluir fichas preenchidas nesta pasta.

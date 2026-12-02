@@ -3,9 +3,8 @@
  *
  * Qualquer dado já conhecido, em qualquer ordem, filtra os demais:
  *   CNPJ (completo ou raiz) · nome · CNAE (código da TB_CNAE do Sinan) · município · CEP · bairro · endereço · número.
- * Base: empresas já cadastradas pela VISAT (data/empresas-visat.json). Sem resultado nessa lista, a busca online do nome (cadastro online)
- * e a consulta do CNPJ (BrasilAPI/CNPJ.ws) continuam como reserva.
- * A escolha preenche o bloco e dispara a consulta do CNPJ, que confere e completa os dados (telefone, situação).
+ * A busca usa as bases estáticas VISAT e Receita Federal. O preenchimento
+ * cadastral pelo CNPJ é compartilhado com autopreenchimento.js.
  */
 (function () {
   'use strict';
@@ -130,7 +129,7 @@
 
   /* ---------- base: empresas já cadastradas pela VISAT (data/empresas-visat.json) ---------- */
   var baseUnica = null;
-  var baseLocalIndisponivel = false;
+
   function carregarBase() {
     if (!baseUnica) {
       baseUnica = Promise.all([
@@ -139,8 +138,7 @@
           .catch(function () { return { subclasses: {} }; })
       ]).then(function (res) { return preparar(res[0], res[1].subclasses || {}); })
         .catch(function () {
-          // Sem a lista local, ainda manter a consulta online por nome disponível.
-          baseLocalIndisponivel = true;
+          // A base da Receita continua disponível se faltar a lista da VISAT.
           baseUnica = preparar([], {});
           return baseUnica;
         });
@@ -161,74 +159,48 @@
       municipios: Array.from(muns.keys()).map(function (m) { return m.split('|'); }),
       situacoes: { A: 'Ativa', S: 'Suspensa', I: 'Inapta', B: 'Baixada', N: 'Nula' } };
     d.cnaeSinan = d.cnaes.map(function (sub) { return ((corr[sub.padStart(7, '0')] || {}).codigos) || []; });
-    d.mapas = { cnaes: cnaes, bairros: bairros, logs: logs, muns: muns, idx: idx, corr: corr };
-    d.porCnpj = new Map(regs.map(function (r, i) { return [r[0], i]; }));
     d.nomes = regs.map(function (r) { return norm(r[1] + ' ' + r[2]); });
     d.bairrosN = d.bairros.map(norm);
     d.logsN = d.logradouros.map(norm);
     d.munsN = d.municipios.map(function (m) { return norm(m[0]); });
     return d;
   }
-  /* ---------- cadastro online: estabelecimentos (matriz e filiais) que não estão na base VISAT ---------- */
-  function indiceEm(d, mapa, lista, listaN, v) {
-    var m = d.mapas[mapa];
-    if (!m.has(v)) { m.set(v, m.size); d[lista].push(v); if (listaN) d[listaN].push(norm(v)); }
-    return m.get(v);
-  }
-  function indiceCnae(d, sub) {
-    sub = String(sub || '');
-    if (!d.mapas.cnaes.has(sub)) {
-      d.mapas.cnaes.set(sub, d.mapas.cnaes.size);
-      d.cnaes.push(sub);
-      d.cnaeSinan.push(((d.mapas.corr[sub.padStart(7, '0')] || {}).codigos) || []);
+  var arquivosReceita = new Map();
+  function carregarReceita(nome, versao) {
+    if (!arquivosReceita.has(nome)) {
+      arquivosReceita.set(nome, visatCarregarJsonApoio('cnpj-floripa/' + nome, versao)
+        .catch(function (erro) { arquivosReceita.delete(nome); throw erro; }));
     }
-    return d.mapas.cnaes.get(sub);
+    return arquivosReceita.get(nome);
   }
-  function indiceMun(d, mun, uf) {
-    var k = norm(mun) + '|' + String(uf || '').toUpperCase();
-    if (!d.mapas.muns.has(k)) { d.mapas.muns.set(k, d.mapas.muns.size); d.municipios.push([norm(mun), String(uf || '').toUpperCase()]); d.munsN.push(norm(mun)); }
-    return d.mapas.muns.get(k);
+
+  async function consultarPartes(tipo, chave, prefixo) {
+    var indice = await carregarReceita('indice.json');
+    var partes = (indice[tipo][chave] || []).filter(function (nome) {
+      return !prefixo || nome.endsWith('/' + chave + '.json') || nome.endsWith('-' + prefixo + '.json');
+    });
+    return Promise.all(partes.map(function (nome) { return carregarReceita(nome, indice.gerado_em); }));
   }
-  function adicionarOnline(d, item) {
-    var n = digitos(item.cnpj);
-    if (n.length !== 14 || d.porCnpj.has(n)) return null;
-    var r = [n, norm(item.nome_fantasia || ''), norm(item.razao_social || item.nome_fantasia || ''), indiceCnae(d, ''), [], '',
-      indiceEm(d, 'bairros', 'bairros', 'bairrosN', ''), indiceEm(d, 'logs', 'logradouros', 'logsN', ''), '', '', 0, '',
-      indiceMun(d, item.municipio || '', item.uf || ''), 'online'];
-    if (r[1] === r[2]) r[1] = '';
-    d.registros.push(r);
-    d.nomes.push(norm(r[1] + ' ' + r[2]));
-    d.porCnpj.set(n, d.registros.length - 1);
-    return r;
-  }
-  var detalhes = {};
-  function detalharCnpj(n) {
-    if (!detalhes[n]) {
-      detalhes[n] = fetch('https://brasilapi.com.br/api/cnpj/v1/' + n, { credentials: 'omit', referrerPolicy: 'no-referrer' })
-        .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
-        .catch(function () { delete detalhes[n]; return null; });
-    }
-    return detalhes[n];
-  }
-  var SIT_ONLINE = { ATIVA: 'A', SUSPENSA: 'S', INAPTA: 'I', BAIXADA: 'B', NULA: 'N' };
-  function aplicarDetalhe(d, r, x) {
-    if (!x) return;
-    r[1] = norm(x.nome_fantasia || '');
-    r[2] = norm(x.razao_social || r[2]);
-    if (r[1] === r[2]) r[1] = '';
-    r[3] = indiceCnae(d, x.cnae_fiscal);
-    r[4] = (x.cnaes_secundarios || []).filter(function (s) { return s && s.codigo; }).map(function (s) { return indiceCnae(d, s.codigo); });
-    r[5] = digitos(x.cep);
-    r[6] = indiceEm(d, 'bairros', 'bairros', 'bairrosN', norm(x.bairro || ''));
-    var log = norm([x.descricao_tipo_de_logradouro, x.logradouro].filter(Boolean).join(' '));
-    r[7] = indiceEm(d, 'logs', 'logradouros', 'logsN', log);
-    r[8] = x.numero || '';
-    r[9] = norm(x.complemento || '');
-    r[10] = x.identificador_matriz_filial === 2 ? 2 : 1;
-    r[11] = SIT_ONLINE[norm(x.descricao_situacao_cadastral)] || '';
-    r[12] = indiceMun(d, x.municipio || '', x.uf || '');
-    r[13] = 'online-ok';
-    d.nomes[d.porCnpj.get(r[0])] = norm(r[1] + ' ' + r[2]);
+  window.visatCnpjFloripa = async function (cnpj) {
+    var partes = await consultarPartes('cnpj', cnpj.slice(0, 2), cnpj.slice(0, 3));
+    return partes.find(function (parte) { return parte[cnpj]; })?.[cnpj];
+  };
+  window.visatSociosFloripa = async function (cnpj) {
+    var raiz = cnpj.slice(0, 8);
+    var partes = await consultarPartes('socios', raiz.slice(0, 2), raiz.slice(0, 3));
+    return partes.find(function (parte) { return parte[raiz]; })?.[raiz] || [];
+  };
+
+  async function buscarReceita(f) {
+    var termo = f.nome.join(' ');
+    var inicial = termo[0];
+    var partes = await consultarPartes('nomes', /[0-9]/.test(inicial) ? '0-9' : inicial.toLowerCase());
+    var registros = Object.assign({}, ...partes);
+    return Object.values(registros).filter(function (r) {
+      return (norm(r.rs).includes(termo) || norm(r.nf).includes(termo)) &&
+        (!f.cnpj || r.c.startsWith(f.cnpj)) &&
+        (!f.mun || norm(r.mu) === f.mun) && (!f.uf || r.uf === f.uf);
+    });
   }
 
   var tabelaCnae = null;
@@ -322,7 +294,7 @@
     } : ALIAS;
     var c = {};
     Object.keys(aliases).forEach(function (k) { c[k] = campo(raiz, aliases[k]); });
-    if (!c.cnpj || (!principal && !c.mun) || c.cnpj.dataset.visatLocalizador) return;
+    if (!c.cnpj || (!principal && !c.nome) || c.cnpj.dataset.visatLocalizador) return;
     c.cnpj.dataset.visatLocalizador = '1';
 
     var lista = el('ul', 'visat-loc-lista');
@@ -363,18 +335,11 @@
 
     function limparLista() { sugestoes.hidden = true; lista.replaceChildren(); mais.hidden = true; }
 
-    function marcarAntigaLista(temLocal) {
-      // Com resultado na base local, a lista antiga do nome fica oculta; sem resultado, ela mostra o cadastro online.
-      if (!principal) raiz.classList.toggle('visat-loc-com-resultados', !!temLocal);
-    }
-
     function atualizar(evento) {
       if (aplicando) return;
       if (evento?.isTrusted && evento.type === 'input') {
-        clearTimeout(esperaOnline);
-        rodada++;
-        ultimaOnline = '';
         limite = MAX_LISTA;
+        if (evento.target === c.nome) escolhido = null;
       }
       revisao++;
       sugestoes.hidden = true;
@@ -382,77 +347,42 @@
       espera = setTimeout(executar, 180);
     }
 
-    function executar() {
+    async function executar() {
       var consulta = ++revisao;
       var f = lerFiltros(c);
-      var chaves = Object.keys(f);
-      if (escolhido && digitos(c.cnpj.value) === escolhido) { mostrarEscolhido(); return; }
+      if (escolhido && digitos(c.cnpj.value) === escolhido) return;
       escolhido = null;
       avisoMunicipio.textContent = '';
-      if (!chaves.length) {
-        limparLista();
-        marcarAntigaLista(false);
-        return;
+      limparLista();
+      if (!Object.keys(f).length || f.cnpj?.length === 14) return;
+      var d = await garantirBase();
+      if (consulta !== revisao || !c.cnpj.isConnected) return;
+      var res = filtrar(d, f);
+      if (res.length) desenhar(d, res);
+      if (!campoAtivo || campoAtivo !== c.nome || !f.nome || f.nome.join('').length < 3) return;
+      try {
+        var registros = await buscarReceita(f);
+        if (consulta !== revisao || campoAtivo !== c.nome) return;
+        var locais = new Set(res.map(function (item) { return d.registros[item.i][0]; }));
+        var disponiveis = Math.max(0, 10 - lista.childElementCount);
+        registros.filter(function (r) { return !locais.has(r.c); }).slice(0, disponiveis).forEach(function (r) {
+          var li = el('li');
+          var texto = r.rs + (r.nf && r.nf !== r.rs ? ' (' + r.nf + ')' : '');
+          var botao = el('button', 'visat-loc-item', [texto, fmtCnpj(r.c), r.ba].filter(Boolean).join(' – '));
+          botao.type = 'button';
+          botao.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
+          botao.addEventListener('click', function () { escolherCnpj(r.c); });
+          li.append(botao);
+          lista.append(li);
+        });
+        sugestoes.hidden = !lista.childElementCount;
+        if (!lista.childElementCount) avisoMunicipio.textContent =
+          'Empresa não encontrada em Florianópolis. Informe o CNPJ para buscar os dados.';
+      } catch (erro) {
+        if (consulta === revisao && campoAtivo === c.nome && !res.length) {
+          avisoMunicipio.textContent = 'Base de Florianópolis indisponível. Informe o CNPJ para buscar os dados.';
+        }
       }
-      garantirBase().then(function (d) {
-        if (consulta !== revisao || !c.cnpj.isConnected) return;
-        limparLista();
-        var res = d ? filtrar(d, f) : [];
-        marcarAntigaLista(res.length > 0);
-        if (baseLocalIndisponivel) avisoMunicipio.textContent = 'Base local indisponível; tentando consulta online.';
-        if (res.length) desenhar(d, res);
-        buscarOnline(f);
-      });
-    }
-
-    // Nome digitado: busca também no cadastro online (matriz e filiais), no município do local de trabalho quando informado,
-    // e detalha os primeiros CNPJs (bairro, endereço, CNAE, situação) para que os demais filtros valham para eles.
-    var ultimaOnline = '', esperaOnline = null, rodada = 0;
-    function buscarOnline(f) {
-      if (!f.nome || norm(c.nome.value).replace(/ /g, '').length < 3) return;
-      var termo = (c.nome.value || '').trim();
-      var munTxt = String(c.mun && c.mun.value || '').split('/')[0].trim();
-      var uf = String(c.uf && c.uf.value || '').trim();
-      var chave = norm(termo) + '|' + norm(munTxt) + '|' + uf;
-      if (chave === ultimaOnline) return;
-      clearTimeout(esperaOnline);
-      esperaOnline = setTimeout(function () {
-        ultimaOnline = chave;
-        var minha = ++rodada;
-        var cidade = munTxt ? munTxt.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : '';
-        var url = 'https://fichario.app/api/v1/busca?q=' + encodeURIComponent(termo) +
-          (uf ? '&uf=' + encodeURIComponent(uf.toUpperCase()) : '') + (cidade ? '&cidade=' + encodeURIComponent(cidade) : '');
-        fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
-          .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
-          .then(function (dados) {
-            if (minha !== rodada) return;
-            var novos = [];
-            (Array.isArray(dados.resultados) ? dados.resultados : []).forEach(function (item) {
-              var n = digitos(item.cnpj);
-              var r = adicionarOnline(base, item);
-              if (r) novos.push(r);
-              else if (base.porCnpj.has(n)) { var ex = base.registros[base.porCnpj.get(n)]; if (ex[13] === 'online') novos.push(ex); }
-            });
-            executar();
-            var fila = novos.slice(0, 10);
-            (function proximo() {
-              if (minha !== rodada || !fila.length) {
-                if (minha === rodada) executar();
-                return;
-              }
-              var r = fila.shift();
-              detalharCnpj(r[0]).then(function (x) { aplicarDetalhe(base, r, x); if (minha === rodada) executar(); proximo(); });
-            })();
-          })
-          .catch(function () {
-            if (minha === rodada) {
-              ultimaOnline = '';
-              avisoMunicipio.textContent = baseLocalIndisponivel
-                ? 'Base local e consulta online indisponíveis. Tente novamente ou informe o CNPJ.'
-                : 'Consulta online indisponível. As sugestões da base VISAT continuam disponíveis.';
-            }
-          });
-      }, 500);
     }
 
     function selos(d, r, x) {
@@ -461,13 +391,12 @@
       if (r[10]) s.push([r[10] === 1 ? 'Matriz' : 'Filial', '']);
       if (x.sec) s.push(['CNAE secundário', 'alerta']);
       if (x.ativ) s.push(['Pela atividade', '']);
-      if (r[13]) s.push(['Cadastro online', '']);
       if (!cnpjValido(r[0])) s.push(['CNPJ a conferir', 'alerta']);
       return s;
     }
 
     function desenhar(d, res) {
-      res.slice(0, limite).forEach(function (x) {
+      res.slice(0, campoAtivo === c.nome ? 10 : limite).forEach(function (x) {
         var r = d.registros[x.i];
         var li = el('li');
         var b = el('button', 'visat-loc-item');
@@ -480,7 +409,7 @@
         var local = [titulo(d.bairros[r[6]]), m[0] ? titulo(m[0]) + '/' + m[1] : ''].filter(Boolean).join(' · ');
         var linha2 = el('span', 'visat-loc-linha', 'CNPJ ' + fmtCnpj(r[0]));
         var end = [titulo(d.logradouros[r[7]]), r[8], r[9] && titulo(r[9]), fmtCep(r[5])].filter(Boolean).join(', ');
-        var linha3 = el('span', 'visat-loc-linha', [cnaeTxt, end || (r[13] === 'online' ? 'conferindo endereço…' : '')].filter(Boolean).join(' · '));
+        var linha3 = el('span', 'visat-loc-linha', [cnaeTxt, end].filter(Boolean).join(' · '));
         var sel = el('span', 'visat-loc-selos');
         selos(d, r, x).forEach(function (s) { sel.append(el('span', 'visat-loc-selo ' + s[1], s[0])); });
         if (local) nome.append(el('span', 'visat-loc-local', local));
@@ -490,57 +419,43 @@
         lista.append(li);
       });
       sugestoes.hidden = !campoAtivo || !lista.childElementCount;
-      mais.hidden = res.length <= limite;
+      mais.hidden = campoAtivo === c.nome || res.length <= limite;
       mais.textContent = 'Mostrar mais (' + Math.min(MAX_LISTA, res.length - limite) + ' de ' + (res.length - limite).toLocaleString('pt-BR') + ' restantes)';
     }
 
-    function selecionar(d, r) {
+    function escolherCnpj(cnpj) {
+      var atual = digitos(c.cnpj.value);
+      if (atual && !cnpj.startsWith(atual)) {
+        avisoMunicipio.textContent = 'Confira o CNPJ já informado antes de selecionar outra empresa.';
+        return false;
+      }
       aplicando = true;
       try {
-        c.cnpj.dispatchEvent(new Event('visat:trocar-empresa'));
-        if (c.cep) c.cep.dispatchEvent(new Event('visat:trocar-empresa'));
-        var subs = d.cnaeSinan[r[3]] || [];
-        escrever(c.nome, titulo(r[1] || r[2]));
-        if (c.cnae) escrever(c.cnae, subs.length === 1 ? subs[0] + ' – ' + descricaoCnae(subs[0]) : '');
-        escrever(c.cep, fmtCep(r[5]));
-        escrever(c.bairro, titulo(d.bairros[r[6]]));
-        escrever(c.end, titulo(d.logradouros[r[7]]));
-        escrever(c.num, r[8]);
-        if (c.comp) escrever(c.comp, titulo(r[9]));
-        var m = d.municipios[r[12]] || [];
-        if (m[0] && !(c.mun && c.mun.value.trim())) {
-          if (c.ibge) escrever(c.ibge, '');
-          if (c.uf) escrever(c.uf, m[1]);
-          if (c.mun) escrever(c.mun, titulo(m[0]));
-        }
-        escolhido = r[0];
-        // Por último o CNPJ: a consulta online confere e completa (telefone, situação, CNAE no código do Sinan).
-        escrever(c.cnpj, fmtCnpj(r[0]));
-        c.cnpj.dispatchEvent(new Event('visat:empresa-selecionada'));
+        escolhido = cnpj;
+        escrever(c.cnpj, fmtCnpj(cnpj));
       } finally {
         aplicando = false;
       }
-      mostrarEscolhido(d, r);
-      c.cnpj.focus();
-    }
-
-    function mostrarEscolhido(d, r) {
-      d = d || base;
-      if (!r && d) r = d.registros.find(function (x) { return x[0] === escolhido; });
       fecharSugestoes();
       limparLista();
-      marcarAntigaLista(true);
-      if (!r) { avisoMunicipio.textContent = ''; return; }
-      var avisos = [];
-      var mr = d.municipios[r[12]] || [];
-      var munInf = norm(String(c.mun && c.mun.value || '').split('/')[0]);
-      var ufInf = norm(c.uf && c.uf.value);
-      if (mr[0] && ((munInf && munInf !== norm(mr[0])) || (ufInf && ufInf !== norm(mr[1])))) {
-        avisos.push('CNPJ de ' + titulo(mr[0]) + '/' + mr[1] + '. Confira o município do local de trabalho.');
-      }
-      if (r[11] && r[11] !== 'A') avisos.push('Confira a situação cadastral do CNPJ.');
-      if ((d.cnaeSinan[r[3]] || []).length > 1 && !/^\s*\d{2}\.?\d{2}-?\d\b/.test(c.cnae?.value || '')) avisos.push('Escolha o CNAE da atividade.');
-      avisoMunicipio.textContent = avisos.join(' ');
+      avisoMunicipio.textContent = '';
+      c.cnpj.focus();
+      return true;
+    }
+
+    function selecionar(d, r) {
+      if (!escolherCnpj(r[0])) return;
+      var subs = d.cnaeSinan[r[3]] || [];
+      var m = d.municipios[r[12]] || [];
+      var valores = {
+        cnae: subs.length === 1 ? subs[0] + ' – ' + descricaoCnae(subs[0]) : '',
+        cep: fmtCep(r[5]), bairro: titulo(d.bairros[r[6]]), end: titulo(d.logradouros[r[7]]),
+        num: r[8], comp: titulo(r[9]), mun: titulo(m[0]), uf: m[1],
+        nome: titulo(r[2] || r[1])
+      };
+      Object.keys(valores).forEach(function (chave) {
+        if (c[chave] && !c[chave].value.trim() && valores[chave]) escrever(c[chave], valores[chave]);
+      });
     }
 
     // Lista do CNAE restrita pelos demais dados (lógica conjunta de preenchimento).
@@ -638,18 +553,6 @@
         executar();
       } else garantirBase();
     });
-    if (principal) {
-      // A nova procura deve ficar independente dos dados da última contratante selecionada.
-      [c.cnpj, c.nome].forEach(function (input) {
-        input.addEventListener('input', function (evento) {
-          if (!evento.isTrusted || !escolhido) return;
-          escolhido = null;
-          c.cnpj.dispatchEvent(new Event('visat:trocar-empresa'));
-          escrever(input === c.nome ? c.cnpj : c.nome, '');
-          escrever(c.cnae, '');
-        });
-      });
-    }
     ['nome', 'cnae', 'cep', 'bairro', 'end'].forEach(function (k) { if (c[k]) c[k].addEventListener('input', function () { limite = MAX_LISTA; }); });
   }
 

@@ -2,7 +2,7 @@
 """Gera portal/fichas/ a partir de site-visat/, com PDF de teste e sem envio.
 
 Uso: python3 ferramentas/preparar-replica.py [--check]
-Só copia a lista explícita de arquivos rastreados abaixo. Não edite a saída:
+Copia os arquivos rastreados abaixo e a base CNPJ gerada, quando disponível. Não edite a saída:
 as fichas continuam tendo site-visat/ como fonte. --check não escreve arquivos.
 """
 from __future__ import annotations
@@ -53,7 +53,7 @@ EXTERNAL = [
     "Google Fonts: tipografia, com fallback Roboto/Arial/sans-serif.",
     "raw.githubusercontent.com: CSV de CBO e consulta genérica de CID-10.",
     "ViaCEP: consulta opcional de CEP/endereço.",
-    "BrasilAPI, publica.cnpj.ws e fichario.app: consultas cadastrais opcionais de empresas.",
+    "BrasilAPI e publica.cnpj.ws: consultas cadastrais opcionais de empresas.",
     "Links de referência (SINAN, CELK e demais serviços) abrem serviços externos.",
 ]
 FORBIDDEN = re.compile(
@@ -109,6 +109,28 @@ def read_sources(root: Path) -> dict[str, bytes]:
         if file.is_symlink() or file.resolve() != source.resolve() / name:
             raise ReplicaError(f"Link simbólico não permitido na fonte: {name}")
         result[name] = file.read_bytes()
+    base = source / "data/cnpj-floripa"
+    if base.is_symlink() or (base.exists() and not base.is_dir()):
+        raise ReplicaError("A base CNPJ deve estar em um diretório regular.")
+    if base.is_dir():
+        for file in sorted(base.rglob("*")):
+            name = file.relative_to(source).as_posix()
+            if file.is_symlink() or file.resolve() != source.resolve() / name:
+                raise ReplicaError(f"Link simbólico não permitido na base CNPJ: {name}")
+            if file.is_dir() and file.name in {"cnpj", "socios"} and file.parent == base:
+                continue
+            if not file.is_file() or not re.fullmatch(
+                r"data/cnpj-floripa/(?:(?:cnpj|socios)/[0-9]{2}(?:-[0-9]{3})?|[a-z0-9-]+)\.json", name
+            ) or file.stat().st_size >= 10_000_000:
+                raise ReplicaError(f"Arquivo inesperado na base CNPJ: {name}")
+            result[name] = file.read_bytes()
+        index = "data/cnpj-floripa/indice.json"
+        if index not in result:
+            raise ReplicaError("Índice da base CNPJ ausente.")
+        manifest = json.loads(result[index])
+        declared = {"data/cnpj-floripa/" + name for name in manifest["arquivos"]}
+        if declared != {name for name in result if name.startswith("data/cnpj-floripa/")}:
+            raise ReplicaError("Lista de arquivos da base CNPJ diverge do índice.")
     # Não misturar versões caso outro processo edite as fontes durante a leitura.
     if any((source / name).read_bytes() != data for name, data in result.items()):
         raise ReplicaError("A fonte mudou durante a leitura. Execute novamente após concluir a edição.")
