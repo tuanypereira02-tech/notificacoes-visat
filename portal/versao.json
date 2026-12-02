@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "aac887e9ba2a5d5e",
-  "sha256": "aac887e9ba2a5d5e85a558ebb4c6ba564aaeef44961e21177c6e6dd145c48ae2",
+  "versao": "a8eacd546e756af7",
+  "sha256": "a8eacd546e756af795636c1fe5b2969354a7650a20198a7b41cdddcf7613344c",
   "paginas": [
     "index",
     "como-notificar",
@@ -26,7 +26,7 @@
     "assets/ajustes-sites-doencas.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
     "assets/ajustes-sites-index.css": "a070d64862c51cfaa0098a6e01011243ad4ff78cfad51713b129ebb57ee31e9d",
     "assets/ajustes-sites-inspecoes.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
-    "assets/ajustes-sites-legislacao.css": "14093fc52495879b1bb0f355472e98bac0ec7867a4c3c4af7c82d798585108ce",
+    "assets/ajustes-sites-legislacao.css": "a05ece0f7d94f00182993f9e6a36f2c6c98c6af961e045224245a2661feff362",
     "assets/ajustes-sites-materiais.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
     "assets/entrada-visat.js": "25bf8d1dc5e65d3bbbdae0a652ed34095dc59641d6b85ff46e0508fa44f56891",
     "assets/filtrar-nrs.js": "f5561b28bb13dbc83945eae20a71a6524d90725d5b66d5f097aa42d673e55abd",
@@ -56,7 +56,7 @@
     "conteudo/doencas.html": "58e075c3df1434ab411d9f429d9ef27e23a461cef41fda2e2b100b58e8a6df98",
     "conteudo/index.html": "c562e6bf3591f5039564f6475601bcc5ee077f57168258f95fc5f8c37bb81c74",
     "conteudo/inspecoes.html": "42857112f8a41f38a00f80a7997bd1c58d5bc8c35624cfbda5df8caed268e57f",
-    "conteudo/legislacao.html": "297ef103447271781028799e7cf8f5411cbecd9ced1e0df792132e8d1a993f8e",
+    "conteudo/legislacao.html": "9f221e7bd551316b63a9f1e7a1e7b0e496dc8fb96f86981ff1593596ca049deb",
     "conteudo/materiais.html": "32dd3a4798ebd293e0c2f15c9babae7fc40b7b80d016e850c2992ef8b27721bd",
     "dados.html": "41b05cfc7df5ddcf3524038728d3801ff130e5d760838f80960adbd1ca5b01c0",
     "denuncias.html": "afe0f4b219d86265ec95809f2cbae199c48d7c6d8d589dffcf156a2ad354a8f9",

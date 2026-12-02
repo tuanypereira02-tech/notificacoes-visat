@@ -35,7 +35,7 @@ main.legislacao {
     border-radius: 14px;
     background: #fff;
   }
-  .legislacao-atalhos { margin: 0 0 .75rem; }
+  .legislacao-atalhos { margin: 1.25rem 0 .75rem; }
   .legislacao-card.legislacao-nrs {
     display: block;
     margin-top: 1.25rem;
