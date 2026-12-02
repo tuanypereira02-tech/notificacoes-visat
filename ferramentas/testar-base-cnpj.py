@@ -46,13 +46,13 @@ class WebDavTest(unittest.TestCase):
             "Qualificacoes.zip": zip_csv([("49", "Sócio-Administrador")]),
             "Estabelecimentos0.zip": zip_csv([
                 estabelecimento("99123456", "06", "COMCAP TESTE"),
-                estabelecimento("99234567", "52", "BRIKS TESTE"),
+                estabelecimento("AB234567", "01", "BRIKS TESTE"),
                 estabelecimento("99345678", "42", "INATIVA", situacao="08"),
                 estabelecimento("99456789", "33", "OUTRO MUNICÍPIO", municipio="5678"),
             ]),
             "Empresas0.zip": zip_csv([
                 ("99123456", "COMPANHIA SINTÉTICA", "2135", "49", "900,00", "01", ""),
-                ("99234567", "CONSTRUÇÃO EXEMPLO", "2135", "49", "1000,00", "01", ""),
+                ("AB234567", "CONSTRUÇÃO EXEMPLO", "2135", "49", "1000,00", "01", ""),
             ]),
             "Socios0.zip": zip_csv([
                 ("99123456", "2", "SÓCIO SINTÉTICO", "***123456**", "49", "20260101", "",
@@ -116,6 +116,8 @@ class WebDavTest(unittest.TestCase):
                 comcap = json.loads((destino / "c.json").read_bytes())["99123456000106"]
                 self.assertEqual((comcap["rs"], comcap["nf"], comcap["nj"], comcap["em"]),
                                  ("COMPANHIA SINTÉTICA", "COMCAP TESTE", "2135", "contato@example.invalid"))
+                alfanumericos = json.loads((destino / "cnpj/AB.json").read_bytes())
+                self.assertIn("AB234567000101", alfanumericos)
                 socios = json.loads((destino / "socios/99.json").read_bytes())
                 self.assertEqual(socios["99123456"][0]["id"], "***123456**")
                 self.assertEqual(set(socios), {"99123456"})

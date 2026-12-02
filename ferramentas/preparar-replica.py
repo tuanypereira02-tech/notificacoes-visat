@@ -120,7 +120,7 @@ def read_sources(root: Path) -> dict[str, bytes]:
             if file.is_dir() and file.name in {"cnpj", "socios"} and file.parent == base:
                 continue
             if not file.is_file() or not re.fullmatch(
-                r"data/cnpj-floripa/(?:(?:cnpj|socios)/[0-9]{2}(?:-[0-9]{3})?|[a-z0-9-]+)\.json", name
+                r"data/cnpj-floripa/(?:(?:cnpj|socios)/[A-Z0-9]{2}(?:-[A-Z0-9]{3})?|[a-z0-9-]+)\.json", name
             ) or file.stat().st_size >= 10_000_000:
                 raise ReplicaError(f"Arquivo inesperado na base CNPJ: {name}")
             result[name] = file.read_bytes()

@@ -56,18 +56,10 @@
       .toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
   }
   function digitos(v) { return String(v || '').replace(/\D/g, ''); }
+  function normalizarCnpj(t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function titulo(t) { return window.visatTitulo ? window.visatTitulo(t) : t; }
-  function fmtCnpj(n) { return n.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5'); }
+  function fmtCnpj(n) { return n.replace(/^([A-Z0-9]{2})([A-Z0-9]{3})([A-Z0-9]{3})([A-Z0-9]{4})(\d{2})$/, '$1.$2.$3/$4-$5'); }
   function fmtCep(n) { return n && n.length === 8 ? n.slice(0, 5) + '-' + n.slice(5) : n; }
-  function cnpjValido(c) {
-    if (!/^\d{14}$/.test(c) || /^(\d)\1+$/.test(c)) return false;
-    function dv(base) {
-      var pesos = base.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-      var s = 0; for (var i = 0; i < base.length; i++) s += +base[i] * pesos[i];
-      var r = s % 11; return r < 2 ? 0 : 11 - r;
-    }
-    return dv(c.slice(0, 12)) === +c[12] && dv(c.slice(0, 13)) === +c[13];
-  }
   function campo(raiz, chaves) {
     for (var i = 0; i < chaves.length; i++) {
       var el = raiz.querySelector('[data-key="' + chaves[i] + '"]');
@@ -213,7 +205,7 @@
   /* ---------- filtros a partir dos campos ---------- */
   function lerFiltros(c) {
     var f = {};
-    var cnpj = digitos(c.cnpj && c.cnpj.value);
+    var cnpj = normalizarCnpj(c.cnpj && c.cnpj.value);
     if (cnpj) f.cnpj = cnpj;
     var nome = norm(c.nome && c.nome.value);
     if (nome) f.nome = nome.split(' ');
@@ -350,7 +342,7 @@
     async function executar() {
       var consulta = ++revisao;
       var f = lerFiltros(c);
-      if (escolhido && digitos(c.cnpj.value) === escolhido) return;
+      if (escolhido && normalizarCnpj(c.cnpj.value) === escolhido) return;
       escolhido = null;
       avisoMunicipio.textContent = '';
       limparLista();
@@ -391,7 +383,7 @@
       if (r[10]) s.push([r[10] === 1 ? 'Matriz' : 'Filial', '']);
       if (x.sec) s.push(['CNAE secundário', 'alerta']);
       if (x.ativ) s.push(['Pela atividade', '']);
-      if (!cnpjValido(r[0])) s.push(['CNPJ a conferir', 'alerta']);
+      if (window.visatCnpjValido && !window.visatCnpjValido(r[0])) s.push(['CNPJ a conferir', 'alerta']);
       return s;
     }
 
@@ -424,7 +416,7 @@
     }
 
     function escolherCnpj(cnpj) {
-      var atual = digitos(c.cnpj.value);
+      var atual = normalizarCnpj(c.cnpj.value);
       if (atual && !cnpj.startsWith(atual)) {
         avisoMunicipio.textContent = 'Confira o CNPJ já informado antes de selecionar outra empresa.';
         return false;

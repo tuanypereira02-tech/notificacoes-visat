@@ -12,7 +12,9 @@ import re
 import shutil
 import sys
 from tempfile import TemporaryDirectory
+from time import sleep
 import unicodedata
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urljoin, urlsplit
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
@@ -91,13 +93,25 @@ def mes_recente(fonte):
     raise ValueError(f"Nenhum mês completo encontrado em {fonte}. Encontrado: " + " | ".join(observacoes))
 
 
+def baixar(url, local):
+    for tentativa in range(3):
+        try:
+            with urlopen(url, timeout=120) as resposta, local.open("wb") as saida:
+                shutil.copyfileobj(resposta, saida, length=1024 * 1024)
+            return
+        except (OSError, URLError) as erro:
+            if tentativa == 2 or isinstance(erro, HTTPError) and erro.code not in {429, 500, 502, 503, 504}:
+                raise
+            print(f"Download interrompido ({erro}); repetindo {local.name}.", flush=True)
+            sleep(2 ** (tentativa + 1))
+
+
 def ler(pasta, temporario, arquivo, largura):
     url = urljoin(pasta, arquivo)
     local = temporario / arquivo
     print(f"Lendo {arquivo}", flush=True)
     try:
-        with urlopen(url, timeout=120) as resposta, local.open("wb") as saida:
-            shutil.copyfileobj(resposta, saida, length=1024 * 1024)
+        baixar(url, local)
         with ZipFile(local) as zipado:
             membros = [m for m in zipado.infolist() if not m.is_dir()]
             if len(membros) != 1:

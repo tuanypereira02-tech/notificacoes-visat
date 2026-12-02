@@ -612,7 +612,7 @@
         local: true, nome: local.rs, cnae: local.cp, cnaeDescricao: local.cd,
         secundarios: Object.keys(local.sd).map(function (codigo) { return { codigo: codigo, descricao: local.sd[codigo] }; }),
         cep: local.cep, situacao: 'Ativa', matrizFilial: local.mf === '1' ? 'Matriz' : 'Filial',
-        uf: local.uf, municipio: local.mu, bairro: local.ba, tipoLogradouro: local.tl,
+        uf: local.uf, municipio: PADRAO.municipio, ibge: PADRAO.ibge, bairro: local.ba, tipoLogradouro: local.tl,
         logradouro: local.l, numero: local.n, complemento: local.co,
         telefone: local.t1 ? (local.d1 ? '(' + local.d1 + ') ' : '') + local.t1 : '',
         email: local.em
@@ -655,7 +655,7 @@
     var avisos = [];
     raiz.querySelectorAll('[data-autopreenchimento-cnpj]').forEach(function (el) {
       var registro = empresasConsultadas.get(el);
-      if (!registro || digitos(el.value) !== registro.cnpj) return;
+      if (!registro || normalizarCnpj(el.value) !== registro.cnpj) return;
       var dados = registro.dados;
       var destino = registro.destino;
       var cnae = destino.cnae && campo(raiz, destino.cnae);
@@ -679,17 +679,23 @@
     return avisos;
   };
 
-  function cnpjValidoNumerico(c) {
-    if (!/^\d{14}$/.test(c) || /^(\d)\1+$/.test(c)) return false;
+  function normalizarCnpj(valor) {
+    return String(valor || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  function cnpjValido(c) {
+    if (!/^[A-Z0-9]{12}\d{2}$/.test(c) || /^(\d)\1+$/.test(c)) return false;
     function dv(base) {
       var pesos = base.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
       var soma = 0;
-      for (var i = 0; i < base.length; i++) soma += +base[i] * pesos[i];
+      for (var i = 0; i < base.length; i++) soma += (base.charCodeAt(i) - 48) * pesos[i];
       var resto = soma % 11;
       return resto < 2 ? 0 : 11 - resto;
     }
     return dv(c.slice(0, 12)) === +c[12] && dv(c.slice(0, 13)) === +c[13];
   }
+
+  window.visatCnpjValido = cnpjValido;
 
   function configurarCnpj(raiz, chavesCnpj, destino) {
     var el = campo(raiz, chavesCnpj);
@@ -752,7 +758,7 @@
       aviso(el, '');
     });
     el.addEventListener('input', function () {
-      var n = digitos(el.value);
+      var n = normalizarCnpj(el.value);
       if (n === el.dataset.ultimoCnpj) return;
       consulta++;
       removerOpcoes();
@@ -774,11 +780,10 @@
     });
 
     function buscar() {
-      var n = digitos(el.value);
-      if (n.length !== 14 || el.dataset.ultimoCnpj === n) return; // CPF e CNPJ alfanumérico não são consultados neste serviço
-      // CNPJ inválido (qualificação 27/11/2026): algarismos repetidos ou dígito verificador incorreto
-      // recebem mensagem própria, sem consulta ao serviço externo.
-      if (!cnpjValidoNumerico(n)) {
+      var n = normalizarCnpj(el.value);
+      if (n.length !== 14 || el.dataset.ultimoCnpj === n) return; // CPF não entra na consulta de CNPJ.
+      // Dígito verificador incorreto impede a consulta.
+      if (!cnpjValido(n)) {
         aviso(el, 'CNPJ inválido. Confira o número informado.', true);
         return;
       }
@@ -787,7 +792,7 @@
       aviso(el, 'Consultando CNPJ…');
       Promise.all([consultarCnpj(n), window.visatCarregarCnae().catch(function () { return null; }), carregarCorrespondencias().catch(function () { return null; })])
         .then(function (respostas) {
-          if (!el.isConnected || atual !== consulta || digitos(el.value) !== n) return;
+          if (!el.isConnected || atual !== consulta || normalizarCnpj(el.value) !== n) return;
           var d = respostas[0];
           if (d.local) mostrarSocios(n);
           el.dataset.cnpjConsultado = n;
@@ -858,7 +863,7 @@
                   botao.className = 'btn';
                   botao.textContent = item[0] + ' – ' + titulo(item[2]);
                   botao.addEventListener('click', function () {
-                    if (atual !== consulta || digitos(el.value) !== n) return;
+                    if (atual !== consulta || normalizarCnpj(el.value) !== n) return;
                     definir(campoCnae, item[0] + ' – ' + titulo(item[2]), true);
                     preenchidos.set(campoCnae, campoCnae.value);
                     removerOpcoes();
@@ -877,7 +882,7 @@
           aviso(el, mensagem);
         })
         .catch(function () {
-          if (!el.isConnected || atual !== consulta || digitos(el.value) !== n) return;
+          if (!el.isConnected || atual !== consulta || normalizarCnpj(el.value) !== n) return;
           delete el.dataset.ultimoCnpj;
           aviso(el, 'Não foi possível consultar o CNPJ agora. Tente novamente ou preencha manualmente.', true);
         });
