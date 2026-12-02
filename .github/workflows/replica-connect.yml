@@ -1,4 +1,6 @@
-# Publica a pasta portal/ na réplica do Posit Connect Cloud a cada envio à main.
+# Publica a pasta portal/ na réplica do Posit Connect Cloud.
+# Fluxo: alterações vão primeiro para a branch "previa" (só a réplica muda);
+# após autorização, a previa é integrada à main (GitHub Pages → Google Sites) e a réplica acompanha.
 # Atualiza o item existente (mesmo endereço): 01a21622-b3d6-40e8-d434-347e3a615066.
 # Segredos necessários (GitHub › Settings › Secrets and variables › Actions):
 #   RSCONNECT_CLIENT_ID e RSCONNECT_CLIENT_SECRET
@@ -7,7 +9,7 @@ name: Réplica no Posit Connect
 
 on:
   push:
-    branches: [main]
+    branches: [main, previa]
     paths: ['portal/**', '.github/workflows/replica-connect.yml']
   workflow_dispatch:
 
