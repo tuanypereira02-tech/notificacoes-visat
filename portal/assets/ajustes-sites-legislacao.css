@@ -35,6 +35,18 @@ main.legislacao {
     border-radius: 14px;
     background: #fff;
   }
+  details.legislacao-nrs {
+    display: block;
+    margin-top: 1rem;
+  }
+  details.legislacao-nrs > summary {
+    display: list-item;
+    width: fit-content;
+    cursor: pointer;
+  }
+  details.legislacao-nrs > summary:hover {
+    text-decoration: underline;
+  }
   .legislacao-assunto {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

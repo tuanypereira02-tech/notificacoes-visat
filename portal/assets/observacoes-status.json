@@ -63,7 +63,7 @@
     "titulo": "Normas Regulamentadoras",
     "local": "Réplica · Legislação",
     "resolucao": "Incluído o grupo recolhível com links oficiais para as 36 NRs vigentes.",
-    "alvo": "main details.legislacao-card > summary"
+    "alvo": "#normas-regulamentadoras"
   },
   "docs-mapeamento-visat-material-biologico-pack": {
     "resultado": "verificado",
