@@ -522,6 +522,9 @@
       const iconeCelk = criarLinha('span', '↗', 'botao-celk-icone');
       iconeCelk.setAttribute('aria-hidden', 'true');
       linkCelk.appendChild(iconeCelk);
+      if (agravo.id === '1-b-acidente-de-trabalho-com-exposicao-a-material-biologico') {
+        painel.appendChild(criarLinha('p', 'No CELK, o cadastro não tem campos de ocupação e empresa. Escreva no campo Observação: ocupação, nome da empresa e CNPJ. Esses dados são necessários para o SINAN e o PQA-VS.', 'resultado-mensagem'));
+      }
       painel.appendChild(linkCelk);
       conteudo.appendChild(painel);
       return;
