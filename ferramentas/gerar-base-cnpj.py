@@ -47,9 +47,9 @@ OBRIGATORIOS = {nome + ".zip" for nome in AUXILIARES} | {
 MES = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 
 
-def listar(pasta):
+def listar(pasta, tamanhos=None):
     pedido = Request(pasta, method="PROPFIND", headers={"Depth": "1", "Content-Type": "application/xml"},
-                     data=b'<propfind xmlns="DAV:"><prop><resourcetype/></prop></propfind>')
+                     data=b'<propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/></prop></propfind>')
     with urlopen(pedido, timeout=60) as resposta:
         xml = ElementTree.fromstring(resposta.read())
     if xml.tag != "{DAV:}multistatus":
@@ -62,6 +62,10 @@ def listar(pasta):
         pai, _, nome = caminho.rpartition("/")
         if pai == raiz and nome and nome not in {".", ".."}:
             entradas[nome] = item.find(".//{DAV:}resourcetype/{DAV:}collection") is not None
+            if tamanhos is not None:
+                tamanho = item.findtext(".//{DAV:}getcontentlength", "")
+                if tamanho.isdecimal() and int(tamanho) > 0:
+                    tamanhos[nome] = int(tamanho)
     return entradas
 
 
@@ -144,12 +148,27 @@ def json_bytes(valor):
     return json.dumps(valor, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
-def gerar(fonte, destino):
-    mes, pasta = mes_recente(fonte)
+def gerar(fonte, destino, *, partes=None):
+    if partes is None:
+        mes, pasta = mes_recente(fonte)
+        linhas = ler
+    else:
+        mes = partes["referencia"]
+        pasta = ""
+        pasta_partes = Path(partes["diretorio"])
+
+        def linhas(_pasta, _tmp, arquivo, largura):
+            with (pasta_partes / (arquivo + ".jsonl")).open(encoding="utf-8") as arquivo_linhas:
+                for linha in arquivo_linhas:
+                    row = json.loads(linha)
+                    if len(row) != largura:
+                        raise ValueError(f"Layout inesperado: {arquivo}")
+                    yield row
+
     destino.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".cnpj-", dir=destino.parent) as tmp:
         tmp = Path(tmp)
-        tabelas = {nome: dict(ler(pasta, tmp, nome + ".zip", 2))
+        tabelas = {nome: dict(linhas(pasta, tmp, nome + ".zip", 2))
                    for nome in AUXILIARES}
         municipios = tabelas["Municipios"]
         codigos = [cod for cod, nome in municipios.items() if normalizar(nome) == "FLORIANOPOLIS"]
@@ -157,7 +176,7 @@ def gerar(fonte, destino):
             raise ValueError(f"Esperado um código de Florianópolis em Municipios.zip, encontrados {len(codigos)}")
         estabelecimentos = {}
         for i in range(10):
-            for row in ler(pasta, tmp, f"Estabelecimentos{i}.zip", len(EST)):
+            for row in linhas(pasta, tmp, f"Estabelecimentos{i}.zip", len(EST)):
                 if row[20] == codigos[0] and row[5] == "02":
                     cnpj = "".join(row[:3])
                     estabelecimentos[cnpj] = dict(zip(EST, row))
@@ -166,7 +185,7 @@ def gerar(fonte, destino):
         bases = {r["b"] for r in estabelecimentos.values()}
         empresas = {}
         for i in range(10):
-            for row in ler(pasta, tmp, f"Empresas{i}.zip", len(EMP)):
+            for row in linhas(pasta, tmp, f"Empresas{i}.zip", len(EMP)):
                 if row[0] in bases:
                     empresas[row[0]] = dict(zip(EMP, row))
         if bases - empresas.keys():
@@ -189,7 +208,7 @@ def gerar(fonte, destino):
         socios = defaultdict(lambda: defaultdict(list))
         total_socios = 0
         for i in range(10):
-            for row in ler(pasta, tmp, f"Socios{i}.zip", len(SOC)):
+            for row in linhas(pasta, tmp, f"Socios{i}.zip", len(SOC)):
                 if row[0] in bases:
                     registro = dict(zip(SOC, row))
                     registro["qd"] = tabelas["Qualificacoes"].get(registro["qs"], "")

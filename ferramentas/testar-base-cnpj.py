@@ -9,12 +9,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
 spec = importlib.util.spec_from_file_location("gerador", Path(__file__).with_name("gerar-base-cnpj.py"))
 gerador = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gerador)
+spec_paralelo = importlib.util.spec_from_file_location("acelerador", Path(__file__).with_name("acelerar-base-cnpj.py"))
+acelerador = importlib.util.module_from_spec(spec_paralelo)
+spec_paralelo.loader.exec_module(acelerador)
 
 
 def zip_csv(registros):
@@ -50,11 +54,11 @@ class WebDavTest(unittest.TestCase):
                 estabelecimento("99345678", "42", "INATIVA", situacao="08"),
                 estabelecimento("99456789", "33", "OUTRO MUNICÍPIO", municipio="5678"),
             ]),
-            "Empresas0.zip": zip_csv([
+            "Empresas6.zip": zip_csv([
                 ("99123456", "COMPANHIA SINTÉTICA", "2135", "49", "900,00", "01", ""),
                 ("AB234567", "CONSTRUÇÃO EXEMPLO", "2135", "49", "1000,00", "01", ""),
             ]),
-            "Socios0.zip": zip_csv([
+            "Socios9.zip": zip_csv([
                 ("99123456", "2", "SÓCIO SINTÉTICO", "***123456**", "49", "20260101", "",
                  "***000000**", "REPRESENTANTE FICTÍCIO", "49", "4"),
                 ("99456789", "2", "FORA DO MUNICÍPIO", "", "", "", "", "", "", "", ""),
@@ -93,9 +97,20 @@ class WebDavTest(unittest.TestCase):
                     tipo = ElementTree.SubElement(prop, "{DAV:}resourcetype")
                     if href.endswith("/"):
                         ElementTree.SubElement(tipo, "{DAV:}collection")
+                    elif (nome := href.rsplit("/", 1)[-1]) in arquivos:
+                        ElementTree.SubElement(prop, "{DAV:}getcontentlength").text = str(len(arquivos[nome]))
                 self.responder(207, ElementTree.tostring(xml))
 
             def do_GET(self):
+                if self.path == "/espelho/":
+                    self.responder(200, b'<a href="2026-10-16/">Outubro</a><a href="2026-11-16/">Novembro</a>')
+                    return
+                prefixo = "/espelho/2026-10-16/"
+                if self.path.startswith(prefixo) and (nome := self.path.removeprefix(prefixo)) in arquivos:
+                    acessos.append(self.path)
+                    dado = arquivos[nome]
+                    self.responder(200, dado + (b"x" if nome == "Socios9.zip" else b""))
+                    return
                 if self.path.startswith(completa) and (nome := self.path.removeprefix(completa)) in arquivos:
                     self.responder(200, arquivos[nome])
                 else:
@@ -122,6 +137,34 @@ class WebDavTest(unittest.TestCase):
                 self.assertEqual(socios["99123456"][0]["id"], "***123456**")
                 self.assertEqual(set(socios), {"99123456"})
                 self.assertTrue(all((destino / nome).stat().st_size < gerador.LIMITE for nome in indice["arquivos"]))
+                host = f"http://127.0.0.1:{server.server_port}"
+                plano = acelerador.planejar(host + raiz, host + "/espelho/")
+                self.assertEqual(plano["espelho"], host + "/espelho/2026-10-16/")
+                fontes_usadas = []
+
+                def transferir(url, local, tamanho):
+                    fontes_usadas.append(url)
+                    gerador.baixar(url, local)
+                    self.assertEqual(local.stat().st_size, tamanho)
+
+                partes = Path(tmp) / "partes"
+                with patch.object(acelerador, "transferir", transferir):
+                    for i in range(10):
+                        resultado = Path(tmp) / f"estabelecimentos-{i}"
+                        acelerador.estabelecimentos(plano, i, resultado)
+                        partes.mkdir(exist_ok=True)
+                        for arquivo in resultado.iterdir():
+                            arquivo.rename(partes / arquivo.name)
+                    for i in range(10):
+                        acelerador.complementos(plano, i, partes, partes)
+                self.assertIn(host + completa + "Socios9.zip", fontes_usadas)
+                self.assertIn(host + "/espelho/2026-10-16/Estabelecimentos0.zip", fontes_usadas)
+                paralelo = Path(tmp) / "paralelo"
+                acelerador.gerador.gerar(None, paralelo, partes={"referencia": "2026-10", "diretorio": partes})
+                for nome in indice["arquivos"]:
+                    if nome != "indice.json":
+                        self.assertEqual((destino / nome).read_bytes(), (paralelo / nome).read_bytes())
+
             finally:
                 server.shutdown()
                 worker.join()

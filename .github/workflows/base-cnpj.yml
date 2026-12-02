@@ -6,6 +6,7 @@ on:
     branches: [previa]
     paths:
       - 'ferramentas/gerar-base-cnpj.py'
+      - 'ferramentas/acelerar-base-cnpj.py'
       - '.github/workflows/base-cnpj.yml'
   schedule:
     - cron: '0 13 15 * *'
@@ -19,19 +20,109 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  atualizar:
+  planejar:
     runs-on: ubuntu-latest
+    outputs:
+      previa: ${{ steps.plano.outputs.previa }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: previa
+      - name: Verificar competência e tamanhos oficiais
+        id: plano
+        run: |
+          echo "previa=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 ferramentas/acelerar-base-cnpj.py planejar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plano
+          path: plano-cnpj.json
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  estabelecimentos:
+    needs: planejar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.planejar.outputs.previa }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plano
+      - run: sudo apt-get update && sudo apt-get install -y aria2
+      - run: python3 ferramentas/acelerar-base-cnpj.py estabelecimentos --parte ${{ matrix.parte }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: estabelecimentos-${{ matrix.parte }}
+          path: resultado/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  complementos:
+    needs: [planejar, estabelecimentos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.planejar.outputs.previa }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plano
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: estabelecimentos-*
+          merge-multiple: true
+          path: partes
+      - run: sudo apt-get update && sudo apt-get install -y aria2
+      - run: python3 ferramentas/acelerar-base-cnpj.py complementos --parte ${{ matrix.parte }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: complementos-${{ matrix.parte }}
+          path: resultado/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  atualizar:
+    needs: [planejar, estabelecimentos, complementos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.planejar.outputs.previa }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: python3 ferramentas/gerar-base-cnpj.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: plano
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: estabelecimentos-*
+          merge-multiple: true
+          path: partes
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: complementos-*
+          merge-multiple: true
+          path: partes
+      - run: python3 ferramentas/acelerar-base-cnpj.py consolidar
       - run: python3 ferramentas/preparar-replica.py
       - run: python3 ferramentas/verificar-portal.py --atualizar-versao
       - run: node ferramentas/testar-navegacao.cjs
