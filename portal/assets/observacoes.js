@@ -546,6 +546,16 @@
     return st.deferida ? 'deferido' : 'revisao';
   }
 
+  var formatoDataObservacao = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit'
+  });
+
+  function dataObservacao(obs) {
+    // O identificador das observações criadas no portal começa com Date.now().
+    var partes = /^(\d{13})-/.exec(obs.id);
+    return partes ? formatoDataObservacao.format(Number(partes[1])) : '';
+  }
+
   function textoAplicacao(obs) {
     var situacao = registroObservacao(obs);
     if (!situacao || typeof situacao !== 'object') return '';
@@ -575,6 +585,8 @@
       var situacao = classificarObservacao(obs);
       var registro = registroObservacao(obs);
       var leitura = registro.resolucao ? (window.visatResumoPublico?.status[situacao]?.[1] || '') + ' · ' + registro.titulo + '\n' + registro.local + '\n' + registro.resolucao : (obs.situacao ? (window.visatResumoPublico?.status[situacao]?.join(' ') || '') + ' · ' : '') + obs.texto;
+      var data = dataObservacao(obs);
+      if (data) leitura = data + ' · ' + leitura;
       if (registro.resultado) pino.dataset.revisaoEquipe = registro.resultado;
       var rotulo = (proprio ? 'Editar sua observação ' : 'Ler observação ') + (i + 1);
       pino.classList.toggle('vo-proprio', proprio);
@@ -624,7 +636,8 @@
     if (somenteLeitura) {
       caixa.innerHTML = '<strong>Observação de revisão</strong><p class="vo-texto-leitura"></p>' +
         '<div class="vo-acoes"><button type="button" class="vo-ok">Fechar</button></div>';
-      caixa.querySelector('.vo-texto-leitura').textContent = obs.texto;
+      var data = dataObservacao(obs);
+      caixa.querySelector('.vo-texto-leitura').textContent = data ? data + ' · ' + obs.texto : obs.texto;
       caixa.querySelector('button').addEventListener('click', fechar);
     } else {
       var id = obs ? obs.id : Date.now() + '-' + Math.random().toString(36).slice(2, 10);
