@@ -56,3 +56,58 @@ html.vo-movendo-observacao{user-select:none;cursor:grabbing}
 
 .vo-pin.vo-implementada{display:inline-flex;align-items:center;justify-content:center;gap:2px;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0}
 .vo-verificado{font-size:11px;line-height:1}
+
+/* Painel e cartão compartilham os controles e a ordem de foco da réplica. */
+.vo-equipe,.vo-cartao {
+  box-sizing:border-box;position:fixed;inset:0;width:min(42rem,calc(100vw - 2rem));max-width:100%;
+  max-height:85dvh;margin:auto;padding:1.25rem;border:1px solid #c9d3dc;border-top:4px solid #a85412;
+  border-radius:12px;background:white;color:#112c45;font:400 1rem/1.5 Roboto,Arial,sans-serif;
+  overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 54px #112c4540;
+}
+.vo-cartao { width:min(32rem,calc(100vw - 2rem)); }
+.vo-equipe::backdrop,.vo-cartao::backdrop {background:rgb(17 44 69 / .42)}
+html:has(.vo-equipe[open],.vo-cartao[open],.visat-resumo-dialog[open]) {overflow:hidden}
+.vo-equipe header,.vo-cartao header,.vo-equipe footer,.vo-cartao footer,.vo-filtros,.vo-ir,.vo-opcoes {
+  display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;
+}
+.vo-equipe header,.vo-cartao header {justify-content:space-between}
+.vo-equipe h2,.vo-cartao h2 {font-size:1.3rem;margin:0;color:#112c45}
+.vo-equipe :is(button,input,select),.vo-cartao :is(button,input,select,textarea),.vo-mudancas {
+  box-sizing:border-box;min-height:44px;min-width:44px;max-width:100%;padding:.5rem .75rem;
+  border:1px solid #9badba;border-radius:7px;color:#112c45;background:white;font:inherit;
+}
+.vo-equipe button,.vo-cartao button,.vo-mudancas {font-weight:600;cursor:pointer}
+.vo-equipe button[aria-pressed=true],.vo-cartao .vo-primario {background:#112c45;border-color:#112c45;color:white}
+.vo-equipe label,.vo-cartao label {display:grid;gap:.25rem;font-weight:600}
+.vo-cartao form {display:grid;gap:.75rem;margin-top:1rem}
+.vo-equipe [hidden],.vo-cartao [hidden],.vo-atalhos [hidden] {display:none!important}
+.vo-filtros,.vo-ir,.vo-opcoes,.vo-equipe footer,.vo-cartao footer {margin-top:1rem}
+.vo-ir {align-items:end}.vo-ir input {width:7.5rem}
+.vo-corpo article {padding:1rem 0;border-bottom:1px solid #d4dce2}
+.vo-corpo p,.vo-conteudo blockquote {white-space:pre-wrap;overflow-wrap:anywhere}
+.vo-conteudo blockquote {border-inline-start:3px solid #a85412;padding:.5rem .85rem;margin:1rem 0;background:#faf8f5}
+.vo-meta {color:#485b69;font-size:.9rem}
+.vo-situacao {font-weight:600;color:#195e8c}
+.vo-opcoes table {width:100%;border-collapse:collapse;font-size:.9rem}
+.vo-opcoes caption {text-align:left;font-weight:700;padding:.5rem 0}
+.vo-opcoes :is(th,td) {padding:.4rem;text-align:left;border-bottom:1px solid #d4dce2}
+.vo-cartao summary {min-height:44px;align-content:center;color:#195e8c;cursor:pointer;font-weight:600}
+.vo-equipe :focus-visible,.vo-cartao :focus-visible,.vo-atalhos :focus-visible,.vo-pin:focus-visible {outline:3px solid #195e8c;outline-offset:2px}
+.vo-pin,.vo-pin.vo-implementada {width:44px;height:44px;margin:-22px 0 0 -22px}
+.vo-pin::before {inset:0}
+.vo-pin.vo-destaque {outline:4px solid #195e8c;outline-offset:4px;box-shadow:0 0 0 9px white}
+.vo-mudancas {font:600 .88rem/1.35 Roboto,Arial,sans-serif}
+.vo-atalhos {align-items:end;flex-wrap:wrap}
+.vo-mudancas:not([hidden]) {max-width:min(25rem,100%)}
+body.modo-formulario-acidente :is([data-vo],.vo-atalhos,.vo-equipe,.vo-cartao,.vo-leitura-hover) {display:none!important}
+@media(max-width:600px){
+  .vo-cartao,.vo-equipe {width:100%;height:100dvh;max-height:100dvh;max-width:100%;inset:0;margin:0;border:0;border-radius:0;padding:1rem}
+  .vo-filtros {display:grid;grid-template-columns:1fr 1fr}
+  .vo-corpo article {padding:.85rem 0}.vo-opcoes :is(th,td){padding:.35rem .2rem}
+}
+@media print{.vo-equipe,.vo-cartao,.vo-atalhos,[data-vo],.vo-leitura-hover{display:none!important}}
+/* As páginas exportadas do Sites também declaram a rolagem do documento. */
+html:root:has(.vo-equipe[open],.vo-cartao[open],.visat-resumo-dialog[open]),
+html:root:has(.vo-equipe[open],.vo-cartao[open],.visat-resumo-dialog[open]) > body {
+  overflow:hidden!important;scrollbar-gutter:auto!important;
+}

@@ -1,7 +1,8 @@
 /* Resumo público de revisão da réplica. */
 (() => {
   'use strict';
-  const css = new URL('resumo-observacoes.css?v=2', document.currentScript.src).href;
+  if (window.VisatModo === 'oficial' || location.hostname.endsWith('.github.io')) return;
+  const css = new URL('resumo-observacoes.css?v=3', document.currentScript.src).href;
   const registros = [
     [1, '[data-visat-cid]', 'Consulta à CID-10', 'ajuste', 'Réplica · Campos de CID da ficha', 'A ficha carrega a tabela do agravo para conferir o código e mostrar sua descrição.'],
     [2, '#sinan-unid', 'Unidade notificadora e CNES', 'ajuste', 'Réplica e Google Site VISAT · Identificação da unidade notificadora', 'Ao mudar o município, a unidade anterior é limpa. Escolha novamente uma unidade da localidade informada.'],
@@ -13,12 +14,6 @@
     [8, null, 'Observações de Como notificar', 'ajuste', 'Réplica · abertura e fechamento de formulários', 'Os números e balões da página ficam ocultos durante o preenchimento e reaparecem ao voltar à consulta.'],
     [9, '[data-visat-cid="mental"]', 'Edição da CID-10 do Sinan Net', 'concluido', 'Transtornos mentais · Campo CID-10 do diagnóstico', 'O Ministério da Saúde disponibiliza o Sinan Net em âmbito nacional. A instalação local utiliza a classificação nacional da CID-10. F90 e suas subcategorias F90.0, F90.1, F90.8 e F90.9 conferem com a tabela nacional da RNDS.']
   ].map(([numero,seletor,titulo,situacao,local,texto]) => ({numero,seletor,titulo,situacao,local,texto}));
-  const nomes = {
-    'index':'Início','doencas':'Doenças relacionadas ao trabalho','acidentes':'Acidentes de trabalho',
-    'como-notificar':'Como notificar','notificacao':'Como notificar','consulta-sites':'Como notificar',
-    'denuncias':'Denúncias','inspecoes':'Inspeções','legislacao':'Legislação','materiais':'Materiais e cursos',
-    'contatos':'Contatos','dados':'Dados e indicadores','conheca':'Conheça a VISAT'
-  };
   const status = {
     feito:['✅','Feito'],aprovado:['✅','Aprovado'],verificado:['✅','Conferido'],concluido:['✅','Concluído'],
     ajuste:['✅','Implementado'],conferido:['✅','Conferido em homologação'],parcial:['🟡','Implementado parcialmente'],
@@ -55,20 +50,15 @@
   const [labelEstado,estado]=filtro('Situação',[['todos','Todas'],['ok','✅ Aprovado, feito ou conferido'],['pendente','❌ Precisa de qualificação'],['revisao','🟡 Em revisão, parcial ou deferido']]);
   filtros.append(labelEscopo,labelEstado);topo.append(linha,filtros);
   const corpo=elemento('div',null,'vr-corpo');dialog.append(topo,corpo);document.body.append(dialog);
-  let equipe=[],mensagem='';
-  const destinosConsolidados = new Map();
+  const mensagem='';
   let casoSelecionado = '', origem = null;
-  function paginaDe(pagina) {
-    const arquivo=String(pagina||'').split('/').pop().replace(/\.html$/,'');
-    return nomes[arquivo] || arquivo || 'Início';
-  }
   function render() {
     if (!dialog.open) return;
     const ficha=document.querySelector('#resultado .acidente-inline');
     const restrito=escopo.value==='ficha' && !!ficha;
     const rows=registros.filter(r=>!restrito || (r.seletor && ficha.querySelector(r.seletor)) || r.numero===8)
       .map(r=>({...r,grupo:'Qualificação das fichas',prefixo:'Ajuste'}));
-    if (!restrito) rows.push(...equipe);
+    // O painel da equipe organiza as sugestões; esta lista preserva os ajustes técnicos.
     const quais=rows.filter(r=>estado.value==='todos' ||
       (estado.value==='ok' && ['ajuste','conferido','aprovado','concluido','verificado','feito'].includes(r.situacao)) ||
       (estado.value==='revisao' && ['revisao','parcial','deferido'].includes(r.situacao)) || r.situacao===estado.value);
@@ -85,7 +75,7 @@
       li.id = r.idCaso || 'ajuste-' + r.numero;
       li.tabIndex = -1;
       if (li.id === casoSelecionado) li.classList.add('vr-selecionado');
-      li.append(elemento('strong',r.prefixo+' Nº '+r.numero+' · '+simbolo+' '+nome+(r.titulo?' · '+r.titulo:'')+(r.proprio?' · Minha':'')));
+      li.append(elemento('strong',r.prefixo+' Nº '+r.numero+' · '+simbolo+' '+nome+(r.titulo?' · '+r.titulo:'')));
       if(r.local) li.append(elemento('p',r.local,'vr-local'));
       li.append(elemento('p',r.texto));grupos.get(r.grupo).append(li);
     }
@@ -98,7 +88,6 @@
     escopo.options[1].disabled = !temFicha;
     escopo.value = temFicha && !idCaso.startsWith('observacao-') ? 'ficha' : 'todos';
     estado.value = 'todos';
-    idCaso = destinosConsolidados.get(idCaso) || idCaso;
     casoSelecionado = idCaso;
     origem = acionador;
     dialog.showModal();
@@ -113,7 +102,7 @@
       fechar.focus();
     }
   }
-  abrir.addEventListener('click', () => abrirLista('', abrir));
+  abrir.addEventListener('click', () => document.dispatchEvent(new Event('visat:abrir-observacoes')));
   fechar.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     const obsId = origem?.dataset.obsId;
@@ -126,34 +115,15 @@
   escopo.addEventListener('change',render);estado.addEventListener('change',render);
   window.visatResumoPublico = {
     registros, status, abrirLista,
-    atualizar(lista, classificar, textoAplicacao, estadoDaLista, obterRegistro, deMinhaAutoria, rotuloDataDeAjuste) {
-      destinosConsolidados.clear();
-      const ativos = new Set(lista.map(o => o.id));
-      equipe = lista.flatMap((o, indice) => {
-        const registro = obterRegistro(o);
-        if (registro.registroPrincipal && ativos.has(registro.registroPrincipal)) {
-          destinosConsolidados.set('observacao-' + o.id, 'observacao-' + registro.registroPrincipal);
-          return [];
-        }
-        const pagina = paginaDe(o.pagina);
-        const aplicacao = textoAplicacao(o);
-        return {idCaso:'observacao-' + o.id, grupo:'Observações da equipe',
-          numero:indice + 1, prefixo:'Observação', proprio:deMinhaAutoria(o.id),
-          situacao:classificar(o), titulo:registro.titulo || '',
-          local:[registro.local || pagina+(aplicacao?' · '+aplicacao:''), rotuloDataDeAjuste(registro)].filter(Boolean).join(' · '),
-          texto:[registro.resolucao || String(o.texto || ''), registro.notaRevisao].filter(Boolean).join(' — ')};
-      });
-      mensagem=/Sem conexão|Carregando/.test(estadoDaLista)?estadoDaLista:'';
-      render();
-    }
+    atualizar() { render(); }
   };
   document.dispatchEvent(new Event('visat:resumo-disponivel'));
 })();
-/* Observações de revisão (réplica VISAT): clique duas vezes com o botão direito para incluir uma observação. Salvas na planilha da réplica (Apps Script). */ (function () { if (window.__visatObs) return; window.__visatObs = true; var API = 'https://script.google.com/macros/s/AKfycbxuPlbBKq-vBFRcdhX5B3IH2SE1Jv6W-pa_-nnUuk2D4RsyjL4FQzPfUe6mB2qqcEEc/exec'; var CACHE = 'visat-replica-observacoes-publicas';
+/* Observações de revisão (réplica VISAT): clique duas vezes com o botão direito para incluir uma observação. Salvas na planilha da réplica (Apps Script). */ (function () { if (window.__visatObs || window.VisatModo === 'oficial' || location.hostname.endsWith('.github.io')) return; window.__visatObs = true; var API = 'https://script.google.com/macros/s/AKfycbxuPlbBKq-vBFRcdhX5B3IH2SE1Jv6W-pa_-nnUuk2D4RsyjL4FQzPfUe6mB2qqcEEc/exec'; var CACHE = 'visat-replica-observacoes-publicas';
   try {
     localStorage.removeItem('visat-replica-observacoes-cache');
     localStorage.removeItem('visat-replica-observacoes-autor');
-  } catch (e) {} var pagina = location.pathname.replace(/^\/+/, '') || 'index.html'; var titulo = document.title || pagina; var lista = [], estado = 'Carregando…', gravando = false, revisao = 0; function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } } try { lista = JSON.parse(ls(CACHE) || '[]'); } catch (e) { lista = []; } function guardar(l) { lista = l || []; ls(CACHE, JSON.stringify(lista)); desenhar(); } function receber(r) { return r.json().then(function (j) { if (!r.ok || !j.ok || !Array.isArray(j.obs)) throw new Error(j.erro || 'erro'); return j.obs.map(function (registro) {
+  } catch (e) {} var pagina = location.pathname.replace(/^\/+/, '') || 'index.html'; var titulo = document.title || pagina; var lista = [], estado = 'Carregando…', gravando = false, revisao = 0; function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } } try { lista = JSON.parse(ls(CACHE) || '[]'); } catch (e) { lista = []; } function guardar(l) { lista = l || []; ls(CACHE, JSON.stringify(lista)); desenhar(); } function receber(r) { return r.json().then(function (j) { if (!r.ok || !j.ok || !Array.isArray(j.obs)) throw new Error(j.erro || 'erro'); servidorAtualizado = j.versaoObservacoes === 2; return j.obs.map(function (registro) {
         var publico = Object.assign({}, registro);
         delete publico.autor;
         return publico;
@@ -164,12 +134,17 @@
     var situacoes = fetch(enderecoSituacoes, { cache: 'no-store' }).then(function (resposta) {
       if (!resposta.ok) throw new Error('Situações indisponíveis.');
       return resposta.json();
-    }).catch(function () { return situacoesObservacoes; });
+    }).catch(function () { return null; });
     Promise.all([observacoes, situacoes]).then(function (resultados) {
       if (atual !== revisao) return;
       var obs = resultados[0];
-      situacoesObservacoes = resultados[1] || {};
+      if (resultados[1]) {
+        situacoesObservacoes = resultados[1];
+        leituraCompleta = true;
+        ls('visat-replica-mapa-situacoes',JSON.stringify(situacoesObservacoes));
+      }
       if (!estado.startsWith('Observação ')) estado = 'Observações atualizadas.';
+      acompanharProximaLeitura = Boolean(resultados[1]);
       guardar(obs);
     }).catch(function () { if (atual === revisao) falhou(); });
   } function novaChaveMovimento() {
@@ -187,15 +162,228 @@
     return chavesMovimento[id] || ls('visat-mover-' + id) || '';
   }
 
+  const basePortal = new URL('../', document.currentScript.src);
+  const origens = ['Réplica (digitada pela pessoa)', 'Entregue impressa ou à mão', 'Documento de mapeamento', 'Reunião', 'Mensagem (WhatsApp ou e-mail)'];
+  const nomesPaginas = {'index':'Início','como-notificar':'Como notificar','notificacao':'Como notificar','consulta-sites':'Como notificar','acidentes':'Acidentes de trabalho','doencas':'Doenças relacionadas ao trabalho','denuncias':'Denúncias','inspecoes':'Inspeções','legislacao':'Legislação','materiais':'Materiais e cursos','contatos':'Contatos','dados':'Dados e indicadores','conheca':'Conheça a VISAT'};
+  const resolvidas = new Set(['ajuste','conferido','aprovado','concluido','verificado','feito']);
+  const origensAbreviadas = {'Réplica':origens[0], 'Entregue impressa':origens[1]};
+  let codigoResponsavel = '', servidorAtualizado = false, contatos, hashAberto = '';
+  let filtroAtual = 'Todas', colegaAtual = '', alteradas = new Set();
+  const avisoMudancas = document.createElement('button');
+  const painelEquipe = document.createElement('dialog');
+  painelEquipe.className = 'vo-equipe';
+  painelEquipe.setAttribute('aria-label','Observações da equipe');
+  document.body.append(painelEquipe);
+  function el(tag, txt, cls) {
+    const node = document.createElement(tag);
+    if (txt != null) node.textContent = txt;
+    if (cls) node.className = cls;
+    return node;
+  }
+  function botaoAcao(txt, fn, cls) {
+    const node = el('button',txt,cls);
+    node.type = 'button'; node.addEventListener('click',fn); return node;
+  }
+  function campo(txt, node) {
+    const label = el('label',txt); label.append(node); return label;
+  }
+  function numeroDe(o) { return Number(o.numero) || lista.findIndex(row=>row.id===o.id)+1; }
+  function slug(o) {
+    const f = String(o.pagina || '').split('/').pop().replace(/\.html$/,'');
+    return ['notificacao','consulta-sites'].includes(f) ? 'como-notificar' : f;
+  }
+  function nomePagina(o) { return nomesPaginas[slug(o)] || 'Página da réplica'; }
+  function dadosPublicos(o) {
+    const texto = String(o.texto || '');
+    const m = /^\[Sugestão de: ([^|\]\r\n]+) \| Origem: ([^\]\r\n]+)\]\s*/u.exec(texto);
+    const origem = String(o.origem || m?.[2] || '').trim();
+    return {nome:String(o.sugestaoDe || m?.[1] || '').trim(), origem:origensAbreviadas[origem] || origem,
+      texto:m ? texto.slice(m[0].length) : texto};
+  }
+  function principalDe(o) {
+    const id = registroObservacao(o).registroPrincipal;
+    return (id && lista.find(row=>row.id===id)) || o;
+  }
+  function endereco(o) {
+    const s = slug(o);
+    if (!Object.hasOwn(nomesPaginas,s)) return null;
+    return new URL('conteudo/'+s+'.html#obs-'+numeroDe(o),basePortal);
+  }
+  function pinoDe(o) { return document.getElementById('obs-'+numeroDe(o)); }
+  function mostrarNoLocal(o, abrir) {
+    const pino = pinoDe(o);
+    if (!pino) return;
+    pino.scrollIntoView({block:'center',behavior:'instant'});
+    pino.focus({preventScroll:true});
+    pino.classList.add('vo-destaque');
+    setTimeout(()=>pino.classList.remove('vo-destaque'),2000);
+    if (abrir) abrirCaixa(0,0,o);
+  }
+  function localizar(o) {
+    if (!leituraCompleta) {
+      const url=endereco(o);
+      if (url) history.replaceState(null,'',url.hash);
+      hashAberto=''; avisarMovimento('Carregando a situação da observação…'); carregar(); return;
+    }
+    o = principalDe(o);
+    const url = endereco(o);
+    if (!url) return;
+    if (painelEquipe.open) painelEquipe.close();
+    fecharCaixa();
+    if (slug(o)!==slug({pagina})) { location.assign(url.href); return; }
+    history.replaceState(null,'',url.hash);
+    hashAberto = url.hash;
+    mostrarNoLocal(o,true);
+  }
+  function lerHash() {
+    const m = /^#obs-(\d+)$/.exec(location.hash);
+    if (!leituraCompleta || !m || hashAberto===location.hash || caixaAberta) return;
+    const o = lista.find(o=>numeroDe(o)===Number(m[1]));
+    if (o) localizar(o);
+  }
+  window.addEventListener('hashchange',()=>{hashAberto='';lerHash();});
+  function carregarNomes() {
+    if (!contatos) contatos = fetch(new URL('conteudo/contatos.html',basePortal)).then(async r=>{
+      if (!r.ok) throw Error();
+      const doc = new DOMParser().parseFromString(await r.text(),'text/html');
+      const nomes = Array.from(doc.querySelectorAll('.equipe dt'),n=>n.textContent.trim()).filter(Boolean);
+      if (!nomes.length) throw Error();
+      return nomes;
+    }).catch(()=>{ contatos=null; return []; });
+    return contatos;
+  }
+  function situacao(o) {
+    const s = classificarObservacao(o);
+    const rotulos = {ajuste:'Implementada',conferido:'Conferida',aprovado:'Aprovada',concluido:'Concluída',verificado:'Conferida',feito:'Realizada',parcial:'Parcial',deferido:'Deferida',pendente:'Precisa de qualificação',revisao:'Em revisão'};
+    return rotulos[s] || 'Em revisão';
+  }
+  function acompanharSituacoes() {
+    let anterior = {};
+    try { anterior=JSON.parse(ls('visat-situacoes-anteriores') || '{}') || {}; } catch {}
+    try { alteradas=new Set(JSON.parse(ls('visat-situacoes-alteradas') || '[]')); } catch {}
+    const atual = {};
+    lista.forEach(o=>{
+      atual[o.id]=classificarObservacao(o);
+      if (Object.hasOwn(anterior,o.id) && anterior[o.id]!==atual[o.id]) alteradas.add(principalDe(o).id);
+    });
+    alteradas=new Set([...alteradas].filter(id=>lista.some(o=>o.id===id)));
+    ls('visat-situacoes-anteriores',JSON.stringify(atual));
+    ls('visat-situacoes-alteradas',JSON.stringify([...alteradas]));
+    avisoMudancas.hidden=!alteradas.size;
+    avisoMudancas.textContent=alteradas.size===1 ? '1 observação mudou de situação desde a última visita' : alteradas.size+' observações mudaram de situação desde a última visita';
+  }
+  function abrirPainel(filtro='Todas') {
+    if (document.body.classList.contains('modo-formulario-acidente')) return;
+    fecharCaixa();
+    filtroAtual=filtro; colegaAtual='';
+    if (!painelEquipe.open) painelEquipe.showModal();
+    montarEquipe();
+    painelEquipe.querySelector('button')?.focus();
+  }
+  function montarEquipe() {
+    if (!painelEquipe.open) return;
+    const foco=document.activeElement?.dataset?.foco;
+    const scroll=painelEquipe.scrollTop;
+    const numeroDigitado=painelEquipe.querySelector('[data-foco=numero]')?.value || '';
+    const principais=lista.filter(o=>principalDe(o)===o);
+    const abertas=principais.filter(o=>!resolvidas.has(classificarObservacao(o)));
+    const colegas=new Map();
+    for (const o of lista) {
+      const nome=dadosPublicos(o).nome || 'Não informado';
+      if (!colegas.has(nome)) colegas.set(nome,{total:0,abertas:0});
+      const c=colegas.get(nome);
+      c.total++;
+      if (!resolvidas.has(classificarObservacao(principalDe(o)))) c.abertas++;
+    }
+    const topo=el('header'), filtros=el('div',null,'vo-filtros'), corpo=el('div',null,'vo-corpo');
+    topo.append(el('h2','Observações da equipe'),botaoAcao('Fechar',()=>painelEquipe.close()));
+    for (const [rotulo,n] of [['Todas',principais.length],['Por colega',lista.length],['Em revisão',abertas.length],['Resolvidas',principais.length-abertas.length]]) {
+      const b=botaoAcao(rotulo+' ('+n+')',()=>{filtroAtual=rotulo;montarEquipe();});
+      b.dataset.foco=rotulo; b.setAttribute('aria-pressed',String(rotulo===filtroAtual)); filtros.append(b);
+    }
+    const form=el('form',null,'vo-ir'), num=el('input'),ir=el('button','Localizar'),aviso=el('span');
+    num.type='number';num.min='1';num.step='1';num.required=true;num.inputMode='numeric';
+    num.dataset.foco='numero';num.value=numeroDigitado;form.append(campo('Ir para nº…',num),ir,aviso);aviso.setAttribute('role','status');
+    form.onsubmit=e=>{e.preventDefault();const o=lista.find(o=>numeroDe(o)===Number(num.value)); if(o)localizar(o);else aviso.textContent='Número não localizado.';};
+    const opcoes=el('div',null,'vo-opcoes');
+    let exibidas=principais;
+    if (filtroAtual==='Em revisão') exibidas=abertas;
+    if (filtroAtual==='Resolvidas') exibidas=principais.filter(o=>resolvidas.has(classificarObservacao(o)));
+    if (filtroAtual==='Alteradas') {
+      exibidas=principais.filter(o=>alteradas.has(o.id));
+      opcoes.append(el('strong','Situações alteradas'),botaoAcao('Marcar como vistas',()=>{
+        ls('visat-situacoes-alteradas','[]');alteradas.clear();avisoMudancas.hidden=true;abrirPainel();
+      }));
+    }
+    if (filtroAtual==='Por colega') {
+      const nomes=[...colegas.keys()].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      const select=el('select');select.add(new Option('Todos os colegas',''));
+      nomes.forEach(n=>select.add(new Option(n,n)));select.value=colegaAtual;
+      select.dataset.foco='colega';select.onchange=()=>{colegaAtual=select.value;montarEquipe();};
+      opcoes.append(campo('Colega',select));
+      const sum=el('table'), cap=el('caption','Colaborações por colega'),thead=sum.createTHead().insertRow();
+      ['Colega','Enviadas','Em revisão','Resolvidas'].forEach(t=>thead.append(el('th',t)));
+      sum.prepend(cap);const tbody=sum.createTBody();
+      nomes.filter(n=>!colegaAtual||n===colegaAtual).forEach(n=>{const c=colegas.get(n),tr=tbody.insertRow();
+        [n,c.total,c.abertas,c.total-c.abertas].forEach(t=>tr.append(el('td',t)));});opcoes.append(sum);
+      exibidas=lista.filter(o=>!colegaAtual||(dadosPublicos(o).nome||'Não informado')===colegaAtual);
+    }
+    for (const o of exibidas) {
+      const d=dadosPublicos(o),item=el('article'),b=botaoAcao('Ir ao comentário',()=>localizar(o));
+      b.dataset.foco='ir-'+numeroDe(o);
+      item.append(el('strong','Nº '+numeroDe(o)+' · '+nomePagina(o)),el('div',situacao(principalDe(o))+' · Sugestão de: '+(d.nome||'não informado'),'vo-meta'),el('p',d.texto),b);
+      corpo.append(item);
+    }
+    if (!exibidas.length) corpo.append(el('p',estado.includes('conexão') ? estado : 'Nenhuma observação nesta seleção.'));
+    const rodape=el('footer');
+    const locais=minhasObservacoes();
+    if(locais.length){
+      const exportar=el('details');exportar.append(el('summary','Exportar observações deste navegador'));
+      for(const [acao,rotulo] of [['copiar','Copiar texto'],['baixar','Baixar texto']]) {
+        const controle=botaoAcao(rotulo,()=>exportarMinhas(acao,controle));exportar.append(controle);
+      }
+      rodape.append(exportar);
+    }
+    const retorno=el('span',null,'vo-estado');retorno.setAttribute('role','status');rodape.append(retorno);
+    if(window.visatResumoPublico) rodape.append(botaoAcao('Qualificação das fichas',e=>{painelEquipe.close();window.visatResumoPublico.abrirLista('',e.currentTarget);}));
+    rodape.append(botaoAcao(codigoResponsavel?'Sair do modo responsável':'Modo responsável',()=>{
+      if(codigoResponsavel){codigoResponsavel='';montarEquipe();return;}
+      solicitarResponsavel();
+    }));
+    painelEquipe.replaceChildren(topo,filtros,form,opcoes,corpo,rodape);
+    if(foco) Array.from(painelEquipe.querySelectorAll('[data-foco]')).find(n=>n.dataset.foco===foco)?.focus({preventScroll:true});
+    painelEquipe.scrollTop=scroll;
+  }
+  function solicitarResponsavel() {
+    const form=el('form'), input=el('input'), aviso=el('p'), entrar=el('button','Validar código');
+    input.type='password'; input.autocomplete='off';input.required=true;aviso.setAttribute('role','status');
+    form.append(el('h2','Modo responsável'),campo('Código de edição',input),aviso,entrar,botaoAcao('Voltar',montarEquipe));
+    painelEquipe.replaceChildren(form);input.focus();
+    if (!servidorAtualizado) {entrar.disabled=true;aviso.textContent='Aguardando atualização do serviço de observações pela responsável.';}
+    form.onsubmit=async e=>{
+      e.preventDefault();if(entrar.disabled)return;entrar.disabled=true;
+      const codigo=input.value;input.value='';
+      try { const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({acao:'validarResponsavel',codigoEdicao:codigo})});
+        const j=await r.json(); if(!r.ok||!j.ok||j.autorizado!==true||j.versaoObservacoes!==2)throw Error();
+        if(!form.isConnected||!painelEquipe.open)return;
+        codigoResponsavel=codigo;montarEquipe();
+      } catch {aviso.textContent='O servidor não confirmou o código.';entrar.disabled=false;input.focus();}
+    };
+  }
+  painelEquipe.addEventListener('close',()=>{if(painelEquipe.querySelector('input[type=password]'))painelEquipe.replaceChildren();});
+  painelEquipe.addEventListener('click',e=>{if(e.target!==painelEquipe)return;const r=painelEquipe.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)painelEquipe.close();});
+  document.addEventListener('visat:abrir-observacoes',()=>abrirPainel());
+
+  let acompanharProximaLeitura = false, leituraCompleta = false;
   function enviar(d, caixa) {
     if (gravando) return;
     gravando = true;
     revisao++;
     var aviso = caixa.querySelector('.vo-aviso');
-    var controles = caixa.querySelectorAll('button, input, textarea');
+    var controles = caixa.querySelectorAll('button, input, select, textarea');
     controles.forEach(function (el) { el.disabled = true; });
     aviso.textContent = 'Salvando…';
-    guardarChaveMovimento(d.id, d.chaveMovimento);
+    if (d.acao === 'criar') guardarChaveMovimento(d.id, d.chaveMovimento);
     fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -204,14 +392,12 @@
       var registro = obs.find(function (o) { return String(o.id) === String(d.id) && o.pagina === d.pagina; });
       if (!registro) throw new Error('Gravação não confirmada');
       if (d.acao === 'editar' && registro.texto !== d.texto) throw new Error('Edição não confirmada');
-      var numero = obs.indexOf(registro) + 1;
-      estado = registro.texto === d.texto ? 'Observação nº ' + numero + ' salva nesta página.' : 'Observação já salva com o texto do primeiro envio.';
       gravando = false;
       fecharCaixa();
-      if (painel) painel.hidden = false;
       guardar(obs);
-      var adicionar = painel && painel.querySelector('[data-a="adicionar"]');
-      if (adicionar) adicionar.focus();
+      estado = 'Observação nº ' + numeroDe(registro) + ' salva – sugestão de ' + dadosPublicos(registro).nome;
+      avisarMovimento(estado);
+      mostrarNoLocal(principalDe(registro),false);
     }).catch(function () {
       aviso.textContent = 'Não foi possível confirmar o salvamento. Seu texto continua aqui. Tente novamente.';
       controles.forEach(function (el) { el.disabled = false; });
@@ -224,10 +410,11 @@
   // O arquivo de situações publica só o grau de aplicação por destino, sem dados de autoria.
   var enderecoSituacoes = new URL('observacoes-status.json', document.currentScript.src);
   var situacoesObservacoes = {};
+  try { situacoesObservacoes=JSON.parse(ls('visat-replica-mapa-situacoes')||'{}') || {}; } catch {}
   var enderecoEstilo = new URL('observacoes.css', document.currentScript.src);
   enderecoEstilo.search = new URL(document.currentScript.src).search;
   estilo.href = enderecoEstilo.href;
-  document.head.appendChild(estilo); var camada = document.createElement('div'); camada.setAttribute('data-vo', ''); camada.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;'; document.body.appendChild(camada); var caixaAberta = null; function fecharCaixa() { if (gravando) return; if (caixaAberta) { caixaAberta.remove(); caixaAberta = null; } } function daPagina() { return lista.filter(function (o) { return o.pagina === pagina; }); } function largura() { return Math.max(document.documentElement.scrollWidth, 1); } function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); } function avisarMovimento(mensagem) {
+  document.head.appendChild(estilo); var camada = document.createElement('div'); camada.setAttribute('data-vo', ''); camada.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;'; document.body.appendChild(camada); var caixaAberta = null; function daPagina() { return lista.filter(function (o) { return slug(o) === slug({pagina}); }); } function largura() { return Math.max(document.documentElement.scrollWidth, 1); } function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); } function avisarMovimento(mensagem) {
     if (!retornoMovimento) return;
     retornoMovimento.textContent = mensagem;
     retornoMovimento.hidden = false;
@@ -354,12 +541,7 @@
     pino.addEventListener('click', function (e) {
       e.stopPropagation();
       if ((ignorarClique && e.detail !== 0) || gravando) return;
-      if (!chaveGuardada(obs.id) && window.visatResumoPublico) {
-        esconderLeitura();
-        window.visatResumoPublico.abrirLista('observacao-' + obs.id, pino);
-        return;
-      }
-      abrirCaixa(obs.xr * largura(), obs.y, obs);
+      localizar(obs);
     });
   }
 
@@ -501,8 +683,8 @@
       var linhas = Math.ceil(grupo.pinos.length / colunas);
       var reserva = [colunas, linhas, !!grupo.externo].join('/');
       if (alvosReservados.get(el) === reserva) return;
-      el.style.setProperty('--vo-largura-grupo', (colunas * 42 + 12) + 'px');
-      el.style.setProperty('--vo-altura-grupo', (linhas * 40 + 8) + 'px');
+      el.style.setProperty('--vo-largura-grupo', (colunas * 48 + 12) + 'px');
+      el.style.setProperty('--vo-altura-grupo', (linhas * 48 + 8) + 'px');
       el.classList.toggle('vo-alvo-marcador', !grupo.externo);
       el.classList.toggle('vo-alvo-marcador-externo', !!grupo.externo);
       alvosReservados.set(el, reserva);
@@ -515,8 +697,8 @@
       var direita = Math.min(area.right + (grupo.externo ? 26 : -23), document.documentElement.clientWidth - 24);
       var meio = area.top + area.height / 2;
       grupo.pinos.forEach(function (pino, i) {
-        pino.style.left = (window.scrollX + direita - (colunas - 1 - i % colunas) * 42) + 'px';
-        pino.style.top = (window.scrollY + meio + (Math.floor(i / colunas) - (linhas - 1) / 2) * 40) + 'px';
+        pino.style.left = (window.scrollX + direita - (colunas - 1 - i % colunas) * 48) + 'px';
+        pino.style.top = (window.scrollY + meio + (Math.floor(i / colunas) - (linhas - 1) / 2) * 48) + 'px';
       });
     });
   }
@@ -547,7 +729,8 @@
   function instanteObservacao(obs) {
     // Os registros criados no portal usam Date.now() no início do identificador.
     var partes = /^(\d{13})-/.exec(obs.id);
-    return partes ? Number(partes[1]) : null;
+    const criado = obs.criado ? Date.parse(obs.criado) : NaN;
+    return partes ? Number(partes[1]) : Number.isFinite(criado) ? criado : null;
   }
 
   function dataObservacao(obs) {
@@ -571,12 +754,13 @@
   function rotuloDataDeAjuste(registro) {
     var data = registro.dataAjuste || registro.dataConferencia;
     if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return '';
-    return (registro.dataAjuste ? 'Ajuste registrado em ' : 'Conferido em ') +
+    return (registro.dataAjuste ? 'Ajustado em ' : 'Conferido em ') +
       data.slice(8, 10) + '/' + data.slice(5, 7) + '/' + data.slice(2, 4);
   }
 
   function desenhar() {
-    window.visatResumoPublico?.atualizar(lista, classificarObservacao, textoAplicacao, estado, registroObservacao, function (id) { return Boolean(chaveGuardada(id)); }, rotuloDataDeAjuste);
+    if (acompanharProximaLeitura) { acompanharProximaLeitura=false; acompanharSituacoes(); }
+    if (!painelEquipe.querySelector('input[type=password]')) montarEquipe();
     if (caixaAberta || pinoEmMovimento) { atualizarBotao(); return; }
     esconderLeitura();
     camada.innerHTML = '';
@@ -584,22 +768,22 @@
     daPagina().forEach(function (obs) {
       var registro = registroObservacao(obs);
       if (registro.registroPrincipal && lista.some(function (o) { return o.id === registro.registroPrincipal; })) return;
-      var numero = lista.indexOf(obs) + 1;
+      var numero = numeroDe(obs);
       var pino = document.createElement('button');
       pino.type = 'button';
       pino.className = 'vo-pin';
       pino.dataset.obsId = obs.id;
       pino.textContent = numero;
-      var proprio = Boolean(chaveGuardada(obs.id));
+      pino.id='obs-'+numero;
       var situacao = classificarObservacao(obs);
-      var leitura = registro.resolucao ? (window.visatResumoPublico?.status[situacao]?.[1] || '') + ' · ' + registro.titulo + '\n' + registro.local + '\n' + registro.resolucao : (obs.situacao ? (window.visatResumoPublico?.status[situacao]?.join(' ') || '') + ' · ' : '') + obs.texto;
+      var leitura = registro.resolucao ? (window.visatResumoPublico?.status[situacao]?.[1] || '') + ' · ' + registro.titulo + '\n' + registro.local + '\n' + registro.resolucao : (obs.situacao ? (window.visatResumoPublico?.status[situacao]?.join(' ') || '') + ' · ' : '') + dadosPublicos(obs).texto;
       var data = dataObservacao(obs);
       if (data) leitura = data + ' · ' + leitura;
       var ajuste = rotuloDataDeAjuste(registro);
       if (ajuste) leitura += '\n' + ajuste;
       if (registro.resultado) pino.dataset.revisaoEquipe = registro.resultado;
-      var rotulo = (proprio ? 'Sua observação ' : 'Ler observação ') + numero;
-      pino.classList.toggle('vo-proprio', proprio);
+      var rotulo = 'Ler observação '+numero+' · Sugestão de: '+(dadosPublicos(obs).nome||'não informado');
+
       var resolvida = ['ajuste','aprovado','verificado','feito'].includes(situacao);
       pino.classList.toggle('vo-implementada', resolvida);
       if (resolvida) {
@@ -611,113 +795,133 @@
       }
       var nomeSituacao = window.visatResumoPublico?.status[situacao][1];
       pino.setAttribute('aria-label', rotulo + (nomeSituacao ? ' · ' + nomeSituacao : '') + (ajuste ? ' · ' + ajuste : ''));
-      if (proprio) {
-        var selo = document.createElement('span');
-        selo.className = 'vo-selo-proprio';
-        selo.setAttribute('aria-hidden', 'true');
-        selo.textContent = 'Minha';
-        pino.appendChild(selo);
-        pino.title = 'Sua observação nº ' + numero + '\n' + leitura + '\nClique para ler ou arraste para mover.';
-      } else {
-        pino.addEventListener('mouseenter', function () { mostrarLeitura(pino, leitura); });
-        pino.addEventListener('mouseleave', esconderLeitura);
-      }
+      pino.addEventListener('mouseenter', function () { mostrarLeitura(pino, leitura); });
+      pino.addEventListener('mouseleave', esconderLeitura);
       pino.style.left = (obs.xr * largura()) + 'px';
       pino.style.top = obs.y + 'px';
       var prefixo = 'docs-mapeamento-visat-';
       var chave = obs.id.startsWith(prefixo) ? obs.id.slice(prefixo.length) : '';
       var opcoes = Object.hasOwn(locaisObservacoes, chave) ? locaisObservacoes[chave] : null;
       if (registro.alvo) opcoes = [[registro.alvo]];
-      if (opcoes && !proprio && !obs.posicaoManual) pinosAncorados.push({ pino: pino, obs: obs, opcoes: opcoes });
+      if (opcoes && !obs.posicaoManual) pinosAncorados.push({ pino: pino, obs: obs, opcoes: opcoes });
       prepararMarcador(pino, obs);
       camada.appendChild(pino);
     });
     posicionarAncorados();
     atualizarBotao();
+    lerHash();
   }
 
-  function abrirCaixa(x, y, obs, editar) { if (document.body.classList.contains('modo-formulario-acidente')) return;
-    esconderLeitura();
-    if (caixaAberta) {
-      if (caixaAberta.classList.contains('vo-leitura')) fecharCaixa();
-      if (caixaAberta) {
-        caixaAberta.querySelector('textarea,button').focus();
-        return;
+  function fecharCaixa() {
+    if (gravando || !caixaAberta) return;
+    const antiga=caixaAberta;caixaAberta=null;
+    antiga.close();antiga.remove();
+    if (antiga.dataset.obsId) camada.querySelector('[data-obs-id="'+CSS.escape(antiga.dataset.obsId)+'"]')?.focus({preventScroll:true});
+  }
+  function abrirCaixa(x,y,obs,editar=false) {
+    if(gravando || document.body.classList.contains('modo-formulario-acidente'))return;
+    fecharCaixa();esconderLeitura();
+    const caixa=el('dialog',null,'vo-cartao');
+    caixaAberta=caixa;
+    const titulo=obs ? (editar?'Editar observação nº ':'Observação nº ')+numeroDe(obs) : 'Nova observação';
+    caixa.setAttribute('aria-label',titulo);
+    if(obs) caixa.dataset.obsId=obs.id;
+    const header=el('header');
+    header.append(el('h2',titulo),botaoAcao('Fechar',fecharCaixa));caixa.append(header);
+    caixa.addEventListener('cancel',e=>{e.preventDefault();fecharCaixa();});
+    caixa.addEventListener('click',e=>{
+      if (e.target!==caixa) return;
+      const r=caixa.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)fecharCaixa();
+    });
+    const chave=obs ? chaveGuardada(obs.id) : novaChaveMovimento();
+    const dados=obs ? dadosPublicos(obs) : {nome:'',origem:'',texto:''};
+    if(obs && !editar) {
+      const reg=registroObservacao(obs),corpo=el('div',null,'vo-conteudo'),rodape=el('footer');
+      corpo.append(el('div',nomePagina(obs)+' · '+situacao(principalDe(obs)),'vo-situacao'),
+        el('p','Sugestão de: '+(dados.nome || 'não informado')),el('p','Origem: '+(dados.origem || 'não informada')),
+        el('blockquote',dados.texto));
+      const criado=dataObservacao(obs);
+      if(criado)corpo.append(el('p','Registrada em '+criado,'vo-meta'));
+      if(reg.resolucao)corpo.append(el('p',reg.resolucao));
+      const finalizada=resolvidas.has(classificarObservacao(principalDe(obs)));
+      const proxima=reg.notaRevisao || (reg.replica==='parcial' && reg.resolucao?.match(/Falta[^.]*\.?/i)?.[0]) ||
+        (finalizada?'Acompanhamento concluído.':'Aguardar avaliação da equipe VISAT.');
+      corpo.append(el('p','Próxima ação: '+proxima));
+      const data=rotuloDataDeAjuste(reg);
+      if(finalizada && data)corpo.append(el('p',data,'vo-situacao'));
+      for(const original of lista.filter(o=>registroObservacao(o).registroPrincipal===obs.id)){
+        const d=el('details'),summary=el('summary','Inclui a observação nº '+numeroDe(original)+' · Ver original');
+        const anterior=dadosPublicos(original);
+        d.append(summary,el('p',anterior.texto),el('p','Sugestão de: '+(anterior.nome||'não informado')+' · '+(anterior.origem||'Origem não informada')));
+        if(chaveGuardada(original.id)||codigoResponsavel)d.append(botaoAcao('Editar original',()=>abrirCaixa(x,y,original,true)));
+        corpo.append(d);
       }
-    }
-    if (painel) painel.hidden = true;
-    var chave = obs ? chaveGuardada(obs.id) : novaChaveMovimento();
-    var somenteLeitura = Boolean(obs && !editar);
-    var caixa = document.createElement('div');
-    caixa.className = somenteLeitura ? 'vo-caixa vo-leitura' : 'vo-caixa';
-    caixa.setAttribute('role', 'dialog');
-    if (obs) caixa.dataset.obsId = obs.id;
-    caixa.setAttribute('aria-label', somenteLeitura ? (chave ? 'Sua observação' : 'Observação de revisão') : obs ? 'Editar sua observação' : 'Nova observação');
-    caixa.addEventListener('click', function (e) { e.stopPropagation(); });
-    caixa.addEventListener('contextmenu', function (e) { e.stopPropagation(); });
-    function fechar() { fecharCaixa(); desenhar(); }
-
-    if (somenteLeitura) {
-      caixa.innerHTML = '<strong>' + (chave ? 'Sua observação' : 'Observação de revisão') + '</strong>' +
-        '<p class="vo-texto-leitura"></p>' +
-        '<div class="vo-acoes"><button type="button" class="vo-cancel">Fechar</button>' +
-        (chave ? '<button type="button" class="vo-ok">Editar</button>' : '') +
-        '</div>';
-      var data = dataObservacao(obs);
-      var ajuste = rotuloDataDeAjuste(registroObservacao(obs));
-      caixa.querySelector('.vo-texto-leitura').textContent =
-        [data ? data + ' · ' + obs.texto : obs.texto, ajuste].filter(Boolean).join('\n');
-      caixa.querySelector('.vo-cancel').addEventListener('click', fechar);
-      if (chave) {
-        caixa.querySelector('.vo-ok').addEventListener('click', function () {
-          fecharCaixa();
-          abrirCaixa(x, y, obs, true);
-        });
+      const historico=el('details');historico.append(el('summary','Ver histórico'));
+      const campos={sugestaoDe:'Nome do colega ajustado',origem:'Origem ajustada',texto:'Texto ajustado'};
+      for(const h of Array.isArray(obs.historico)?obs.historico:[]) {
+        const dt=new Date(h.data);
+        if(campos[h.campo]&&!Number.isNaN(dt.getTime()))historico.append(el('p',campos[h.campo]+' em '+dt.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})));
       }
+      if(historico.childElementCount===1)historico.append(el('p',servidorAtualizado?'Nenhuma edição registrada.':'Histórico disponível após a atualização do serviço.'));
+      corpo.append(historico);
+      const retorno=el('p');retorno.setAttribute('role','status');
+      rodape.append(botaoAcao('Copiar link',async()=>{
+        const url=endereco(principalDe(obs)); if(!url)return;
+        try{await navigator.clipboard.writeText(url.href);retorno.textContent='Link copiado.';}
+        catch{const link=el('input');link.readOnly=true;link.value=url.href;link.setAttribute('aria-label','Link da observação');retorno.replaceChildren(link);link.focus();link.select();}
+      }));
+      if(chave||codigoResponsavel)rodape.append(botaoAcao('Editar',()=>abrirCaixa(x,y,obs,true),'vo-primario'));
+      caixa.append(corpo,rodape,retorno);
     } else {
-      var id = obs ? obs.id : Date.now() + '-' + Math.random().toString(36).slice(2, 10);
-      caixa.innerHTML = '<strong>' + (obs ? 'Editar sua observação' : 'Incluir observação') + '</strong>' +
-        '<label>Observação<textarea required maxlength="5000" aria-label="Observação" placeholder="Escreva sua observação sobre esta página"></textarea></label>' +
-        '<p class="vo-aviso" role="status" aria-live="polite"></p>' +
-        (obs ? '' : '<input type="text" aria-label="Seu nome" aria-describedby="vo-autor-privado" placeholder="Seu nome (opcional)">' +
-          '<small id="vo-autor-privado">Visível apenas para a responsável pela revisão.</small>') +
-        '<div class="vo-acoes"><button type="button" class="vo-cancel">Cancelar</button>' +
-        '<button type="button" class="vo-ok">Salvar</button></div>';
-      var texto = caixa.querySelector('textarea');
-      if (obs) texto.value = obs.texto;
-      caixa.querySelector('.vo-cancel').addEventListener('click', fechar);
-      caixa.querySelector('.vo-ok').addEventListener('click', function () {
-        var comentario = texto.value.trim();
-        if (!comentario) {
-          caixa.querySelector('.vo-aviso').textContent = 'Escreva uma observação para salvar.';
-          texto.focus();
-          return;
-        }
-        var dados = { id: id, pagina: pagina, texto: comentario, chaveMovimento: chave };
-        if (obs) {
-          dados.acao = 'editar';
-        } else {
-          dados.acao = 'criar';
-          dados.titulo = titulo;
-          dados.xr = x / largura();
-          dados.y = y;
-          dados.autor = caixa.querySelector('input').value.trim();
-        }
-        enviar(dados, caixa);
+      if(obs && !chave && !codigoResponsavel){caixaAberta=null;return;}
+      const form=el('form'), colega=el('select'),outro=el('input'),origem=el('select'),texto=el('textarea'),aviso=el('p',null,'vo-aviso');
+      colega.add(new Option('Selecione',''));colega.required=true;
+      colega.add(new Option('Outro (digitar nome)','outro'));outro.type='text';outro.maxLength=100;
+      outro.autocomplete='off';const labelOutro=campo('Nome e sobrenome',outro);labelOutro.hidden=true;
+      function exibirOutro(){labelOutro.hidden=colega.value!=='outro';outro.required=!labelOutro.hidden;}
+      colega.onchange=exibirOutro;
+      if(dados.nome){colega.add(new Option(dados.nome,dados.nome),1);colega.value=dados.nome;}
+      carregarNomes().then(nomes=>{
+        if(!form.isConnected)return;
+        const atual=colega.value;
+        const todos=Array.from(new Set([...nomes,...(dados.nome?[dados.nome]:[])]));
+        colega.replaceChildren(new Option('Selecione',''),...todos.map(n=>new Option(n,n)),new Option('Outro (digitar nome)','outro'));
+        colega.value=atual;exibirOutro();
       });
+      origem.required=true;origem.add(new Option('Selecione',''));origens.forEach(n=>origem.add(new Option(n,n)));origem.value=dados.origem;
+      texto.required=true;texto.rows=4;texto.maxLength=4800;texto.value=dados.texto;
+      aviso.setAttribute('role','status');
+      const salvar=el('button','Salvar','vo-primario');salvar.type='submit';
+      const id=obs?.id || Date.now()+'-'+crypto.randomUUID().slice(0,8);
+      form.append(campo('Sugestão de',colega),labelOutro,campo('Origem da sugestão',origem),campo('Observação',texto),aviso,salvar);
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const nome=(colega.value==='outro'?outro.value:colega.value).trim().replace(/\s+/g,' ');
+        if(!/^[\p{L}\p{M}]+(?:[ ’'\-][\p{L}\p{M}]+)* [\p{L}\p{M}’'\-]+$/u.test(nome)||nome.length>100){
+          aviso.textContent='Informe somente nome e sobrenome.';(colega.value==='outro'?outro:colega).focus();return;
+        }
+        const comentario=texto.value.trim();
+        if(!comentario){texto.focus();return;}
+        const d={id,pagina:obs?.pagina || pagina,sugestaoDe:nome,origem:origem.value,texto:'[Sugestão de: '+nome+' | Origem: '+origem.value+']\n'+comentario};
+        if(chave)d.chaveMovimento=chave;
+        if(obs){d.acao='editar';d.esperadoEditado=String(obs.editado||'');if(!chave)d.codigoEdicao=codigoResponsavel;}
+        else {Object.assign(d,{acao:'criar',titulo:document.title,xr:x/largura(),y});}
+        enviar(d,caixa);
+      };
+      caixa.append(form);
     }
-    camada.appendChild(caixa);
-    caixaAberta = caixa;
-    caixa.querySelector('textarea,button').focus();
+    document.body.append(caixa);caixa.showModal();
+    (caixa.querySelector('select') || header.querySelector('button')).focus({preventScroll:true});
   }
 
   var ultimo = 0, ux = 0, uy = 0; document.addEventListener('contextmenu', function (e) { var agora = Date.now(); if (agora - ultimo < 900 && Math.abs(e.pageX - ux) < 30 && Math.abs(e.pageY - uy) < 30) { e.preventDefault(); ultimo = 0; abrirCaixa(e.pageX, e.pageY, null); return; } ultimo = agora; ux = e.pageX; uy = e.pageY; }, true);  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return;
-    if (!caixaAberta) { if (painel) painel.hidden = true; return; }
+    if (!caixaAberta) return;
     var id = caixaAberta.dataset.obsId;
     fecharCaixa();
     if (id && !caixaAberta) Array.from(camada.querySelectorAll('.vo-pin')).find(function (pino) {
       return pino.dataset.obsId === id;
-    })?.focus(); }); var botao = null, painel = null, atalhos = null;
+    })?.focus(); }); var botao = null, atalhos = null;
   var pinoEmMovimento = null, retornoMovimento = null, prazoRetorno; var leituraHover;
   function esconderLeitura() {
     if (leituraHover) leituraHover.hidden = true;
@@ -768,7 +972,7 @@
     var s = 'Minhas observações sobre a réplica do Portal VISAT\n';
     Object.keys(por).forEach(function (k) {
       s += '\n' + k + '\n';
-      por[k].forEach(function (o, i) { s += ' ' + numero + '. ' + o.texto.replace(/\n/g, '\n ') + '\n'; });
+      por[k].forEach(function (o, i) { s += ' ' + numeroDe(o) + '. ' + o.texto.replace(/\n/g, '\n ') + '\n'; });
     });
     return s;
   }
@@ -777,13 +981,13 @@
     controle.disabled = true;
     consultarMinhas().then(function (observacoes) {
       if (!observacoes.length) {
-        painel.querySelector('.vo-estado').textContent = 'Nenhuma observação própria disponível para exportar.';
+        painelEquipe.querySelector('.vo-estado').textContent = 'Nenhuma observação própria disponível para exportar.';
         return;
       }
       var texto = textoObservacoes(observacoes);
       if (acao === 'copiar') {
         return (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject()).then(function () {
-          painel.querySelector('.vo-estado').textContent = 'Suas observações foram copiadas.';
+          painelEquipe.querySelector('.vo-estado').textContent = 'Suas observações foram copiadas.';
         }, function () { window.prompt('Copie o texto:', texto); });
       }
       var url = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
@@ -795,34 +999,13 @@
       link.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }).catch(function () {
-      painel.querySelector('.vo-estado').textContent = 'Não foi possível confirmar suas observações. Tente novamente.';
+      painelEquipe.querySelector('.vo-estado').textContent = 'Não foi possível confirmar suas observações. Tente novamente.';
     }).finally(function () {
       controle.disabled = !minhasObservacoes().length;
     });
   }
 
-  function atualizarBotao() { if (botao) botao.textContent = 'Minhas observações (' + minhasObservacoes().length + ')'; if (painel && !painel.hidden) montarPainel(); } function montarPainel() {
-    var minhas = minhasObservacoes();
-    painel.querySelector('.vo-estado').textContent = estado;
-    painel.querySelectorAll('[data-a="baixar"],[data-a="copiar"]').forEach(function (controle) {
-      controle.disabled = !minhas.length;
-    });
-    var html = '<p>Nenhuma observação criada neste navegador.</p>';
-    if (minhas.length) {
-      html = '<ol class="vo-numeros-globais">';
-      minhas.forEach(function (o) {
-        html += '<li><small>' + esc(o.titulo) + ' · nº ' + (lista.indexOf(o) + 1) +
-          '</small><br>' + esc(o.texto) + '</li>';
-      });
-      html += '</ol>';
-    }
-    var conteudo = painel.querySelector('.vo-lista');
-    if (conteudo.dataset.conteudo !== html) {
-      conteudo.innerHTML = html;
-      conteudo.dataset.conteudo = html;
-    }
-  }
-
+  function atualizarBotao() { if (botao) botao.textContent='Observações da equipe'; }
   function abrirNovaObservacao() {
     abrirCaixa(Math.round(largura() / 2), Math.round(window.scrollY + Math.min(120, window.innerHeight / 3)), null);
   }
@@ -840,20 +1023,12 @@
     retornoMovimento.setAttribute('role', 'status');
     retornoMovimento.hidden = true;
     atalhos.appendChild(retornoMovimento);
-    painel = document.createElement('div'); painel.className = 'vo-painel';
-    painel.innerHTML = '<p class="vo-cabecalho"><strong>Minhas observações</strong><button type="button" data-a="fechar">Fechar</button></p>' +
-      '<p><small>Passe o mouse sobre o número para ler a observação. Consulte os ajustes na lista do cabeçalho. Arraste qualquer número com o botão esquerdo para mudar a posição. Suas observações têm a etiqueta “Minha”. Clique para ler ou editar.</small></p>' +
-      '<p><button type="button" class="vo-ok" data-a="adicionar">Adicionar observação</button></p>' +
-      '<p role="status"><small class="vo-estado"></small></p><div class="vo-lista"></div>' +
-      '<div class="vo-acoes"><button type="button" data-a="atualizar">Atualizar</button><button type="button" data-a="baixar">Baixar minhas (.txt)</button><button type="button" class="vo-ok" data-a="copiar">Copiar minhas</button></div>'; painel.hidden = true; botao.onclick = function (e) { e.stopPropagation(); painel.hidden = !painel.hidden; if (!painel.hidden) { montarPainel(); carregar(); } }; painel.addEventListener('click', function (e) { e.stopPropagation(); var a = e.target.getAttribute('data-a'); if (!a) return; if (a === 'adicionar') abrirNovaObservacao(); if (a === 'fechar') painel.hidden = true; if (a === 'atualizar') carregar(); if (a === 'copiar' || a === 'baixar') exportarMinhas(a, e.target); }); document.body.appendChild(painel); document.body.appendChild(atalhos); } document.addEventListener('click', function (evento) {
-    if (caixaAberta) {
-      if (caixaAberta.dataset.obsId && !evento.composedPath().includes(caixaAberta)) fecharCaixa();
-      return;
-    }
-    if (!painel || painel.hidden) return;
-    if (painel.contains(evento.target) || atalhos.contains(evento.target)) return;
-    painel.hidden = true;
-  }, true);
+    avisoMudancas.type='button';avisoMudancas.className='vo-mudancas';avisoMudancas.hidden=true;
+    avisoMudancas.onclick=()=>abrirPainel('Alteradas');
+    botao.onclick=()=>abrirPainel();
+    atalhos.append(avisoMudancas);
+    document.body.appendChild(atalhos);
+  }
   document.addEventListener('toggle', agendarPosicao, true);
   document.addEventListener('input', agendarPosicao);
   document.addEventListener('change', agendarPosicao);
