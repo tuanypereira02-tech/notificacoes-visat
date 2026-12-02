@@ -43,6 +43,8 @@ function doPost(e) {
 
 ## Controle do envio
 
+O notificador informa duas vezes o e-mail em que deseja receber o comprovante. Pode usar endereço pessoal ou institucional de qualquer domínio. O e-mail escolhido para os ensaios serve apenas para conferir o recebimento dos testes.
+
 O módulo calcula o SHA-256 dos bytes recebidos, reserva um protocolo sob trava do projeto e associa o hash a uma única linha. O número reinicia a cada ano no fuso de Florianópolis. Para calcular o dígito, aplique os pesos 2 a 9, repetidos da direita para a esquerda, sobre os dez algarismos de ano e sequência. Subtraia de 11 o resto da divisão da soma por 11. Os resultados 10 e 11 correspondem a zero. Por exemplo, `VISAT-2026-000001-3` e `VISAT-2026-000002-1` passam em `conferirProtocolo`.
 
 O PDF segue para o destino fixado na configuração. O comprovante segue separadamente, em texto simples. Uma resposta de sucesso registra o aceite dos dois envios pelo Gmail. A conferência das caixas de entrada confirma a entrega. A planilha conserva o hash e os campos administrativos. O documento fica com o e-mail institucional. Durante um envio interrompido, pode permanecer temporariamente nos rascunhos da conta responsável.

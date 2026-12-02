@@ -122,4 +122,24 @@ const outro=enviar(notificar('Dermatoses ocupacionais'));
 assert.equal(outro.ok,true);
 assert.match(outro.protocolo,/^VISAT-2027-000001-\d$/);
 assert.equal(ctx.conferirProtocolo(outro.protocolo),true);
+
+// Endereços e anexos fictícios, com entrega apenas no Gmail simulado acima.
+for (const email of ['Pessoa.Teste+plantao@gmail.com', 'teste@outlook.com',
+                     'Equipe!Teste@unidade.exemplo.gov.br', 'teste@provedor-interno',
+                     'notifica@xn--exemplo-2wa.org']) {
+  const ficha = {...notificar(), email, confirmacaoEmail:email,
+    pdf:Buffer.from('%PDF-1.7\n[TESTE] '+email+'\n%%EOF').toString('base64')};
+  assert.equal(enviar(ficha).ok,true);
+  const [paraVisat, comprovante] = enviados.slice(-2);
+  assert.equal(paraVisat.para,destino);
+  assert.equal(comprovante.para,email);
+  assert.deepEqual(comprovante.anexos,[]);
+}
+const quantidade = enviados.length;
+for (const email of ['sem-arroba', 'a@-invalido.org', 'a@duplo..org', 'a@teste.org,b@outro.org']) {
+  assert.throws(()=>ctx.protoValidar_({...notificar(), email, confirmacaoEmail:email}), /Dados inválidos/);
+  assert.equal(enviar({...notificar(), email, confirmacaoEmail:email}).ok,false);
+}
+assert.equal(enviados.length,quantidade);
+console.log('OK — cinco formatos de e-mail para o comprovante, quatro inválidos recusados, destinatário da VISAT conferido.');
 console.log('OK — 3 fichas fictícias, série anual, dígito, trava, hash, reenvio após falha, PDF só para a VISAT, comprovante e histórico. Serviços Google simulados.');

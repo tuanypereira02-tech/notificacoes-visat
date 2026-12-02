@@ -15,7 +15,12 @@ function protoConfig_() {
 }
 
 function protoEmail_(v) {
-  return typeof v === 'string' && v.length <= 254 && /^[a-zA-Z0-9._%'+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(v);
+  if (typeof v !== 'string' || v.length > 254) return false;
+  const partes = v.split('@');
+  if (partes.length !== 2 || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i.test(partes[0])) return false;
+  // Mesma sintaxe do input type="email" da ficha, inclusive para subdomínios.
+  const rotulo = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+  return partes[1].split('.').every(parte => rotulo.test(parte));
 }
 
 function protoAbrir_(config) {
@@ -108,8 +113,8 @@ function protoReservarNumero_(aba, ano, props) {
 }
 
 function protoValidar_(d) {
-  const email = typeof d.email === 'string' ? d.email.toLowerCase().trim() : '';
-  const confirmacao = typeof d.confirmacaoEmail === 'string' ? d.confirmacaoEmail.toLowerCase().trim() : '';
+  const email = typeof d.email === 'string' ? d.email.trim() : '';
+  const confirmacao = typeof d.confirmacaoEmail === 'string' ? d.confirmacaoEmail.trim() : '';
   if (d.acao !== 'enviarProtocolo' || !PROTO_TIPOS.includes(d.tipo) ||
       typeof d.unidade !== 'string' || !d.unidade.trim() || d.unidade.length > 180 ||
       /[\u0000-\u001f\u007f]/.test(d.unidade) ||
@@ -173,7 +178,7 @@ function protoObterRegistro_(aba, dados, props) {
   if (existente) {
     const linha = existente.getRow();
     const [tipo,unidade,cnes,email] = aba.getRange(linha,3,1,4).getDisplayValues()[0];
-    if (email !== dados.email || tipo !== dados.tipo || cnes !== dados.cnes || unidade !== dados.unidade) throw Error('Divergência no reenvio');
+    if (protoEndereco_(email) !== protoEndereco_(dados.email) || tipo !== dados.tipo || cnes !== dados.cnes || unidade !== dados.unidade) throw Error('Divergência no reenvio');
     return linha;
   }
   const agora = new Date();
@@ -212,8 +217,8 @@ function protoEnviarUmaVez_(celula, estado, chave, para, assunto, corpo, opcoes,
       // A busca do Gmail agrupa conversas. Conferir a mensagem e o destinatário exatos.
       const conversas = GmailApp.search('in:sent to:"'+para+'" subject:"'+protocolo+'"',0,30);
       const enviado = conversas.some(c => c.getMessages().some(m =>
-        !m.isDraft() && m.getSubject() === assunto && protoEndereco_(m.getTo()) === para &&
-        protoEndereco_(m.getFrom()) === dono));
+        !m.isDraft() && m.getSubject() === assunto && protoEndereco_(m.getTo()) === protoEndereco_(para) &&
+        protoEndereco_(m.getFrom()).toLowerCase() === dono));
       if (!enviado) throw Error('Aguardando confirmação da mensagem');
     }
   } else {
@@ -224,7 +229,7 @@ function protoEnviarUmaVez_(celula, estado, chave, para, assunto, corpo, opcoes,
   }
   if (rascunho) {
     const mensagem = rascunho.getMessage();
-    if (protoEndereco_(mensagem.getTo()) !== para || mensagem.getCc() || mensagem.getBcc() ||
+    if (protoEndereco_(mensagem.getTo()) !== protoEndereco_(para) || mensagem.getCc() || mensagem.getBcc() ||
         mensagem.getSubject() !== assunto || mensagem.getAttachments().length !== (chave === 'visat' ? 1 : 0)) {
       throw Error('Rascunho requer conferência');
     }
@@ -236,7 +241,8 @@ function protoEnviarUmaVez_(celula, estado, chave, para, assunto, corpo, opcoes,
 
 function protoEndereco_(cabecalho) {
   const m = /<([^<>]+)>$/.exec(cabecalho);
-  return (m ? m[1] : cabecalho).trim().toLowerCase();
+  const endereco = (m ? m[1] : cabecalho).trim();
+  return endereco.replace(/@[^@]+$/, dominio => dominio.toLowerCase());
 }
 
 function protoEntregar_(aba, linha, dados, config) {
