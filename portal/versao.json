@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "39115abef1462b42",
-  "sha256": "39115abef1462b421f9c2ae8cf5cd8981746753d0f9a98e5367bd75caf9f9a5f",
+  "versao": "a969a7e946e6c0ce",
+  "sha256": "a969a7e946e6c0ce3f3ef0b2677e46fdc9a0d57ba62f5e0332d63ced165782e6",
   "paginas": [
     "index",
     "como-notificar",
@@ -35,9 +35,9 @@
     "assets/modo-visat.js": "acca8cceca0107bb6857a53883e3495f3e852995ca74b489db97c41280982510",
     "assets/moldura-visat.css": "4978e9c4dadbd280b22a27b3dbebbcc5ac6a0792f94ea8341d0ac00700df1835",
     "assets/moldura-visat.js": "8f0b522c96a640321950607bf92c3a778cff6f65c30eeeefb46103edccb48829",
-    "assets/observacoes-status.json": "ca92f8d7e5782d44e9d8a7a9e448c03901a2b9c0100a8de764e74705b2eaa0c4",
-    "assets/observacoes.css": "f432bc2b3bef166c530b2cfe7a3582eb4a4a8cff9dd0d0fc0326843f54f444d9",
-    "assets/observacoes.js": "9e5fda9dc2010b606dfb18a52b7167cf82c778606c5a1bb8f99f8fdef806e732",
+    "assets/observacoes-status.json": "5ecf5aea2116bb845543d02ef9552fd6220e9bb7428cf39f9d39239df40fa994",
+    "assets/observacoes.css": "2d31c81b43564b456839495e77a9eaf0444d42f292f6e982b98f2613ff570a30",
+    "assets/observacoes.js": "9bcda49a56d0c7eae12efec4770133b4b33f01d16671fcb17d5194044dc637e6",
     "assets/padrao-visat.css": "95410a78b2a97949f666682f3dfa75f68e3f1aad133f7c3055ec79372f76be9f",
     "assets/pagina-visat.css": "eef1c425cb3cd57f59b4e9366871f568c70a010ebe5e17ed9c922ea7258a2811",
     "assets/pesquisa-visat.js": "7a8bae1eeedfc62396f82147fd9d897161abf78bc1951c6a2ece90d53c52c348",

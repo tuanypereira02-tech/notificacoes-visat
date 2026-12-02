@@ -1,6 +1,7 @@
 {
   "docs-mapeamento-visat-doencas-intoxicacao-notificacao": {
-    "replica": "integral"
+    "replica": "integral",
+    "dataConferencia": "2026-12-02"
   },
   "1795730498036-m0r79": {
     "resultado": "aprovado",
@@ -8,7 +9,8 @@
     "titulo": "Rodapé duplicado",
     "local": "Réplica · Denúncias · Rodapé",
     "resolucao": "Retirado o rodapé interno. A página exibe somente o rodapé padrão do portal, sem contatos e sem links. Os contatos permanecem no bloco “Orientação da VISAT”.",
-    "alvo": "#den-alvo-rodape"
+    "alvo": "#den-alvo-rodape",
+    "dataAjuste": "2026-12-01"
   },
   "1795731194923-hhg8i": {
     "resultado": "aprovado",
@@ -16,14 +18,16 @@
     "titulo": "Botão “Copiar” desalinhado",
     "local": "Réplica · Denúncias · Cartão SAÚDE DO TRABALHADOR",
     "resolucao": "O botão “Copiar” tem o mesmo tamanho e o mesmo alinhamento dos demais. O cartão se destaca pela cor de fundo.",
-    "alvo": ".vx-destaque > span"
+    "alvo": ".vx-destaque > span",
+    "dataAjuste": "2026-12-01"
   },
   "1795731275237-b5rmb": {
     "resultado": "verificado",
     "titulo": "Serviços de Saúde",
     "local": "Denúncias · Campo Tipo do formulário oficial da Vigilância Sanitária",
     "resolucao": "O formulário apresenta duas opções distintas: “SERVIÇOS DE SAÚDE (Consultório médico, odonto etc)” e “SERVIÇOS DE SAÚDE ( Hospitais, Clínicas e etc.)”. Os botões copiam os rótulos originais, inclusive o espaço depois do parêntese na segunda opção.",
-    "alvo": "#den-servicos-saude"
+    "alvo": "#den-servicos-saude",
+    "dataAjuste": "2026-12-01"
   },
   "1795731366410-mts2f": {
     "resultado": "aprovado",
@@ -31,7 +35,8 @@
     "titulo": "Sintetizar",
     "local": "Réplica · Denúncias · Explicação abaixo dos assuntos",
     "resolucao": "Por que manter os demais assuntos? Riscos ao trabalhador também aparecem em outros temas, como saneamento, alimentos e vetores.",
-    "alvo": ".vx-nota"
+    "alvo": ".vx-nota",
+    "dataAjuste": "2026-12-01"
   },
   "1795731690795-2oedq": {
     "registroPrincipal": "1795730498036-m0r79"
@@ -41,21 +46,24 @@
     "replica": "integral",
     "titulo": "Nome do formulário",
     "local": "Réplica · Denúncias · Orientações para denúncias de saúde do trabalhador",
-    "resolucao": "Aplicado e conferido. A página passa a indicar o registro pelo Formulário da Vigilância em Saúde."
+    "resolucao": "Aplicado e conferido. A página passa a indicar o registro pelo Formulário da Vigilância em Saúde.",
+    "dataAjuste": "2026-12-01"
   },
   "1795732704222-w1mvi": {
     "resultado": "verificado",
     "replica": "integral",
     "titulo": "Largura, rodapé e distorção",
     "local": "Réplica · Inspeções",
-    "resolucao": "Aplicado e conferido. A página segue o padrão de Denúncias: quadro claro com borda, mesma largura, título em caixa alta 22 e rodapé padrão. Os textos dos cartões começam no topo e o marcador de observação voltou ao formato redondo."
+    "resolucao": "Aplicado e conferido. A página segue o padrão de Denúncias: quadro claro com borda, mesma largura, título em caixa alta 22 e rodapé padrão. Os textos dos cartões começam no topo e o marcador de observação voltou ao formato redondo.",
+    "dataAjuste": "2026-12-01"
   },
   "1795731134885-7xv5g": {
     "resultado": "verificado",
     "replica": "integral",
     "titulo": "Margens",
     "local": "Réplica · Doenças relacionadas ao trabalho",
-    "resolucao": "Aplicado e conferido. As margens internas seguem o padrão das demais páginas, com a mesma largura de Denúncias."
+    "resolucao": "Aplicado e conferido. As margens internas seguem o padrão das demais páginas, com a mesma largura de Denúncias.",
+    "dataAjuste": "2026-12-01"
   },
   "docs-mapeamento-visat-legislacao-todas-nrs": {
     "resultado": "verificado",
@@ -63,19 +71,67 @@
     "titulo": "Normas Regulamentadoras",
     "local": "Réplica · Legislação",
     "resolucao": "As 36 NRs vigentes podem ser consultadas pelo filtro por número ou assunto. As normas correspondentes são exibidas com links oficiais.",
-    "alvo": "#normas-regulamentadoras"
+    "alvo": "#normas-regulamentadoras",
+    "dataAjuste": "2026-12-02"
   },
   "docs-mapeamento-visat-material-biologico-pack": {
     "resultado": "verificado",
     "replica": "integral",
     "titulo": "Ficha do SINAN e referências do PACK",
     "local": "Réplica · Acidentes de trabalho · Material biológico",
-    "resolucao": "O link Ficha do SINAN foi conferido. A seção reúne as páginas 108, 109, 128, 129 e 70 do PACK."
+    "resolucao": "O link Ficha do SINAN foi conferido. A seção reúne as páginas 108, 109, 128, 129 e 70 do PACK.",
+    "dataAjuste": "2026-12-02"
   },
   "docs-mapeamento-visat-notificacao-celk-ocupacao-cnae": {
     "replica": "parcial",
     "titulo": "Registro de material biológico no CELK",
     "local": "Réplica · Como notificar · Rede municipal",
     "resolucao": "O aviso orienta o registro de ocupação, nome da empresa e CNPJ no campo Observação. Falta avaliar os demais campos essenciais e como identificar o CNAE."
+  },
+  "docs-mapeamento-visat-contatos-presencial": {
+    "dataConferencia": "2026-12-02"
+  },
+  "1795730546404-081fn": {
+    "notaRevisao": "Os logotipos aparecem na página inicial. A melhoria visual solicitada ainda precisa de validação."
+  },
+  "1795730612446-fr55h": {
+    "notaRevisao": "A página tem margens responsivas. O alinhamento com o rascunho oficial ainda precisa de revisão visual."
+  },
+  "docs-mapeamento-visat-contatos-dados-funcionais": {
+    "notaRevisao": "Falta validar com a equipe os nomes, profissões e funções a divulgar."
+  },
+  "docs-mapeamento-visat-acidentes-cat-acesso": {
+    "notaRevisao": "Há um link para o serviço da CAT no GOV.BR. A validação dos perfis que podem registrar segue pendente."
+  },
+  "docs-mapeamento-visat-doencas-disturbio-voz-esus": {
+    "notaRevisao": "A página orienta o registro no e-SUS Sinan. O acesso ao formulário e a inclusão de um atalho geral ainda precisam ser conferidos."
+  },
+  "docs-mapeamento-visat-materiais-guia-at-pqa": {
+    "notaRevisao": "A vigência do PQA-VS citada na minuta ainda precisa ser confirmada com a SMS."
+  },
+  "docs-mapeamento-visat-materiais-minutas-validacao": {
+    "notaRevisao": "A aprovação das minutas pela equipe ainda precisa ser confirmada."
+  },
+  "docs-mapeamento-visat-acidentes-cias-floripa-on": {
+    "notaRevisao": "A réplica abre a página geral do Floripa On. Falta confirmar um atalho direto para a CIAS."
+  },
+  "docs-mapeamento-visat-dados-paineis-acesso": {
+    "notaRevisao": "O tipo de conta aceito ainda precisa ser validado no painel."
+  },
+  "docs-mapeamento-visat-doencas-pair-pack": {
+    "notaRevisao": "A página oferece referência ao SINAN para PAIR. A referência correspondente no PACK segue pendente."
+  },
+  "docs-mapeamento-visat-doencas-pneumoconioses-pack": {
+    "notaRevisao": "A página oferece referência ao SINAN para pneumoconiose. A referência correspondente no PACK segue pendente."
+  },
+  "docs-mapeamento-visat-doencas-tmrt-pack": {
+    "notaRevisao": "A página oferece referência ao SINAN para transtorno mental. A referência correspondente no PACK segue pendente."
+  },
+  "1796220346289-dih2ugyc": {
+    "titulo": "CAT, CIAS e outras comunicações de acidente",
+    "resolucao": "Detalhar as diferenças entre CAT, CAT/SP, CIAS e CEAS, o público e os vínculos de trabalho atendidos. Esclarecer como a comunicação e a notificação se complementam e considerar o resumo da nota conjunta."
+  },
+  "1796222588405-dhdr6ps0": {
+    "registroPrincipal": "1796220346289-dih2ugyc"
   }
 }

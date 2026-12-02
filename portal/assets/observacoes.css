@@ -53,3 +53,6 @@ html.vo-movendo-observacao{user-select:none;cursor:grabbing}
 
 .vo-selo-proprio{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);padding:0 4px;border-radius:5px;background:#195e8c;color:#fff;font:700 9px/14px Roboto,Arial,sans-serif;pointer-events:none}
 .vo-painel .vo-numeros-globais{list-style:none;padding-inline-start:0}
+
+.vo-pin.vo-implementada{display:inline-flex;align-items:center;justify-content:center;gap:2px;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0}
+.vo-verificado{font-size:11px;line-height:1}

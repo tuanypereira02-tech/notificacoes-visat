@@ -56,6 +56,7 @@
   filtros.append(labelEscopo,labelEstado);topo.append(linha,filtros);
   const corpo=elemento('div',null,'vr-corpo');dialog.append(topo,corpo);document.body.append(dialog);
   let equipe=[],mensagem='';
+  const destinosConsolidados = new Map();
   let casoSelecionado = '', origem = null;
   function paginaDe(pagina) {
     const arquivo=String(pagina||'').split('/').pop().replace(/\.html$/,'');
@@ -97,6 +98,7 @@
     escopo.options[1].disabled = !temFicha;
     escopo.value = temFicha && !idCaso.startsWith('observacao-') ? 'ficha' : 'todos';
     estado.value = 'todos';
+    idCaso = destinosConsolidados.get(idCaso) || idCaso;
     casoSelecionado = idCaso;
     origem = acionador;
     dialog.showModal();
@@ -124,16 +126,22 @@
   escopo.addEventListener('change',render);estado.addEventListener('change',render);
   window.visatResumoPublico = {
     registros, status, abrirLista,
-    atualizar(lista, classificar, textoAplicacao, estadoDaLista, obterRegistro, deMinhaAutoria) {
-      equipe = lista.map((o, indice) => {
+    atualizar(lista, classificar, textoAplicacao, estadoDaLista, obterRegistro, deMinhaAutoria, rotuloDataDeAjuste) {
+      destinosConsolidados.clear();
+      const ativos = new Set(lista.map(o => o.id));
+      equipe = lista.flatMap((o, indice) => {
         const registro = obterRegistro(o);
+        if (registro.registroPrincipal && ativos.has(registro.registroPrincipal)) {
+          destinosConsolidados.set('observacao-' + o.id, 'observacao-' + registro.registroPrincipal);
+          return [];
+        }
         const pagina = paginaDe(o.pagina);
         const aplicacao = textoAplicacao(o);
         return {idCaso:'observacao-' + o.id, grupo:'Observações da equipe',
           numero:indice + 1, prefixo:'Observação', proprio:deMinhaAutoria(o.id),
           situacao:classificar(o), titulo:registro.titulo || '',
-          local:registro.local || pagina+(aplicacao?' · '+aplicacao:''),
-          texto:registro.resolucao || String(o.texto || '')};
+          local:[registro.local || pagina+(aplicacao?' · '+aplicacao:''), rotuloDataDeAjuste(registro)].filter(Boolean).join(' · '),
+          texto:[registro.resolucao || String(o.texto || ''), registro.notaRevisao].filter(Boolean).join(' — ')};
       });
       mensagem=/Sem conexão|Carregando/.test(estadoDaLista)?estadoDaLista:'';
       render();
@@ -145,11 +153,11 @@
   try {
     localStorage.removeItem('visat-replica-observacoes-cache');
     localStorage.removeItem('visat-replica-observacoes-autor');
-  } catch (e) {} var pagina = location.pathname.replace(/^\/+/, '') || 'index.html'; var titulo = document.title || pagina; var lista = [], estado = 'Carregando…', gravando = false, revisao = 0; function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } } try { lista = ordenarObservacoes(JSON.parse(ls(CACHE) || '[]')); } catch (e) { lista = []; } function guardar(l) { lista = l || []; ls(CACHE, JSON.stringify(lista)); desenhar(); } function receber(r) { return r.json().then(function (j) { if (!r.ok || !j.ok || !Array.isArray(j.obs)) throw new Error(j.erro || 'erro'); return ordenarObservacoes(j.obs.map(function (registro) {
+  } catch (e) {} var pagina = location.pathname.replace(/^\/+/, '') || 'index.html'; var titulo = document.title || pagina; var lista = [], estado = 'Carregando…', gravando = false, revisao = 0; function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } } try { lista = JSON.parse(ls(CACHE) || '[]'); } catch (e) { lista = []; } function guardar(l) { lista = l || []; ls(CACHE, JSON.stringify(lista)); desenhar(); } function receber(r) { return r.json().then(function (j) { if (!r.ok || !j.ok || !Array.isArray(j.obs)) throw new Error(j.erro || 'erro'); return j.obs.map(function (registro) {
         var publico = Object.assign({}, registro);
         delete publico.autor;
         return publico;
-      })); }); } function falhou() { estado = 'Sem conexão com a planilha. Tente de novo em instantes.'; desenhar(); } function carregar() {
+      }); }); } function falhou() { estado = 'Sem conexão com a planilha. Tente de novo em instantes.'; desenhar(); } function carregar() {
     if (gravando) return;
     var atual = ++revisao;
     var observacoes = fetch(API, { cache: 'no-store' }).then(receber);
@@ -523,8 +531,9 @@
   }
 
   function classificarObservacao(obs) {
-    if (['feito','aprovado','revisao'].includes(obs.situacao)) return obs.situacao;
     var st = registroObservacao(obs);
+    if (['feito','aprovado'].includes(obs.situacao)) return obs.situacao;
+    if (obs.situacao === 'revisao' && st.replica !== 'parcial') return 'revisao';
     if (st.resultado === 'aprovado' || st.resultado === 'verificado') return st.resultado;
     if (st.replica === 'parcial' || st.site === 'parcial') return 'parcial';
     if (st.replica === 'integral' || st.site === 'integral') return 'ajuste';
@@ -539,18 +548,6 @@
     // Os registros criados no portal usam Date.now() no início do identificador.
     var partes = /^(\d{13})-/.exec(obs.id);
     return partes ? Number(partes[1]) : null;
-  }
-
-  function ordenarObservacoes(registros) {
-    // Os registros importados sem data conservam o lugar informado pelo servidor.
-    var datados = registros.filter(function (obs) { return instanteObservacao(obs) !== null; });
-    datados.sort(function (a, b) {
-      return instanteObservacao(a) - instanteObservacao(b) || String(a.id).localeCompare(String(b.id));
-    });
-    var indice = 0;
-    return registros.map(function (obs) {
-      return instanteObservacao(obs) === null ? obs : datados[indice++];
-    });
   }
 
   function dataObservacao(obs) {
@@ -571,13 +568,22 @@
     return avisos.join('\n');
   }
 
+  function rotuloDataDeAjuste(registro) {
+    var data = registro.dataAjuste || registro.dataConferencia;
+    if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return '';
+    return (registro.dataAjuste ? 'Ajuste registrado em ' : 'Conferido em ') +
+      data.slice(8, 10) + '/' + data.slice(5, 7) + '/' + data.slice(2, 4);
+  }
+
   function desenhar() {
-    window.visatResumoPublico?.atualizar(lista, classificarObservacao, textoAplicacao, estado, registroObservacao, function (id) { return Boolean(chaveGuardada(id)); });
+    window.visatResumoPublico?.atualizar(lista, classificarObservacao, textoAplicacao, estado, registroObservacao, function (id) { return Boolean(chaveGuardada(id)); }, rotuloDataDeAjuste);
     if (caixaAberta || pinoEmMovimento) { atualizarBotao(); return; }
     esconderLeitura();
     camada.innerHTML = '';
     pinosAncorados = [];
     daPagina().forEach(function (obs) {
+      var registro = registroObservacao(obs);
+      if (registro.registroPrincipal && lista.some(function (o) { return o.id === registro.registroPrincipal; })) return;
       var numero = lista.indexOf(obs) + 1;
       var pino = document.createElement('button');
       pino.type = 'button';
@@ -586,16 +592,25 @@
       pino.textContent = numero;
       var proprio = Boolean(chaveGuardada(obs.id));
       var situacao = classificarObservacao(obs);
-      var registro = registroObservacao(obs);
       var leitura = registro.resolucao ? (window.visatResumoPublico?.status[situacao]?.[1] || '') + ' · ' + registro.titulo + '\n' + registro.local + '\n' + registro.resolucao : (obs.situacao ? (window.visatResumoPublico?.status[situacao]?.join(' ') || '') + ' · ' : '') + obs.texto;
       var data = dataObservacao(obs);
       if (data) leitura = data + ' · ' + leitura;
+      var ajuste = rotuloDataDeAjuste(registro);
+      if (ajuste) leitura += '\n' + ajuste;
       if (registro.resultado) pino.dataset.revisaoEquipe = registro.resultado;
       var rotulo = (proprio ? 'Sua observação ' : 'Ler observação ') + numero;
       pino.classList.toggle('vo-proprio', proprio);
-      pino.classList.toggle('vo-implementada', ['ajuste','aprovado','verificado','feito'].includes(situacao));
+      var resolvida = ['ajuste','aprovado','verificado','feito'].includes(situacao);
+      pino.classList.toggle('vo-implementada', resolvida);
+      if (resolvida) {
+        var marca = document.createElement('span');
+        marca.className = 'vo-verificado';
+        marca.setAttribute('aria-hidden', 'true');
+        marca.textContent = '✓';
+        pino.appendChild(marca);
+      }
       var nomeSituacao = window.visatResumoPublico?.status[situacao][1];
-      pino.setAttribute('aria-label', rotulo + (nomeSituacao ? ' · ' + nomeSituacao : ''));
+      pino.setAttribute('aria-label', rotulo + (nomeSituacao ? ' · ' + nomeSituacao : '') + (ajuste ? ' · ' + ajuste : ''));
       if (proprio) {
         var selo = document.createElement('span');
         selo.className = 'vo-selo-proprio';
@@ -649,7 +664,9 @@
         (chave ? '<button type="button" class="vo-ok">Editar</button>' : '') +
         '</div>';
       var data = dataObservacao(obs);
-      caixa.querySelector('.vo-texto-leitura').textContent = data ? data + ' · ' + obs.texto : obs.texto;
+      var ajuste = rotuloDataDeAjuste(registroObservacao(obs));
+      caixa.querySelector('.vo-texto-leitura').textContent =
+        [data ? data + ' · ' + obs.texto : obs.texto, ajuste].filter(Boolean).join('\n');
       caixa.querySelector('.vo-cancel').addEventListener('click', fechar);
       if (chave) {
         caixa.querySelector('.vo-ok').addEventListener('click', function () {
