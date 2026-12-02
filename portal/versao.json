@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "adb7e7ee39fe134b",
-  "sha256": "adb7e7ee39fe134bdb8006f3db5340219d25e26379f36097fef45812baf84199",
+  "versao": "a25f3be1c4e5009b",
+  "sha256": "a25f3be1c4e5009b160856cd088f6138fe09ae4615726a99620281d25f04111e",
   "paginas": [
     "index",
     "como-notificar",
@@ -69,7 +69,7 @@
     "fichas/assets/replica-fichas.css": "08e544fe82535b19869cd95495e1ea416f7752e02e0a3d2961683bd6502a6c20",
     "fichas/assets/replica-fichas.js": "63e1a44ccf4d922b9805e173551c1535970b5012ff1a6c03554a50557c1eb0bc",
     "fichas/assets/rotulos-de-duracao.js": "e34f7e7fd27e7bd6c862456421d377d08e757c84d2343ca8afd70c9257664152",
-    "fichas/consulta-sites.html": "a985261e3fd180ffa4f4acfb657b7959436bda097fd3ad7cf156e9486b5bdad7",
+    "fichas/consulta-sites.html": "db6ae37ba61e41787e9e481dcac4baa4efdcee1bde63f2c98b3a555576af05ec",
     "fichas/css/teste/compacto-homologacao.css": "11bab06e6130841f5dee6d7b38da3d61e4f0272f3b0626848284800d7f914bc4",
     "fichas/css/teste/ficha.css": "e5d44b40e0c9c2256f37e1030707fc6004b5a8f7c84f47ca1f200d993a5f3b4a",
     "fichas/css/teste/localizador-empregador.css": "7692f992800c5aa4fae81b59c3b1b9b7baecd402cff7e8b36650a2d7cbf750e2",
@@ -90,7 +90,7 @@
     "fichas/js/teste/ajustes-replica.js": "b441de920774ce3d509392ac3c49dd783c9c0d7b513f8815d2af0b66f1817084",
     "fichas/js/teste/app.js": "40d8c82d8b700a10382b3c9c57530a38949afa668fb2b459a2366d1fde49a269",
     "fichas/js/teste/autopreenchimento-listas.js": "ee4aa76b92263fad9b7b3e738f72f7d23d9c86b2f16cbcfb4318a60c7a3cb9ff",
-    "fichas/js/teste/autopreenchimento.js": "1d82b900f9a971976750d730982441ede99fac6e508f8e5108cce6de4b23d2bf",
+    "fichas/js/teste/autopreenchimento.js": "ea3b62f48b843ad8d0bf11b4391f8105706956d2c97affb7a5e7ed4dc317a492",
     "fichas/js/teste/balanceador-linhas.js": "e0f6d3bf164622d2ed9a24181382893443cb4f7abd441d98ed525f27fc934da5",
     "fichas/js/teste/causas-acidente-dados.js": "f2fb632af808e129acb747cd11187dea67d1bde32bbc283ded193f5e4ce4cbc8",
     "fichas/js/teste/cid-qualificado.js": "cd3f0aad4e182cc65d3fe7bc6b7b9b6da81426d75a62e831db41b4cadc631061",
@@ -98,10 +98,10 @@
     "fichas/js/teste/datas-limite.js": "da8ce600ad3c1cb52375e162beb28b431819a74195f87955d3cc19cedc31b53b",
     "fichas/js/teste/formulario-acidente.js": "c9468d3469d83efe9ef3cb35b47f3433859c854ef9a4c4ae3348b9d11d69099a",
     "fichas/js/teste/layout-ficha.js": "5da23d2f18952b7fa8becb707446bec287c248a779febe26fedce45e5275970e",
-    "fichas/js/teste/localizador-empregador.js": "515a78f230de03c1d7363a43377a8c62d986f8f1981302fff6bad0909f0222ec",
+    "fichas/js/teste/localizador-empregador.js": "f47bda2e7a74adb4bb4cc397e13e08305cba5ec1a3dd650baadb560d5f879d21",
     "fichas/js/teste/teclado-listas.js": "49552bbda3dd2817553e450a6ba8cd976648de7359fb823d78cc542b48d88c1d",
     "fichas/js/vendor/pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
-    "fichas/manifesto-replica.json": "32822895768048cc1d37957a7d441d83566b01c747e11851d84be12b08b168b7",
+    "fichas/manifesto-replica.json": "ffd7712c119dfe74ffc5c631abe3f333b0a4c117133c075653523a96ba5bd019",
     "fichas-revisao-9c06dcf21c/notificacao.html": "0c4bceb61413ddda19b75874973cd96fc9bb865dfe61d67c93edc37902395e5d",
     "index.html": "60d0ed371fa687350e29c938d9b7ddab5f3530fe9a2017367a6ae2323af10c4e",
     "inspecoes.html": "467485fa570256ce04beb8d0dd9b1762649d07935318b3ba51fb7e70210d8977",
@@ -1115,6 +1115,7 @@
     "../site-visat/data/cnpj-floripa/busca/zx.json": "5bbcc1e3906307cf3f506d95853e0491240f72d233a3de84d4babd5224255887",
     "../site-visat/data/cnpj-floripa/busca/zy.json": "be500fc271c61bbd706e6040756f4319b448e82ffff065c8e185b2113230a7db",
     "../site-visat/data/cnpj-floripa/busca/zz.json": "36d4d3fc6b478aedfee22be2f0981d8e579b5d9fcf8d8b4d0778746ddc2dd7f1",
-    "../site-visat/data/cnpj-floripa/indice.json": "21d3e429b6c94cfb330997c65732d9cf8a4d3d94a633193e0942955e17d2abd5"
+    "../site-visat/data/cnpj-floripa/indice.json": "443e7af6c33b487b055850675cd7b0aefd58cb723d297741619c3145f2f1ce36",
+    "../site-visat/data/cnpj-floripa/prioridade.json": "1a7577e1cfc7c8b6a04621de0be569ba1d04ca47b71f135eaae69000c3c854f1"
   }
 }

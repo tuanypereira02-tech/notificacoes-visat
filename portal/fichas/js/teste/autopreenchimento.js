@@ -616,7 +616,17 @@
     try {
       d = await consultar('https://brasilapi.com.br/api/cnpj/v1/');
     } catch (erro) {
-      d = await consultar('https://minhareceita.org/');
+      try {
+        d = await consultar('https://minhareceita.org/');
+      } catch (falha) {
+        var local = await window.visatCadastroPrioritario?.(n);
+        if (!local) throw falha;
+        return { prioridade: true, nome: local.rs, cnae: local.cp, cep: local.cep,
+          matrizFilial: local.mf === '1' ? 'Matriz' : 'Filial',
+          uf: local.uf, municipio: local.mu, bairro: local.ba,
+          tipoLogradouro: local.tl, logradouro: local.l, numero: local.n, complemento: local.co,
+          telefone: local.t1 && (local.d1 ? '(' + local.d1 + ') ' : '') + local.t1, email: local.em };
+      }
     }
     var telefone = String(d.ddd_telefone_1 || '');
     return {
@@ -768,14 +778,14 @@
         .then(function (respostas) {
           if (!el.isConnected || atual !== consulta || normalizarCnpj(el.value) !== n) return;
           var d = respostas[0];
-          mostrarSocios(d.socios);
+          if (d.socios) mostrarSocios(d.socios);
           el.dataset.cnpjConsultado = n;
           empresasConsultadas.set(el, { cnpj: n, dados: d, destino: destino });
           var codSinan = cnaeSinan(d.cnae);
           var atividade = codSinan && tabelaCnae.classes.find(function (item) { return item[0] === codSinan; });
           var cnae = atividade ? atividade[0] + ' – ' + titulo(atividade[2]) : '';
           var logradouro = [d.tipoLogradouro, d.logradouro].filter(Boolean).join(' ');
-          var mun = ibgeSinan(d.ibge) === PADRAO.ibge ? PADRAO.municipio : titulo(d.municipio);
+          var mun = ibgeSinan(d.ibge) === PADRAO.ibge || String(d.municipio).toUpperCase() === 'FLORIANOPOLIS' ? PADRAO.municipio : titulo(d.municipio);
           if (destino.nome) preencher(destino.nome, titulo(d.nome));
           if (destino.cnae) preencher(destino.cnae, cnae);
           if (destino.uf) preencher(destino.uf, d.uf);
@@ -853,7 +863,7 @@
               mensagem += ' Há correspondência oficial ausente da tabela fornecida. Não foi substituída por outro código.';
             }
           }
-          aviso(el, mensagem);
+          aviso(el, (d.prioridade ? 'Cadastro público local. Consulte os sócios quando a conexão voltar. ' : '') + mensagem);
         })
         .catch(function () {
           if (!el.isConnected || atual !== consulta || normalizarCnpj(el.value) !== n) return;
