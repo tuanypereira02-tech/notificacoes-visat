@@ -15,9 +15,13 @@
   function visatCarregarJsonApoio(arquivo, versao, remoto) {
     var urls = [];
     if (remoto && window.VISAT_REPLICA_SEM_ENVIO) {
-      var pages = new URL(arquivo, 'https://tuanypereira02-tech.github.io/notificacoes-visat/site-visat/data/');
-      if (versao) pages.searchParams.set('v', versao);
-      urls.push(pages.href);
+      // Uma revisão imutável permite homologar o índice antes de atualizar o Pages.
+      var revisaoPrevia = new URLSearchParams(location.search).get('baseCnpjPrevia');
+      if (/^[a-f0-9]{40}$/.test(revisaoPrevia || '')) {
+        urls.push(new URL(arquivo, 'https://raw.githubusercontent.com/tuanypereira02-tech/notificacoes-visat/' + revisaoPrevia + '/site-visat/data/').href);
+      } else {
+        urls.push(new URL(arquivo, 'https://tuanypereira02-tech.github.io/notificacoes-visat/site-visat/data/').href);
+      }
     }
     if (VISAT_SCRIPT_SRC) {
       var peloScript = new URL('../../data/' + arquivo, VISAT_SCRIPT_SRC);
@@ -33,7 +37,7 @@
       for (var i = 0; i < urls.length; i++) {
         try {
           var resposta = await fetch(urls[i], {
-            cache: remoto && versao ? 'force-cache' : 'no-cache',
+            cache: 'no-cache',
             credentials: 'same-origin'
           });
           if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
@@ -171,11 +175,6 @@
     return arquivosReceita.get(nome);
   }
 
-  async function consultarPartes(tipo, chave) {
-    var indice = await carregarReceita('indice.json');
-    var partes = indice[tipo][chave] || [];
-    return Promise.all(partes.map(function (nome) { return carregarReceita(nome, indice.gerado_em); }));
-  }
   async function buscarReceita(f) {
     var termo = f.nome.join(' ');
     var indice = await carregarReceita('indice.json');
@@ -187,7 +186,12 @@
       registros = await carregarReceita(caminho, indice.gerado_em);
     } else {
       // Durante a primeira publicação, o Pages ainda pode servir o índice anterior.
-      var partes = await consultarPartes('nomes', /^[0-9]/.test(termo) ? '0-9' : termo[0].toLowerCase());
+      var letra = /^[0-9]/.test(termo) ? '0-9' : termo[0].toLowerCase();
+      var prefixo = termo.slice(0, 2).trim().toLowerCase();
+      var caminhos = (indice.nomes[letra] || []).filter(function (nome) {
+        return nome === letra + '.json' || nome === letra + '-' + prefixo + '.json';
+      });
+      var partes = await Promise.all(caminhos.map(function (nome) { return carregarReceita(nome, indice.gerado_em); }));
       registros = Object.values(Object.assign({}, ...partes));
     }
     return registros.filter(function (r) {
