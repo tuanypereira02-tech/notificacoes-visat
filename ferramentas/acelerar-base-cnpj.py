@@ -125,15 +125,12 @@ def ler_linhas(caminho):
 def estabelecimentos(plano, parte, diretorio, destino=gerador.DESTINO):
     for nome in gerador.AUXILIARES if parte == 0 else ("Municipios",):
         filtrar(plano, nome + ".zip", diretorio, 2, lambda _: True)
-    codigos = [codigo for codigo, nome in ler_linhas(diretorio / "Municipios.zip.jsonl")
-               if gerador.normalizar(nome) == "FLORIANOPOLIS"]
-    if len(codigos) != 1:
-        raise ValueError("Código de Florianópolis ausente ou duplicado.")
+    codigos = gerador.codigos_regionais(ler_linhas(diretorio / "Municipios.zip.jsonl"))
     ids = gerador.ids_prioridade(gerador.ler_prioridade(destino))
     filtrar(plano, f"Estabelecimentos{parte}.zip", diretorio, len(gerador.EST),
             lambda row: row[5] == "02" and (
-                row[20] == codigos[0] or gerador.prioritario("".join(row[:3]), ids)
-            ), {0, 1, 2, 3, 4, 5, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27} if ids else {0, 1, 2, 4, 5, 17, 20})
+                (row[19] == "SC" and row[20] in codigos) or gerador.prioritario("".join(row[:3]), ids)
+            ), {0, 1, 2, 3, 4, 5, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27} if ids else {0, 1, 2, 3, 4, 5, 11, 13, 14, 15, 17, 18, 19, 20})
     if parte != 0:
         (diretorio / "Municipios.zip.jsonl").unlink()
 

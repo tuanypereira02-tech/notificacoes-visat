@@ -1,4 +1,4 @@
-name: Base CNPJ Florianópolis
+name: Base CNPJ Grande Florianópolis
 
 on:
   workflow_dispatch:
@@ -15,7 +15,6 @@ on:
 permissions:
   contents: write
   actions: write
-  pages: write
 
 concurrency:
   group: base-cnpj-previa
@@ -26,22 +25,25 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       previa: ${{ steps.plano.outputs.previa }}
-      migracao: ${{ steps.plano.outputs.migracao }}
+      pronta: ${{ steps.plano.outputs.pronta }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: previa
+          fetch-depth: 2
       - name: Verificar competência e tamanhos oficiais
         id: plano
         run: |
           echo "previa=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = push ] && python3 -c 'import json,sys; sys.exit("cnpj" not in json.load(open("site-visat/data/cnpj-floripa/indice.json")))'; then
-            echo "migracao=true" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && git rev-parse --verify HEAD^ >/dev/null && \
+             ! git diff --quiet HEAD^ HEAD -- site-visat/data/cnpj-floripa/indice.json; then
+            python3 ferramentas/verificar-portal.py
+            echo "pronta=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           python3 ferramentas/acelerar-base-cnpj.py planejar
       - uses: actions/upload-artifact@v4
-        if: steps.plano.outputs.migracao != 'true'
+        if: steps.plano.outputs.pronta != 'true'
         with:
           name: plano
           path: plano-cnpj.json
@@ -51,7 +53,7 @@ jobs:
 
   estabelecimentos:
     needs: planejar
-    if: needs.planejar.outputs.migracao != 'true'
+    if: needs.planejar.outputs.pronta != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -107,10 +109,6 @@ jobs:
 
   atualizar:
     needs: [planejar, estabelecimentos, complementos]
-    if: >-
-      !cancelled() && needs.planejar.result == 'success' &&
-      (needs.planejar.outputs.migracao == 'true' ||
-       (needs.estabelecimentos.result == 'success' && needs.complementos.result == 'success'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -123,25 +121,19 @@ jobs:
         with:
           node-version: '20'
       - uses: actions/download-artifact@v4
-        if: needs.planejar.outputs.migracao != 'true'
         with:
           name: plano
       - uses: actions/download-artifact@v4
-        if: needs.planejar.outputs.migracao != 'true'
         with:
           pattern: estabelecimentos-*
           merge-multiple: true
           path: partes
       - uses: actions/download-artifact@v4
-        if: needs.planejar.outputs.migracao != 'true'
         with:
           pattern: complementos-*
           merge-multiple: true
           path: partes
-      - if: needs.planejar.outputs.migracao == 'true'
-        run: python3 ferramentas/gerar-base-cnpj.py --migrar-busca
-      - if: needs.planejar.outputs.migracao != 'true'
-        run: python3 ferramentas/acelerar-base-cnpj.py consolidar
+      - run: python3 ferramentas/acelerar-base-cnpj.py consolidar
       - run: python3 ferramentas/preparar-replica.py
       - run: python3 ferramentas/verificar-portal.py --atualizar-versao
       - run: python3 ferramentas/preparar-replica.py --check
@@ -156,7 +148,7 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           referencia=$(python3 -c 'import json; print(json.load(open("site-visat/data/cnpj-floripa/indice.json"))["referencia"])')
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "Atualiza base CNPJ Florianópolis (referência ${referencia})"
+            commit -m "Atualiza base CNPJ Grande Florianópolis (referência ${referencia})"
           git push origin HEAD:refs/heads/previa
           echo 'alterou=true' >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -166,39 +158,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run replica-connect.yml --ref previa
-      - name: Aguardar publicação da réplica
-        if: github.event_name == 'schedule' && steps.atualizar.outputs.alterou == 'true'
-        timeout-minutes: 20
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE_COMMIT: ${{ steps.atualizar.outputs.commit }}
-        run: |
-          for tentativa in {1..90}; do
-            run=$(gh run list --workflow replica-connect.yml --branch previa --event workflow_dispatch               --commit "$BASE_COMMIT" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-            if [ -n "$run" ]; then
-              resultado=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.conclusion // empty')
-              if [ -n "$resultado" ]; then
-                echo "Publicação da réplica: $resultado"
-                test "$resultado" = success
-                exit
-              fi
-            fi
-            sleep 10
-          done
-          echo "A publicação da réplica não foi localizada para $BASE_COMMIT."
-          exit 1
-      - name: Publicar somente os dados da atualização mensal
-        if: github.event_name == 'schedule' && steps.atualizar.outputs.alterou == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PREVIA_TESTADA: ${{ needs.planejar.outputs.previa }}
-          BASE_COMMIT: ${{ steps.atualizar.outputs.commit }}
-        run: |
-          test "$(git ls-remote origin refs/heads/previa | cut -f1)" = "$BASE_COMMIT"
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$PREVIA_TESTADA"
-          test "$(git rev-parse "$BASE_COMMIT^")" = "$PREVIA_TESTADA"
-          git diff --name-only "$PREVIA_TESTADA" "$BASE_COMMIT" |
-            awk '!/^site-visat\/data\/cnpj-floripa\// && $0 != "portal/versao.json" { print "Arquivo fora da atualização mensal:", $0; erro=1 } END {exit erro}'
-          git push origin "$BASE_COMMIT:refs/heads/main"
-          # Um push com GITHUB_TOKEN não solicita a compilação do Pages.
-          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent

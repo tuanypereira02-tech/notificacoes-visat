@@ -113,6 +113,7 @@
   }
 
   function balancear(grade) {
+    if (grade.closest('[data-bloco-empregador]')) return;
     var cs = getComputedStyle(grade);
     if (cs.display !== 'grid' || cs.gridTemplateColumns.split(' ').length !== 12) return;
     var filhos = Array.prototype.slice.call(grade.children);

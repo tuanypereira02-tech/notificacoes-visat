@@ -4,7 +4,7 @@
  *
  * Mesmas fontes e formatos do Sinan usados na "Consulta rápida de códigos" do portal VISAT:
  *   - Unidade de saúde: lista CNES da rede de Florianópolis (data/cnes-florianopolis.json); código CNES com 7 dígitos.
- *   - Município: API de localidades do IBGE; código com 6 dígitos (sem o dígito verificador).
+ *   - Município: tabela local de municípios do IBGE; código com 6 dígitos (sem o dígito verificador).
  *   - Ocupação: CBO 2002 (MTE) + códigos adaptados pelo DATASUS (data/cbo-datasus-adicional.json); 6 caracteres.
  *   - CID-10: tratado em js/cid-qualificado.js (escopo por ficha, LDRT e cap. XIX/XX no acidente de trabalho).
  * Ao escolher um item da lista, o campo recebe "código – descrição" (ou o nome, no caso de unidade e município)
@@ -87,7 +87,10 @@
     },
     cbo: function () {
       return Promise.all([
-        csv(GH + 'brazilian-utils/javascript/main/scripts/data/cbo2002-ocupacao.csv', 'windows-1252'),
+        fetch('data/cbo-ocupacoes.json').then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          return r.json();
+        }).then(function (tabela) { return tabela.ocupacoes; }),
         fetch('data/cbo-datasus-adicional.json').then(function (r) { return r.json(); }).catch(function () { return []; })
       ]).then(function (a) {
         var l = a[0].map(function (p) { return { c: p[0].trim(), d: p[1].trim() }; });
@@ -478,7 +481,7 @@
       [['munAtendimento'], ['ibgeAtendimento'], ['ufAtendimento']]
     ].map(function (grupo) {
       return grupo.map(function (chaves) { return campo(raiz, chaves); });
-    }).filter(function (grupo) { return grupo[1] && grupo[1].value.trim(); });
+    }).filter(function (grupo) { return grupo[1] && !grupo[1].closest('[data-bloco-empregador]') && grupo[1].value.trim(); });
     var ocupacao = campo(raiz, ['ocupacao']);
     var cbo = ocupacao && ocupacao.value.match(/^\s*(\d{4})-?(\d{2})\b/);
     var cnes = campo(raiz, ['codUnidNotif']);
@@ -687,7 +690,7 @@
       [campo(raiz, ['munAtendimento']), campo(raiz, ['ibgeAtendimento']), campo(raiz, ['ufAtendimento'])]
     ].forEach(function (t) {
       var municipio = t[0], ibge = t[1], uf = t[2];
-      if (!municipio || !ibge) return;
+      if (!municipio || !ibge || municipio.closest('[data-bloco-empregador]')) return;
       // Ao editar a localização, descarta o código anterior e resolve a nova combinação.
       if (municipio.dataset.visatLista) return;
       var localEmpresa = municipio.dataset.key === 'munEmp';

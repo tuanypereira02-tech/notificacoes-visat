@@ -163,7 +163,7 @@
     };
     juntar(porId('sinan-uf-notif'), porId('sinan-mun-notif'), porId('sinan-ibge-notif'));
     juntar(porId('sinan-uf-res'), porId('sinan-mun-res'), porId('sinan-ibge-res'));
-    [['ufEmp', 'munEmp', 'ibgeEmp'], ['ufOcorrencia', 'munOcorrencia', 'ibgeOcorrencia'], ['ufAtendimento', 'munAtendimento', 'ibgeAtendimento']]
+    [['ufOcorrencia', 'munOcorrencia', 'ibgeOcorrencia'], ['ufAtendimento', 'munAtendimento', 'ibgeAtendimento']]
       .forEach(([u, m, c]) => juntar(campo(root, u), campo(root, m), campo(root, c)));
     [['sinan-cod-unid', 'sinan-unid', true], ['cnesAtendimento', 'unidAtendimento', false]].forEach(([cod, uni, id]) => {
       const c = id ? porId(cod) : campo(root, cod), u = id ? porId(uni) : campo(root, uni);
@@ -224,8 +224,6 @@
     combinar(porId('sinan-num'), porId('sinan-comp'), 'Número e complemento', '32%');
     // Aplicativo: sem "Tipo de aplicativo"; fica só "Qual aplicativo?" (texto), quando a resposta é Sim.
     remover(root, 'tipoAplicativo');
-    // Sem "CNAE secundário" (decisão da usuária em 17/11/2026): o CNAE pode ser corrigido no próprio campo.
-    remover(root, 'cnaeSecundario');
     // Link do CADSUS com texto curto.
     root.querySelectorAll('a[href*="cadastro.saude.gov.br"]').forEach(a => {
       a.textContent = 'Consultar CADSUS';
@@ -257,17 +255,8 @@
       const vistos = new Set();
       g.querySelectorAll('.chip').forEach(c => { if (vistos.has(c.dataset.value)) c.remove(); else vistos.add(c.dataset.value); });
     });
-    // Empresa e endereço da empresa num bloco só, sem subtítulo nem traço entre eles (dados da mesma empresa).
-    const seqEmpresa = campo(root, 'cnpj')?.closest('.visat-sequencia');
-    const seqEndereco = campo(root, 'cepEmp')?.closest('.visat-sequencia') || campo(root, 'endEmp')?.closest('.visat-sequencia');
-    if (seqEmpresa && seqEndereco && seqEmpresa !== seqEndereco) {
-      const destino = seqEmpresa.querySelector(':scope > .field-group') || seqEmpresa;
-      const origem = seqEndereco.querySelector(':scope > .field-group');
-      if (origem) [...origem.children].forEach(filho => destino.append(filho));
-      if (!seqEndereco.querySelector('[data-key], [data-chips]')) seqEndereco.remove();
-    }
     // CEP no padrão 00000-000.
-    root.querySelectorAll('#sinan-cep, [data-key="cepEmp"]').forEach(cep => {
+    root.querySelectorAll('#sinan-cep, [data-bloco-empregador] input[data-key^="cep"]').forEach(cep => {
       if (cep.dataset.visatMascaraCep) return;
       cep.dataset.visatMascaraCep = '1';
       cep.setAttribute('inputmode', 'numeric');
@@ -340,7 +329,7 @@
       aviso.className = 'field-help';
       aviso.style.color = '#B3261E';
       aviso.hidden = true;
-      (caixa(tel) || tel.parentElement).append(aviso);
+      tel.parentElement.append(aviso);
       const aplicar = () => {
         const f = formatarTelefone(tel.value);
         if (f !== tel.value) tel.value = f;
@@ -357,23 +346,6 @@
       });
       aplicar();
     });
-    // 3. Situação cadastral e matriz/filial: aviso curto embaixo do CNPJ (só na tela).
-    const situacao = campo(root, 'situacaoCadastral'), matriz = campo(root, 'matrizFilial'), cnpj = campo(root, 'cnpj');
-    if (situacao && matriz && cnpj) {
-      [situacao, matriz].forEach(el => { const c = caixa(el); if (c) c.hidden = true; });
-      const aviso = document.createElement('small');
-      aviso.className = 'field-help';
-      aviso.dataset.visatSituacaoCnpj = '';
-      const atualizar = () => {
-        const sit = situacao.value.trim(), tip = matriz.value.trim();
-        aviso.textContent = [sit && 'Situação cadastral: ' + sit, tip].filter(Boolean).join(' · ');
-        aviso.style.color = sit && !/^ativa$/i.test(sit) ? '#B3261E' : '';
-        aviso.hidden = !aviso.textContent;
-      };
-      [situacao, matriz].forEach(el => ['input', 'change'].forEach(t => el.addEventListener(t, atualizar)));
-      caixa(cnpj).append(aviso);
-      atualizar();
-    }
     // 4. Local de atuação do servidor sem CEP e endereço.
     remover(root, 'cepAtuacao');
     remover(root, 'enderecoAtuacao');
@@ -409,13 +381,7 @@
     [['#sinan-bairro', 1], ['#sinan-tel', 1], ['zona', 2]],
     [['ocupacao', 2], ['situacao', 2]],
     [['tempoNum|tempoValor|tempoOcupacao|tempoOcup', 1], ['plataformaDigital', 1], ['qualAplicativo', 2]],
-    [['ocupacaoAnterior', 2], ['localAtuacao', 2]],
-    [['cnpj', 2], ['empresa|empresaNome|razao', 2]],
-    [['cnae', 2], ['telEmp|telefone', 1], ['terceirizada', 1]],
-    [['cepEmp', 1], ['munEmp', 2], ['bairroEmp|bairro', 1]],
-    [['endEmp|endereco', 3], ['numEmp|numero', 1]],
-    [['cnpjPrincipal|cnpjPrinc', 2], ['empresaPrincipal|razaoPrincipal|razaoPrinc', 2]],
-    [['cnaePrincipal|cnaePrinc', 2]]
+    [['ocupacaoAnterior', 2], ['localAtuacao', 2]]
   ];
   const LAYOUT_ACIDENTE = [
     [['horaAcidente', 1], ['tipoAcidente', 1], ['munOcorrencia', 2]],
@@ -467,7 +433,7 @@
       && !el.querySelector(ESTRUTURA) && !!el.querySelector('.field-label, [data-chips]');
     const ehLinha = el => el.matches('.draft-row, .visat-linha-campos, .pair-row');
     root.querySelectorAll('.screen .field-group').forEach(grupo => {
-      if (grupo.closest('section.visat-r, .visat-painel-causa')) return;
+      if (grupo.closest('section.visat-r, .visat-painel-causa, [data-bloco-empregador]')) return;
       let secao = null;
       [...grupo.children].forEach(filho => {
         const caixas = ehLinha(filho) ? [...filho.children].filter(ehCampo) : (ehCampo(filho) ? [filho] : []);

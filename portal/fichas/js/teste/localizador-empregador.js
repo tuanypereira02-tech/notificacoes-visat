@@ -14,15 +14,6 @@
   var VISAT_SCRIPT_SRC = document.currentScript && document.currentScript.src || '';
   function visatCarregarJsonApoio(arquivo, versao, remoto) {
     var urls = [];
-    if (remoto && window.VISAT_REPLICA_SEM_ENVIO) {
-      // Uma revisão imutável permite homologar o índice antes de atualizar o Pages.
-      var revisaoPrevia = new URLSearchParams(location.search).get('baseCnpjPrevia');
-      if (/^[a-f0-9]{40}$/.test(revisaoPrevia || '')) {
-        urls.push(new URL(arquivo, 'https://raw.githubusercontent.com/tuanypereira02-tech/notificacoes-visat/' + revisaoPrevia + '/site-visat/data/').href);
-      } else {
-        urls.push(new URL(arquivo, 'https://tuanypereira02-tech.github.io/notificacoes-visat/site-visat/data/').href);
-      }
-    }
     if (VISAT_SCRIPT_SRC) {
       var peloScript = new URL('../../data/' + arquivo, VISAT_SCRIPT_SRC);
       if (versao) peloScript.searchParams.set('v', versao);
@@ -31,6 +22,11 @@
     var pelaPagina = new URL('data/' + arquivo, document.baseURI);
     if (versao) pelaPagina.searchParams.set('v', versao);
     if (urls.indexOf(pelaPagina.href) < 0) urls.push(pelaPagina.href);
+
+    // Em um checkout local do portal a base grande fica apenas na pasta fonte.
+    const espelhoComFonte = /^(localhost|127\.0\.0\.1|\[::1\]|tuanypereira02-tech\.github\.io)$/.test(location.hostname);
+    if (remoto && espelhoComFonte && new URL(document.baseURI).pathname.includes('/portal/fichas/'))
+      urls.push(new URL('../../site-visat/data/' + arquivo, document.baseURI).href);
 
     return (async function () {
       var ultimoErro = null;
@@ -41,7 +37,11 @@
             credentials: 'same-origin'
           });
           if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
-          return await resposta.json();
+          if (!arquivo.endsWith('.gz')) return await resposta.json();
+          const bytes = new Uint8Array(await resposta.arrayBuffer());
+          if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(bytes));
+          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+          return await new Response(stream).json();
         } catch (erro) {
           ultimoErro = erro;
         }
@@ -51,7 +51,7 @@
   }
 
   var MAX_LISTA = 4;
-    var ALIAS = {
+  var ALIAS = {
     cnpj: ['cnpj'], nome: ['empresa', 'empresaNome', 'razao'], cnae: ['cnae'],
     mun: ['munEmp'], ibge: ['ibgeEmp'], uf: ['ufEmp'], cep: ['cepEmp'],
     bairro: ['bairroEmp', 'bairro'], end: ['endEmp', 'endereco'], num: ['numEmp', 'numero'], comp: ['compEmp']
@@ -61,7 +61,7 @@
 
   /* ---------- utilidades ---------- */
   function norm(t) {
-    return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '')
+    return String(t == null ? '' : t).normalize('NFD').replace(/\p{M}/gu, '')
       .toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
   }
   function digitos(v) { return String(v || '').replace(/\D/g, ''); }
@@ -183,6 +183,44 @@
     return (await carregarPrioridade()).cadastro[cnpj];
   };
 
+  const MUNICIPIOS = {
+    '4205407': 'Florianópolis', '4216602': 'São José', '4211900': 'Palhoça',
+    '4202305': 'Biguaçu', '4215703': 'Santo Amaro da Imperatriz',
+    '4206009': 'Governador Celso Ramos', '4201208': 'Antônio Carlos',
+    '4200606': 'Águas Mornas', '4217253': 'São Pedro de Alcântara'
+  };
+  const regiao = new Map(Object.values(MUNICIPIOS).map(nome => [norm(nome), nome]));
+
+  function regional(r) {
+    return norm(r.uf) === 'SC' && regiao.has(norm(r.mu)) && (!window.visatCnpjValido || window.visatCnpjValido(r.c));
+  }
+  function atendeEndereco(r, f) {
+    return (!f.cnpj || r.c.startsWith(f.cnpj)) && (!f.uf || norm(r.uf) === f.uf) &&
+      (!f.mun || norm(r.mu) === f.mun) && (!f.bairro || norm(r.ba).includes(f.bairro));
+  }
+  function doBloco(row) {
+    const [c, rs, nf, ba, ibge, mf, cp, cep, l, n] = row;
+    return {c, rs, nf, ba, ibge, mf, cp, cep, l, n, mu: MUNICIPIOS[ibge], uf: 'SC'};
+  }
+  function doCadastro(d, r) {
+    const [mu, uf] = d.municipios[r[12]];
+    return { c: r[0], rs: r[2], nf: r[1], ba: d.bairros[r[6]], uf, mu,
+      cp: d.cnaes[r[3]], cep: r[5], l: d.logradouros[r[7]], n: r[8], co: r[9], mf: r[10], registro: r };
+  }
+  async function porCnpj(cnpj) {
+    const indice = await carregarReceita('indice.json').catch(() => null);
+    const bloco = indice?.registros?.[cnpj.slice(0, 2).toLowerCase()];
+    if (bloco) {
+      const registros = await carregarReceita(bloco.arquivo, indice.gerado_em);
+      const linha = registros.find(row => row[0] === cnpj);
+      if (linha) return doBloco(linha);
+    }
+    // A lista pública da VISAT também tem endereços completos no formato anterior.
+    const d = await carregarBase();
+    const r = d.registros.find(row => row[0] === cnpj);
+    return r ? doCadastro(d, r) : null;
+  }
+  window.visatCadastroReceitaLocal = porCnpj;
   function ordenarEmpresas(prioridade, locais, receita, f) {
     var termo = f.nome.join(' ');
     var porCnpj = new Map();
@@ -197,19 +235,28 @@
       });
     });
 
-    locais.concat(receita).forEach(function (item) { if (!porCnpj.has(item.c)) porCnpj.set(item.c, item); });
+    receita.concat(locais).forEach(function (item) {
+      if (regional(item) && !porCnpj.has(item.c)) porCnpj.set(item.c, item);
+    });
     Object.entries(prioridade.cadastro).forEach(function ([cnpj, r]) {
-      if (f.cnpj && !cnpj.startsWith(f.cnpj) || f.bairro && !norm(r.ba).includes(f.bairro) ||
-          f.mun && norm(r.mu) !== f.mun || f.uf && norm(r.uf) !== f.uf) return;
-      if (aliases.has(cnpj) || aliases.has(cnpj.slice(0, 8)) ||
-          norm(r.rs).includes(termo) || norm(r.nf).includes(termo)) {
-        if (!porCnpj.has(cnpj)) porCnpj.set(cnpj, { c: cnpj, rs: r.rs, nf: r.nf, ba: r.ba });
+      const item = { ...r, c: cnpj };
+      if (!regional(item) || !atendeEndereco(item, f)) return;
+      const nome = norm(r.rs + ' ' + r.nf);
+      if (aliases.has(cnpj) || aliases.has(cnpj.slice(0, 8)) || f.nome.every(p => nome.includes(p))) {
+        porCnpj.set(cnpj, item);
       }
     });
 
     function posicao(item) {
       var raiz = item.c.slice(0, 8);
-      return aliases.get(item.c) || ranks.get(raiz) || ranks.get(item.c) || [Infinity, 0];
+      return aliases.get(item.c) || aliases.get(raiz) || ranks.get(raiz) || ranks.get(item.c) || [Infinity, 0];
+    }
+    function relevancia(item) {
+      const fantasia = norm(item.nf), razao = norm(item.rs);
+      if (fantasia === termo || razao === termo) return 0;
+      if (fantasia.includes(termo)) return 1;
+      if (razao.includes(termo)) return 2;
+      return 3;
     }
     return Array.from(porCnpj.values()).sort(function (a, b) {
       const orgao = orgaoBuscado(termo);
@@ -218,7 +265,9 @@
         if (rank(a) !== rank(b)) return rank(a)-rank(b);
       }
       var pa = posicao(a), pb = posicao(b);
-      return pa[0] - pb[0] || pa[1] - pb[1] || a.rs.localeCompare(b.rs, 'pt-BR') || a.c.localeCompare(b.c);
+      return pa[0] - pb[0] || pa[1] - pb[1] || relevancia(a) - relevancia(b) ||
+        Number(String(b.mf) === '1') - Number(String(a.mf) === '1') ||
+        a.rs.localeCompare(b.rs, 'pt-BR') || a.c.localeCompare(b.c);
     });
   }
 
@@ -233,33 +282,73 @@
   ];
   function orgaoBuscado(termo) { return orgaos.find(orgao => orgao[0].includes(termo)); }
 
-  async function buscarReceita(f) {
-    var termo = f.nome.join(' ');
-    var orgao = orgaoBuscado(termo);
-    if (orgao) termo = orgao[1];
-    var indice = await carregarReceita('indice.json');
-    if ((f.mun && f.mun !== 'FLORIANOPOLIS') || (f.uf && f.uf !== 'SC')) return [];
-    var registros;
-    if (indice.busca) {
-      var caminho = indice.busca[termo.slice(0, 2).trim().toLowerCase()];
-      if (!caminho) return [];
-      registros = await carregarReceita(caminho, indice.gerado_em);
-    } else {
-      // Durante a primeira publicação, o Pages ainda pode servir o índice anterior.
-      var letra = /^[0-9]/.test(termo) ? '0-9' : termo[0].toLowerCase();
-      var prefixo = termo.slice(0, 2).trim().toLowerCase();
-      var caminhos = (indice.nomes[letra] || []).filter(function (nome) {
-        return nome === letra + '.json' || nome === letra + '-' + prefixo + '.json';
-      });
-      var partes = await Promise.all(caminhos.map(function (nome) { return carregarReceita(nome, indice.gerado_em); }));
-      registros = Object.values(Object.assign({}, ...partes));
+  async function buscarPalavras(indice, palavras, filtros) {
+    const conjuntos = await Promise.all([...new Set(palavras)].map(async palavra => {
+      const caminho = indice.palavras[palavra.slice(0, 2).toLowerCase()];
+      if (!caminho) return new Set();
+      const tabela = await carregarReceita(caminho, indice.gerado_em);
+      const ids = new Set();
+      for (const [token, lista] of Object.entries(tabela)) {
+        if (token.startsWith(palavra)) for (const id of lista) ids.add(id);
+      }
+      return ids;
+    }));
+    conjuntos.sort((a, b) => a.size - b.size);
+    const ids = [...conjuntos[0]].filter(id => conjuntos.every(c => c.has(id))).sort((a,b) => a-b);
+    const encontrados = [];
+    let pos = 0;
+    for (const bloco of Object.values(indice.registros).sort((a,b) => a.inicio-b.inicio)) {
+      if (pos >= ids.length) break;
+      if (ids[pos] >= bloco.inicio + bloco.total) continue;
+      const rows = await carregarReceita(bloco.arquivo, indice.gerado_em);
+      const raizes = new Set();
+      while (pos < ids.length && ids[pos] < bloco.inicio + bloco.total) {
+        const r = doBloco(rows[ids[pos++] - bloco.inicio]);
+        if (atendeEndereco(r, filtros)) raizes.add(r.c.slice(0, 8));
+      }
+      // Cada raiz fica em uma só partição. Inclua suas filiais mesmo quando só a fantasia de uma contém o termo.
+      if (raizes.size) for (const row of rows) {
+        if (!raizes.has(row[0].slice(0, 8))) continue;
+        const r = doBloco(row);
+        if (atendeEndereco(r, filtros)) encontrados.push(r);
+      }
+      // Termos muito amplos podem corresponder a dezenas de milhares de CNPJs.
+      if (encontrados.length >= 120) break;
     }
-    return registros.filter(function (r) {
-      var nomes = r.n || [norm(r.rs), norm(r.nf)];
-      return nomes.some(function (n) { return n.includes(termo); }) &&
-        (!f.cnpj || r.c.startsWith(f.cnpj)) && (!f.bairro || norm(r.ba).includes(f.bairro));
-    });
+    return encontrados;
   }
+
+  async function buscarReceita(f) {
+    if (f.mun && !regiao.has(f.mun) || f.uf && f.uf !== 'SC') return [];
+    let termo = f.nome.join(' ');
+    const orgao = orgaoBuscado(termo);
+    if (orgao) termo = orgao[1];
+    const indice = await carregarReceita('indice.json');
+    if (indice.formato === 2) {
+      const palavras = termo.split(' ').filter(p => !VAZIAS[p]);
+      return palavras.length ? buscarPalavras(indice, palavras, f) : [];
+    }
+    if (f.mun && f.mun !== 'FLORIANOPOLIS') return [];
+    const caminho = indice.busca?.[termo.slice(0, 2).trim().toLowerCase()];
+    if (!caminho) return [];
+    const registros = await carregarReceita(caminho, indice.gerado_em);
+    return registros.filter(r =>
+      (r.n || [norm(r.rs), norm(r.nf)]).some(n => n.includes(termo))
+    ).map(r => ({ ...r, mu: 'Florianópolis', uf: 'SC' })).filter(r => atendeEndereco(r, f));
+  }
+
+  async function buscarEmpregadores(termo, filtros = {}) {
+    const nome = norm(termo);
+    if (nome.length < 3 && !orgaoBuscado(nome)) return { empresas: [], falhaIndice: false };
+    const f = { ...filtros, nome: nome.split(' ') };
+    let falhaIndice = false;
+    const [prioridade, d, receita] = await Promise.all([
+      carregarPrioridade(), carregarBase(), buscarReceita(f).catch(() => { falhaIndice = true; return []; })
+    ]);
+    const locais = filtrar(d, f).map(item => doCadastro(d, d.registros[item.i]));
+    return { empresas: ordenarEmpresas(prioridade, locais, receita, f), falhaIndice };
+  }
+  window.visatBuscarEmpregadores = buscarEmpregadores;
 
   var tabelaCnae = null;
   function descricaoCnae(cod) {
@@ -348,7 +437,8 @@
   function configurar(raiz, principal = false) {
     const aliases = principal ? {
       cnpj: ['cnpjPrincipal', 'cnpjPrinc'], nome: ['empresaPrincipal','razaoPrincipal','razaoPrinc'],
-      cnae: ['cnaePrincipal','cnaePrinc']
+      cnae: ['cnaePrincipal','cnaePrinc'], mun: ['munPrincipal'], uf: ['ufPrincipal'], ibge: ['ibgePrincipal'],
+      cep: ['cepPrincipal'], bairro: ['bairroPrincipal'], end: ['endPrincipal'], num: ['numPrincipal']
     } : ALIAS;
     var c = {};
     Object.keys(aliases).forEach(function (k) { c[k] = campo(raiz, aliases[k]); });
@@ -371,7 +461,7 @@
     var pesquisaExterna = el('div', 'visat-loc-pesquisa-externa');
     pesquisaExterna.hidden = true;
     var termoPesquisa = '';
-    var orientacao = el('p', null, 'Empresa não encontrada na base de Florianópolis. Pesquise o CNPJ e cole no campo CNPJ:');
+    var orientacao = el('p', null, 'Empresa não encontrada na base da Grande Florianópolis. Pesquise o CNPJ e cole no campo CNPJ:');
     orientacao.setAttribute('role', 'status');
     var botoesPesquisa = el('div', 'visat-loc-pesquisa-botoes');
     function linkPesquisa(rotulo, href) {
@@ -451,46 +541,56 @@
       escolhido = null;
       avisoMunicipio.textContent = '';
       limparLista();
-      if (!Object.keys(f).length || f.cnpj?.length === 14) return;
+      if (c.cnpj.dataset.tipoDocumento === 'cpf' || !Object.keys(f).length || f.cnpj?.length === 14) return;
       if (campoAtivo === c.nome && (!f.nome || f.nome.join('').length < 3 && !orgaoBuscado(f.nome.join(' ')))) return;
-      var d = await garantirBase();
-      if (consulta !== revisao || !c.cnpj.isConnected) return;
-      var res = filtrar(d, f);
       if (campoAtivo !== c.nome || !f.nome) {
-        if (res.length) desenhar(d, res);
+        const d = await garantirBase();
+        if (consulta !== revisao || !campoAtivo) return;
+        const res = filtrar(d, f);
+        if (res.length) desenhar(d, res.filter(item => regional(doCadastro(d, d.registros[item.i]))));
         return;
       }
-      var locais = res.map(function (item) {
-        var r = d.registros[item.i];
-        return { c: r[0], rs: r[2], nf: r[1], ba: d.bairros[r[6]], registro: r };
-      });
-      var falhaIndice = false;
-      var [prioridade, receita] = await Promise.all([
-        carregarPrioridade(),
-        buscarReceita(f).catch(function () { falhaIndice = true; return []; })
-      ]);
-      if (consulta !== revisao || campoAtivo !== c.nome) return;
-      ordenarEmpresas(prioridade, locais, receita, f).slice(0, 10).forEach(function (r) {
-        var li = el('li');
-        var texto = r.rs + (r.nf && r.nf !== r.rs ? ' (' + r.nf + ')' : '');
-        var botao = el('button', 'visat-loc-item', [texto, fmtCnpj(r.c), r.ba].filter(Boolean).join(' – '));
-        botao.type = 'button';
-        botao.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
-        botao.addEventListener('click', function () {
-          if (r.registro) selecionar(d, r.registro, texto);
-          else if (escolherCnpj(r.c, texto) && r.ba) c.cnpj.dispatchEvent(new CustomEvent('visat:bairro-sugerido', { detail: r.ba }));
+      const { empresas, falhaIndice } = await buscarEmpregadores(f.nome.join(' '), f);
+      if (consulta !== revisao || campoAtivo !== c.nome || !c.nome.isConnected) return;
+      const grupos = new Map();
+      for (const item of empresas) {
+        const raizCnpj = item.c.slice(0, 8);
+        if (!grupos.has(raizCnpj)) grupos.set(raizCnpj, []);
+        grupos.get(raizCnpj).push(item);
+      }
+      function botaoEmpresa(r) {
+        const b = el('button', 'visat-loc-item');
+        b.type = 'button';
+        b.append(el('strong', 'visat-loc-nome', titulo(r.nf || r.rs)));
+        if (r.nf && norm(r.nf) !== norm(r.rs)) b.append(el('span', 'visat-loc-linha', titulo(r.rs)));
+        const tipo = String(r.mf) === '1' ? 'Matriz' : String(r.mf) === '2' ? 'Filial' : '';
+        b.append(el('span', 'visat-loc-linha', [tipo, titulo(r.ba), regiao.get(norm(r.mu)) || titulo(r.mu), fmtCnpj(r.c)].filter(Boolean).join(' · ')));
+        b.addEventListener('pointerdown', ev => ev.preventDefault());
+        b.addEventListener('click', () => {
+          if (escolherCnpj(r.c, titulo(r.rs || r.nf)) && r.ba)
+            c.cnpj.dispatchEvent(new CustomEvent('visat:bairro-sugerido', { detail: r.ba }));
         });
-        li.append(botao);
+        return b;
+      }
+      for (const grupo of [...grupos.values()].slice(0, limite)) {
+        const li = el('li');
+        li.append(botaoEmpresa(grupo[0]));
+        if (grupo.length > 1) {
+          const detalhes = el('details');
+          detalhes.append(el('summary', '', 'Outros estabelecimentos deste CNPJ-base (' + (grupo.length-1) + ')'));
+          grupo.slice(1).forEach(item => detalhes.append(botaoEmpresa(item)));
+          li.append(detalhes);
+        }
         lista.append(li);
-      });
+      }
+      mais.hidden = grupos.size <= limite;
+      if (!mais.hidden) mais.textContent = 'Mostrar mais empresas';
       sugestoes.hidden = !lista.childElementCount;
       if (!lista.childElementCount) {
-        if (falhaIndice) avisoMunicipio.textContent = 'Base de Florianópolis indisponível. Informe o CNPJ para buscar os dados.';
-        else {
-          termoPesquisa = c.nome.value.trim();
-          google.href = 'https://www.google.com/search?q=CNPJ+' + encodeURIComponent(termoPesquisa);
-          pesquisaExterna.hidden = false;
-        }
+        if (falhaIndice) avisoMunicipio.textContent = 'Não foi possível abrir o índice da Receita. Pesquise o CNPJ ou preencha manualmente.';
+        termoPesquisa = c.nome.value.trim();
+        google.href = 'https://www.google.com/search?q=CNPJ+' + encodeURIComponent(termoPesquisa);
+        pesquisaExterna.hidden = false;
       }
     }
 
@@ -546,6 +646,7 @@
         escolhido = cnpj;
         if (c.nome && nome) escrever(c.nome, nome);
         escrever(c.cnpj, fmtCnpj(cnpj));
+        c.cnpj.dispatchEvent(new Event('visat:empresa-selecionada'));
       } finally {
         aplicando = false;
       }
@@ -589,7 +690,7 @@
     });
 
     // Bairro: lista ao digitar as primeiras letras, só com bairros que têm empresas compatíveis com os outros dados.
-    if (c.bairro) (function () {
+    if (c.bairro && !c.bairro.closest('[data-bloco-empregador]')) (function () {
       var listaB = null, esperaB = null;
       function fechar() { if (listaB) listaB.remove(); listaB = null; }
       function abrir() {
@@ -651,7 +752,9 @@
         atualizar(evento);
       });
       input.addEventListener('change', function (evento) {
-        if (input === c.nome && !pesquisaExterna.hidden && input.value.trim() === termoPesquisa) return;
+        // A busca já acompanha a digitação. Ao tabular para uma filial, não destrua a lista.
+        if (input === c.nome && (evento.isTrusted && campoAtivo === c.nome ||
+            !pesquisaExterna.hidden && input.value.trim() === termoPesquisa)) return;
         atualizar(evento);
       });
       input.addEventListener('keydown', function (evento) {
@@ -675,6 +778,7 @@
     ['nome', 'cnae', 'cep', 'bairro', 'end'].forEach(function (k) { if (c[k]) c[k].addEventListener('input', function () { limite = MAX_LISTA; }); });
   }
 
+  window.visatMontarBuscaEmpregador = configurar;
   var contextos = new WeakMap();
   window.visatCnaesCompativeis = function (input) {
     var fn = contextos.get(input);

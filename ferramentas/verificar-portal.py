@@ -111,16 +111,28 @@ def verificar_cnpj(erros):
         rel = path.relative_to(base).as_posix()
         if path.is_symlink():
             erros.append(f"Link simbólico na base CNPJ: {rel}")
-        elif path.is_dir() and rel == "busca":
+        elif path.is_dir() and rel in {"busca", "registros", "palavras"}:
             continue
-        elif (path.is_file() and path.stat().st_size < 10_000_000 and
-              re.fullmatch(r"(?:indice|prioridade)\.json|busca/[a-z0-9]{1,2}\.json", rel)):
+        elif (path.is_file() and path.stat().st_size <= 10_000_000 and
+              re.fullmatch(r"(?:indice|prioridade)\.json|busca/[a-z0-9]{1,2}\.json|(?:registros/[a-z0-9]{2}|palavras/[a-z0-9])\.json\.gz", rel)):
             arquivos[rel] = digest(path)
         else:
             erros.append(f"Arquivo inesperado ou acima do limite na base CNPJ: {rel}")
     try:
         indice = json.loads((base / "indice.json").read_bytes())
-        declarados = set(indice["busca"].values())
+        if indice.get("formato") == 2:
+            registros = indice["registros"].values()
+            declarados = {grupo["arquivo"] for grupo in registros} | set(indice["palavras"].values())
+            inicio = 0
+            for grupo in sorted(registros, key=lambda item: item["inicio"]):
+                if grupo["inicio"] != inicio or grupo["total"] <= 0:
+                    erros.append("Faixa de registros inconsistente no índice regional.")
+                inicio += grupo["total"]
+            if (inicio != indice["total_estabelecimentos"] or len(indice["municipios"]) != 9 or
+                    sum(indice["municipios"].values()) != inicio):
+                erros.append("Contagens dos municípios divergem do índice regional.")
+        else:
+            declarados = set(indice["busca"].values())
         if "prioridade.json" in arquivos:
             spec = importlib.util.spec_from_file_location("gerador", RAIZ / "ferramentas/gerar-base-cnpj.py")
             gerador = importlib.util.module_from_spec(spec)

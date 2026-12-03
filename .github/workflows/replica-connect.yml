@@ -36,6 +36,13 @@ jobs:
       - name: Instalar rsconnect
         run: Rscript -e 'install.packages("rsconnect")'
 
+      - name: Incluir o índice de empregadores da versão em publicação
+        run: |
+          python3 ferramentas/verificar-portal.py
+          test -z "$(git ls-files 'portal/**/cnpj-*/*')"
+          git check-ignore -q portal/fichas/data/cnpj-floripa/indice.json
+          cp -R site-visat/data/cnpj-floripa portal/fichas/data/
+
       - name: Registro do item existente (mantém o endereço)
         run: |
           mkdir -p "portal/rsconnect/${SERVER}/${RSCONNECT_USERNAME}"
@@ -55,6 +62,7 @@ jobs:
           RSCONNECT_CLIENT_SECRET: ${{ secrets.RSCONNECT_CLIENT_SECRET }}
         run: |
           Rscript -e '
+            options(rsconnect.max.bundle.size = 1000000000)
             rsconnect::connectCloudClientCredentials(
               clientId = Sys.getenv("RSCONNECT_CLIENT_ID"),
               clientSecret = Sys.getenv("RSCONNECT_CLIENT_SECRET"),

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Valida a geração com um compartilhamento WebDAV sintético local."""
 import csv
+import gzip
 import importlib.util
 import io
 import json
@@ -30,10 +31,10 @@ def zip_csv(registros):
     return zip_buffer.getvalue()
 
 
-def estabelecimento(raiz, dv, fantasia, situacao="02", municipio="1234"):
+def estabelecimento(raiz, dv, fantasia, situacao="02", municipio="1234", uf="SC"):
     return [raiz, "0001", dv, "1", fantasia, situacao, "", "", "", "", "20260101",
             "3811400", "", "RUA", "DAS FLORES", "25", "SALA 2", "CENTRO", "88010000",
-            "SC", municipio, "48", "33334444", "", "", "", "", "contato@example.invalid", "", ""]
+            uf, municipio, "48", "33334444", "", "", "", "", "contato@example.invalid", "", ""]
 
 
 class WebDavTest(unittest.TestCase):
@@ -44,13 +45,20 @@ class WebDavTest(unittest.TestCase):
         incompleta = pasta + "2026-11/"
         arquivos = {nome: zip_csv([]) for nome in gerador.OBRIGATORIOS}
         arquivos.update({
-            "Municipios.zip": zip_csv([("1234", "FLORIANÓPOLIS"), ("5678", "OUTRO")]),
+            "Municipios.zip": zip_csv([
+                ("1234", "FLORIANÓPOLIS"), ("5678", "OUTRO"), ("1235", "PALHOÇA"),
+                ("1236", "SÃO JOSÉ"), ("1237", "BIGUAÇU"), ("1238", "SANTO AMARO DA IMPERATRIZ"),
+                ("1239", "GOVERNADOR CELSO RAMOS"), ("1240", "ANTÔNIO CARLOS"),
+                ("1241", "ÁGUAS MORNAS"), ("1242", "SÃO PEDRO DE ALCÂNTARA"),
+                ("1243", "ANTÔNIO CARLOS"),
+            ]),
             "Cnaes.zip": zip_csv([("3811400", "Coleta de resíduos não perigosos")]),
             "Naturezas.zip": zip_csv([("2135", "Empresário Individual")]),
             "Qualificacoes.zip": zip_csv([("49", "Sócio-Administrador")]),
             "Estabelecimentos0.zip": zip_csv([
                 estabelecimento("99123456", "06", "COMCAP TESTE"),
-                estabelecimento("AB234567", "01", "BRIKS TESTE"),
+                estabelecimento("AB234567", "01", "BRIKS TESTE 000.000.000-00", municipio="1242"),
+                estabelecimento("99234567", "02", "HOMÔNIMO MINEIRO", municipio="1243", uf="MG"),
                 estabelecimento("99345678", "42", "INATIVA", situacao="08"),
                 estabelecimento("99456789", "33", "OUTRO MUNICÍPIO", municipio="5678"),
             ]),
@@ -127,13 +135,26 @@ class WebDavTest(unittest.TestCase):
                 self.assertLess(acessos.index(incompleta), acessos.index(completa))
                 self.assertEqual((indice["total_empresas"], indice["total_estabelecimentos"], indice["total_socios"]),
                                  (2, 2, 1))
-                self.assertEqual(indice["busca"], {"br": "busca/br.json", "co": "busca/co.json"})
-                linhas_co = json.loads((destino / "busca/co.json").read_bytes())
-                self.assertEqual(linhas_co[0], {"n": ["COMCAP TESTE", "COMPANHIA SINTETICA"],
-                    "rs": "COMPANHIA SINTÉTICA", "nf": "COMCAP TESTE", "c": "99123456000106", "ba": "CENTRO"})
-                linhas_br = json.loads((destino / "busca/br.json").read_bytes())
-                self.assertEqual(linhas_br[0]["c"], "AB234567000101")
-                self.assertEqual(set(indice["arquivos"]), {"busca/co.json", "busca/br.json", "indice.json"})
+                self.assertEqual(indice["formato"], 2)
+                self.assertEqual(indice["municipios"], {"4205407": 1, "4217253": 1})
+                self.assertEqual(set(indice["registros"]), {"99", "ab"})
+
+                def bloco(nome):
+                    return json.loads(gzip.decompress((destino / nome).read_bytes()))
+
+                primeira = indice["registros"]["99"]
+                self.assertEqual(primeira["inicio"], 0)
+                self.assertEqual(bloco(primeira["arquivo"]), [[
+                    "99123456000106", "COMPANHIA SINTÉTICA", "COMCAP TESTE", "CENTRO",
+                    "4205407", "1", "3811400", "88010000", "RUA DAS FLORES", "25",
+                ]])
+                segunda = indice["registros"]["ab"]
+                self.assertEqual(segunda["inicio"], 1)
+                self.assertEqual(bloco(segunda["arquivo"])[0][:3],
+                                 ["AB234567000101", "CONSTRUÇÃO EXEMPLO", "BRIKS TESTE"])
+                self.assertEqual(bloco(indice["palavras"]["si"])["SINTETICA"], [0])
+                self.assertEqual(bloco(indice["palavras"]["te"])["TESTE"], [0, 1])
+                self.assertNotIn("00", indice["palavras"])
                 self.assertFalse((destino / "cnpj").exists())
                 self.assertFalse((destino / "socios").exists())
                 self.assertTrue(all((destino / nome).stat().st_size < gerador.LIMITE for nome in indice["arquivos"]))

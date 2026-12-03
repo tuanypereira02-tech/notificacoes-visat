@@ -2,7 +2,7 @@
 """Gera portal/fichas/ a partir de site-visat/, com PDF de teste e protocolo exclusivo da réplica.
 
 Uso: python3 ferramentas/preparar-replica.py [--check]
-Copia os arquivos rastreados abaixo. A base CNPJ é consultada no GitHub Pages. Não edite a saída:
+Copia os arquivos rastreados abaixo. O fluxo de publicação inclui a base CNPJ da mesma versão. Não edite a saída:
 as fichas continuam tendo site-visat/ como fonte. --check não escreve arquivos.
 """
 from __future__ import annotations
@@ -29,10 +29,11 @@ FILES = (
     "assets/portal-search.css", "assets/portal-search.js", "assets/rotulos-de-duracao.js",
     "css/teste/compacto-homologacao.css", "css/teste/ficha.css",
     "css/teste/localizador-empregador.css", "css/teste/modelo-final.css",
-    "data/agravos.json", "data/cbo-datasus-adicional.json", "data/cid-at.json",
+    "data/agravos.json", "data/cbo-ocupacoes.json", "data/cbo-datasus-adicional.json", "data/cid-at.json",
     "data/cid-dart.json", "data/cnae-correspondencias.json", "data/cnae-sinan.json",
+    "data/cnae-subclasses.json", "data/bairros.json",
     "data/cnes-atendimento.json", "data/cnes-rede-publica.json", "data/cnes-florianopolis.json", "data/direcionamentos.json",
-    "data/empresas-visat.json", "data/municipios.json",
+    "data/empresas-visat.json", "data/municipios.json", "data/municipios-fonte.json",
     "js/envio-ficha.js", "js/vendor/pdf-lib.min.js", "js/vendor/fontkit-1.1.1.min.js",
     "assets/fontes/OpenSans-Regular.ttf", "assets/fontes/OpenSans-Bold.ttf",
     "assets/fontes/LICENCA-OpenSans.txt", "js/vendor/LICENCA-fontkit.txt", "js/teste/pdf-protocolo.js",
@@ -43,6 +44,7 @@ FILES = (
     "js/teste/cid-qualificado.js", "js/teste/coerencia-ficha.js", "js/teste/datas-limite.js",
     "js/teste/formulario-acidente.js", "js/teste/layout-ficha.js",
     "js/teste/localizador-empregador.js", "js/teste/teclado-listas.js",
+    "js/teste/bloco-empregador.js", "css/bloco-empregador.css",
 )
 ROUTES = {
     "inicio": "index.html", "como-notificar": "como-notificar.html",
@@ -53,9 +55,8 @@ ROUTES = {
     "conheça-a-visat": "conheca.html",
 }
 EXTERNAL = [
-    "GitHub Pages: base CNPJ de Florianópolis.",
     "Google Fonts: tipografia, com fallback Roboto/Arial/sans-serif.",
-    "raw.githubusercontent.com: CSV de CBO e consulta genérica de CID-10.",
+    "raw.githubusercontent.com: consulta genérica de CID-10.",
     "ViaCEP: consulta opcional de CEP/endereço.",
     "BrasilAPI e Minha Receita: consultas cadastrais opcionais de empresas.",
     "Links de referência (SINAN, CELK e demais serviços) abrem serviços externos.",
@@ -320,7 +321,6 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     csp = re.search(r'<meta\s+http-equiv="Content-Security-Policy"[^>]*>', html, re.I)
     if not csp:
         raise ReplicaError("A fonte não contém a política de segurança esperada.")
-    html = replace_once(html, "connect-src 'self'", "connect-src 'self' https://tuanypereira02-tech.github.io/notificacoes-visat/site-visat/data/cnpj-floripa/", "CSP da base CNPJ")
     endpoint = endpoint_protocolo(sources[CONFIG_PROTOCOLO])
     if endpoint:
         html = replace_once(html, "connect-src 'self' ", f"connect-src 'self' {endpoint} {REDIRECT_PROTOCOLO} ", "CSP de protocolo")
@@ -345,7 +345,8 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     for asset in ("js/teste/app.js", "js/teste/formulario-acidente.js", "js/envio-ficha.js",
                   "js/teste/autopreenchimento.js", "js/teste/autopreenchimento-listas.js",
                   "js/teste/localizador-empregador.js"):
-        html = re.sub(r'(src="' + re.escape(asset) + r')\?v=[^"]+', r'\1?v=20261203-cadastros', html)
+        versao = sha(bundle[asset])[:12]
+        html = re.sub(r'(src="' + re.escape(asset) + r')\?v=[^"]+', rf'\g<1>?v={versao}', html)
     bundle["consulta-sites.html"] = html.encode()
     bundle["assets/replica-fichas.js"] = BOOTSTRAP.encode()
     bundle["assets/replica-fichas.css"] = (REPLICA_CSS + "\n".join(inline_styles)).encode()

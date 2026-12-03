@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Gera o índice estático de estabelecimentos ativos em Florianópolis."""
+"""Gera o índice estático de estabelecimentos ativos nos nove municípios da Grande Florianópolis."""
 import argparse
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 import csv
 from datetime import datetime, timezone
+import gzip
 import io
 import json
 import os
@@ -137,51 +138,67 @@ def normalizar(nome):
     return re.sub("[^A-Z0-9]+", " ", sem_acento.upper()).strip()
 
 
-def indice_busca(registros, saida):
-    grupos = defaultdict(list)
-    for cnpj, r in sorted(registros.items()):
-        nomes = sorted({normalizar(r["rs"]), normalizar(r["nf"])} - {""})
-        for prefixo in sorted({nome[:2].strip().lower() for nome in nomes}):
-            grupos[prefixo].append({"n": [n for n in nomes if n[:2].strip().lower() == prefixo],
-                                    "rs": r["rs"], "nf": r["nf"], "c": cnpj, "ba": r["ba"]})
+# Tabela de códigos municipais do IBGE; o dicionário Municipios.zip da Receita
+# usa códigos distintos. Homônimos em outros estados são eliminados pela UF.
+REGIAO = {
+    "FLORIANOPOLIS": "4205407", "SAO JOSE": "4216602", "PALHOCA": "4211900",
+    "BIGUACU": "4202305", "SANTO AMARO DA IMPERATRIZ": "4215703",
+    "GOVERNADOR CELSO RAMOS": "4206009", "ANTONIO CARLOS": "4201208",
+    "AGUAS MORNAS": "4200606", "SAO PEDRO DE ALCANTARA": "4217253",
+}
+CPF_NO_NOME = re.compile(r"(?<!\d)\d{3}[. ]?\d{3}[. ]?\d{3}[- ]?\d{2}(?!\d)")
+
+
+def nome_publico(nome):
+    return " ".join(CPF_NO_NOME.sub(" ", nome).split())
+
+
+def codigos_regionais(municipios):
+    codigos = {codigo: REGIAO[normalizar(nome)] for codigo, nome in municipios
+               if normalizar(nome) in REGIAO}
+    if set(codigos.values()) != set(REGIAO.values()):
+        raise ValueError("Dicionário de municípios da Receita incompleto para a região.")
+    return codigos
+
+
+def gravar_bloco(saida, nome, conteudo):
+    # Não incluir o instante da compressão: mesmas entradas geram bytes iguais.
+    dados = gzip.compress(json_bytes(conteudo), compresslevel=6, mtime=0)
+    if len(dados) > LIMITE:
+        raise ValueError(f"Arquivo excede o limite de 10 MB: {nome}")
+    (saida / nome).write_bytes(dados)
+    return len(dados)
+
+
+def indice_regional(estabelecimentos, empresas, saida):
+    (saida / "registros").mkdir()
+    (saida / "palavras").mkdir()
+    registros = {}
+    palavras = {}
     arquivos = {}
-    for prefixo, linhas in sorted(grupos.items()):
-        nome = f"busca/{prefixo}.json"
-        dados = json_bytes(linhas)
-        if len(dados) >= LIMITE:
-            raise ValueError(f"Arquivo excede o limite de 10 MB: {nome}")
-        path = saida / nome
-        path.parent.mkdir(exist_ok=True)
-        path.write_bytes(dados)
-        arquivos[nome] = len(dados)
-    return arquivos
+    por_cnpj = defaultdict(list)
+    por_inicial = defaultdict(lambda: defaultdict(list))
+    for identificador, cnpj in enumerate(sorted(estabelecimentos)):
+        linha = estabelecimentos[cnpj]
+        linha[1] = empresas[cnpj[:8]]
+        por_cnpj[cnpj[:2].lower()].append(linha)
+        termos = set(normalizar(linha[1] + " " + linha[2]).split())
+        for termo in termos:
+            por_inicial[termo[0]][termo].append(identificador)
+    inicio = 0
+    for prefixo, linhas in sorted(por_cnpj.items()):
+        arquivo = f"registros/{prefixo}.json.gz"
+        arquivos[arquivo] = gravar_bloco(saida, arquivo, linhas)
+        registros[prefixo] = {"arquivo": arquivo, "inicio": inicio, "total": len(linhas)}
+        inicio += len(linhas)
+    for inicial, termos in sorted(por_inicial.items()):
+        arquivo = f"palavras/{inicial.lower()}.json.gz"
+        ordenados = dict(sorted(termos.items()))
+        arquivos[arquivo] = gravar_bloco(saida, arquivo, ordenados)
+        for termo in ordenados:
+            palavras[termo[:2].lower()] = arquivo
+    return registros, palavras, arquivos
 
-
-def migrar_busca(destino):
-    caminho = destino / "indice.json"
-    indice = json.loads(caminho.read_bytes())
-    if "cnpj" not in indice:
-        raise ValueError("A base existente já contém somente o índice leve.")
-    if "busca" not in indice:
-        registros = {}
-        for nomes in indice["cnpj"].values():
-            for nome in nomes:
-                registros.update(json.loads((destino / nome).read_bytes()))
-        if len(registros) != indice["total_estabelecimentos"]:
-            raise ValueError("Total de estabelecimentos da base existente diverge do índice.")
-        arquivos = indice_busca(registros, destino)
-        indice["busca"] = {Path(nome).stem: nome for nome in arquivos}
-    antigos = set(indice["arquivos"]) - set(indice["busca"].values()) - {"indice.json"}
-    for chave in ("nomes", "cnpj", "socios", "legenda"):
-        indice.pop(chave, None)
-    indice["arquivos"] = sorted(["indice.json", *indice["busca"].values()])
-    indice["gerado_em"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    caminho.write_bytes(json_bytes(indice))
-    for nome in antigos:
-        (destino / nome).unlink()
-    for nome in ("cnpj", "socios"):
-        (destino / nome).rmdir()
-    print(f"Índice leve gerado com {len(indice['busca'])} arquivos.")
 
 def json_bytes(valor):
     return json.dumps(valor, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -250,9 +267,7 @@ def gerar(fonte, destino, *, partes=None):
         tabelas = {nome: dict(linhas(pasta, tmp, nome + ".zip", 2))
                    for nome in AUXILIARES}
         municipios = tabelas["Municipios"]
-        codigos = [cod for cod, nome in municipios.items() if normalizar(nome) == "FLORIANOPOLIS"]
-        if len(codigos) != 1:
-            raise ValueError(f"Esperado um código de Florianópolis em Municipios.zip, encontrados {len(codigos)}")
+        codigos = codigos_regionais(municipios.items())
         estabelecimentos = {}
         prioritarios = {}
         for i in range(10):
@@ -260,24 +275,24 @@ def gerar(fonte, destino, *, partes=None):
                 if row[5] != "02":
                     continue
                 cnpj = "".join(row[:3])
-                if row[20] == codigos[0]:
-                    estabelecimentos[cnpj] = dict(zip(EST, row))
+                if row[19] == "SC" and row[20] in codigos:
+                    estabelecimentos[cnpj] = [
+                        cnpj, "", nome_publico(row[4]), row[17], codigos[row[20]], row[3],
+                        row[11], row[18], " ".join(x for x in (row[13], row[14]) if x), row[15],
+                    ]
                 if prioritario(cnpj, ids):
                     prioritarios[cnpj] = dict(zip(EST, row))
         if not estabelecimentos:
-            raise ValueError("Nenhum estabelecimento ativo de Florianópolis foi encontrado.")
-        bases = {r["b"] for r in estabelecimentos.values()}
+            raise ValueError("Nenhum estabelecimento ativo da região foi encontrado.")
+        bases = {c[:8] for c in estabelecimentos}
         bases_cadastro = bases | {c[:8] for c in prioritarios}
         empresas = {}
         for i in range(10):
             for row in linhas(pasta, tmp, f"Empresas{i}.zip", len(EMP)):
                 if row[0] in bases_cadastro:
-                    empresas[row[0]] = dict(zip(EMP, row))
+                    empresas[row[0]] = nome_publico(row[1])
         if bases_cadastro - empresas.keys():
             raise ValueError("Há estabelecimentos sem empresa correspondente no mês selecionado.")
-
-        for registro in estabelecimentos.values():
-            registro["rs"] = empresas[registro["b"]]["rs"]
 
         total_socios = sum(
             row[0] in bases
@@ -287,12 +302,12 @@ def gerar(fonte, destino, *, partes=None):
         saida = tmp / "nova"
         saida.mkdir()
 
-        busca = indice_busca(estabelecimentos, saida)
-        arquivos = dict(busca)
+        registros, palavras, arquivos = indice_regional(estabelecimentos, empresas, saida)
         if prioridade:
             cadastro = {}
             for cnpj, registro in sorted(prioritarios.items()):
-                registro["rs"] = empresas[registro["b"]]["rs"]
+                registro["rs"] = empresas[registro["b"]]
+                registro["nf"] = nome_publico(registro["nf"])
                 registro["mu"] = municipios.get(registro["cm"], "")
                 cadastro[cnpj] = {campo: registro[campo] for campo in sorted(CAMPOS_PRIORIDADE)}
             faltantes = sorted(i for i in ids if not any(
@@ -311,7 +326,11 @@ def gerar(fonte, destino, *, partes=None):
             "referencia": mes, "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "total_empresas": len(bases), "total_estabelecimentos": len(estabelecimentos),
             "total_socios": total_socios,
-            "busca": {Path(nome).stem: nome for nome in busca},
+            "formato": 2, "url_fonte": FONTE, "situacao": "02",
+            "municipios": dict(sorted(Counter(linha[4] for linha in estabelecimentos.values()).items())),
+            "campos": ["cnpj", "razao_social", "nome_fantasia", "bairro", "ibge",
+                       "matriz_filial", "cnae", "cep", "logradouro", "numero"],
+            "registros": registros, "palavras": palavras,
             "arquivos": sorted([*arquivos, "indice.json"]),
         }
         anterior = destino / "indice.json"
@@ -344,13 +363,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fonte", default=os.environ.get("RECEITA_SHARE_URL", FONTE))
     parser.add_argument("--destino", type=Path, default=DESTINO)
-    parser.add_argument("--migrar-busca", action="store_true")
     args = parser.parse_args()
     try:
-        if args.migrar_busca:
-            migrar_busca(args.destino)
-        else:
-            gerar(args.fonte.rstrip("/") + "/", args.destino)
+        gerar(args.fonte.rstrip("/") + "/", args.destino)
     except (OSError, ValueError) as erro:
         print(f"ERRO: {erro}", file=sys.stderr)
         sys.exit(1)

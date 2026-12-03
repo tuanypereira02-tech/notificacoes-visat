@@ -1,2 +1,6 @@
 .cache-rfb/
 __pycache__/
+
+# O workflow inclui a base canônica no pacote temporário enviado ao Posit.
+/portal/**/cnpj-floripa/
+/portal/**/data/cnpj-*/

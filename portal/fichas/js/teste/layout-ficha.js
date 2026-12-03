@@ -230,6 +230,7 @@ const VISAT_ROTULOS = {
 };
 window.visatRotulosCurtos = function (raiz) {
   (raiz || document).querySelectorAll('.acidente-inline .field-label, .acidente-inline label').forEach(rotulo => {
+    if (rotulo.closest('[data-bloco-empregador]')) return;
     for (const no of rotulo.childNodes) {
       if (no.nodeType !== 3 || !no.textContent.trim()) continue;
       const texto = no.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\*$/, '');
@@ -244,6 +245,7 @@ window.aplicarLayoutRascunho = function(root) {
   window.visatSemPreenchimento(root);
   // CNAE: descrição longa ("72400 – Atividades de banco de dados...") ocupa meia linha, como os nomes de empresa.
   root.querySelectorAll('[data-key="cnae"], [data-key="cnaePrincipal"], #visat-cnae').forEach(campo => {
+    if (campo.closest('[data-bloco-empregador]')) return;
     let caixa = campo;
     while (caixa.parentElement && !caixa.parentElement.matches('.field-group, .draft-row, .visat-linha-campos, .pair-row')) caixa = caixa.parentElement;
     caixa.setAttribute('data-visat-peso', '2');
@@ -409,6 +411,7 @@ window.aplicarLayoutRascunho = function(root) {
    ['[data-key="unidAtendimento"]', 2], ['#profissional, #can-prof, #der-profissional, [id$="-prof"], [id$="-profissional"]', 2],
    ['[data-key="empresaPrincipal"], [data-key="razaoPrincipal"], [data-key="razaoPrinc"]', 2]]
     .forEach(([seletor, peso]) => root.querySelectorAll(seletor).forEach(campo => {
+      if (campo.closest('[data-bloco-empregador]')) return;
       let caixa = campo;
       while (caixa.parentElement && !caixa.parentElement.matches('.field-group, .draft-row, .visat-linha-campos, .pair-row')) caixa = caixa.parentElement;
       caixa.setAttribute('data-visat-peso', String(peso));
@@ -448,50 +451,12 @@ window.aplicarLayoutRascunho = function(root) {
 
   const emprego = [...root.querySelectorAll('.screen')].find(tela =>
     tela.querySelector('.screen-title')?.textContent === 'Trabalho e empregador');
-  const [trabalho, empregador, endereco] = emprego.querySelectorAll(':scope > .field-group > .visat-sequencia > .field-group');
+  const trabalho = emprego.querySelector(':scope > .field-group > .visat-sequencia > .field-group');
   emprego.querySelector('.screen-title').insertAdjacentHTML('afterend', '<p class="screen-sub">Ocupação, empresa ou empregador e endereço da empresa, como na ficha do Sinan.</p>');
   organizar(trabalho, [
     ['ocupacao', 'situacao'],
     ['tempoNum|tempoValor|tempoOcupacao|tempoOcup', 'ocupacaoAnterior']
   ]);
-  // Ordem da ficha do SINAN: 35 CNPJ/CPF, 36 nome, 37 CNAE, 38 UF, 39 município; 46 terceirizada; 47 CNAE, 48 CNPJ e 49 razão social da principal.
-  organizar(empregador, [
-    ['cnpj', 'empresa|empresaNome|razao', 'cnae'],
-    ['situacaoCadastral', 'matrizFilial', 'cnaeSecundario'],
-    ['ufEmp', 'munEmp', 'ibgeEmp'],
-    ['terceirizada']
-  ]);
-  const contratante = [];
-  if (campoDaGrade(empregador, 'cnaePrincipal|cnaePrinc')) contratante.push('cnaePrincipal|cnaePrinc');
-  contratante.push('cnpjPrincipal|cnpjPrinc', 'empresaPrincipal|razaoPrincipal|razaoPrinc');
-  organizar(empregador, [contratante]);
-  const linhaContratante = empregador.firstElementChild;
-  empregador.querySelector('[data-key="terceirizada"], [data-chips="terceirizada"]').closest('.draft-row').after(linhaContratante);
-  // Ordem da ficha do SINAN: 40 distrito, 41 bairro, 42 endereço, 43 número, 45 telefone.
-  organizar(endereco, [
-    ['bairroEmp|bairro', 'endEmp|endereco', 'numEmp|numero'],
-    ['telEmp|telefone', 'cepEmp']
-  ]);
-  // 46 terceirizada e 47 a 49 empresa principal vêm depois do telefone (45), como na ficha do SINAN.
-  const linhaTerceirizada = empregador.querySelector('[data-key="terceirizada"], [data-chips="terceirizada"]')?.closest('.draft-row');
-  if (linhaTerceirizada && endereco) {
-    const seguinte = linhaTerceirizada.nextElementSibling;
-    endereco.append(linhaTerceirizada);
-    if (seguinte && seguinte.classList.contains('draft-row') && seguinte.querySelector('[data-key*="rincipal"], [data-key*="rinc"]')) endereco.append(seguinte);
-  }
-  // Distrito do local de trabalho (ficha de material biológico) junto ao endereço do empregador.
-  const distrito = root.querySelector('[data-key="distEmp"]');
-  if (distrito && endereco && !endereco.contains(distrito)) {
-    const grupoAntigo = distrito.closest('.field-group');
-    const bairro = endereco.querySelector('[data-key="bairroEmp"], [data-key="bairro"]');
-    if (bairro) bairro.parentElement.before(distrito.parentElement);
-    else endereco.prepend(distrito.parentElement);
-    if (grupoAntigo && !grupoAntigo.querySelector('[data-key], [data-chips]')) {
-      const secao = grupoAntigo.closest('[data-visat-secao-complementar], section');
-      if (secao && secao !== grupoAntigo) secao.hidden = true;
-    }
-  }
-
   // Responsável pela notificação (rascunho VISAT): nome, função, e-mail e data juntos, no fim da ficha.
   (function grupoResponsavel() {
     const nome = root.querySelector('[data-key="profissional"], [data-key="investigador"]');

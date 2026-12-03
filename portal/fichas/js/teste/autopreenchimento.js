@@ -9,7 +9,7 @@
  * Consulta dados de apoio na ficha em uso.
  *   3. Calcula a idade a partir da data de nascimento.
  *   4. CEP de residência -> logradouro, bairro, município, UF e IBGE (ViaCEP).
- *   5. CNPJ do empregador / da empresa principal -> razão social, CNAE no código do Sinan e endereço (BrasilAPI; reserva: CNPJ.ws).
+ *   5. CNPJ do empregador / da empresa principal -> razão social, CNAE no código do Sinan e endereço (prioridades, índice regional, BrasilAPI e Minha Receita).
  *   6. Link direto: ?agravo=1-a&perfil=municipal já seleciona o agravo e o perfil; ?homologacao=1 marca o ambiente de teste.
  */
 (function () {
@@ -232,6 +232,7 @@
     const cep = campo(raiz, [chaveCep]);
     if (!cep || cep.dataset.autopreenchimentoCep) return;
     cep.dataset.autopreenchimentoCep = '1';
+    const gerenciado = !!cep.closest('[data-bloco-empregador]');
     cep.inputMode = 'numeric';
     cep.maxLength = 9;
     cep.placeholder = '00000-000';
@@ -278,7 +279,7 @@
     function enderecoInformado() {
       return ['uf', 'localidade', 'logradouro', 'bairro'].map(chave => dadosEndereco[chave]?.value.trim() || '');
     }
-    const numeroEndereco = campo(raiz, chaveCep === 'cep' ? ['numRes'] : ['numEmp', 'numero']);
+    const numeroEndereco = (gerenciado && raiz.querySelector('[data-endereco-numero]')) || campo(raiz, chaveCep === 'cep' ? ['numRes'] : ['numEmp', 'numero']);
     let ultimoCep = '';
     let consulta = 0;
 
@@ -295,7 +296,7 @@
       aviso(cep, '');
     }
 
-    if (chaveCep === 'cep') {
+    if (chaveCep === 'cep' || gerenciado) {
       for (const el of [...Object.values(dadosEndereco), numeroEndereco, cep].filter(Boolean)) {
         el.addEventListener('input', evento => { if (evento.isTrusted) fecharResultados(); });
         el.addEventListener('change', evento => { if (evento.isTrusted) fecharResultados(); });
@@ -342,14 +343,17 @@
         if (valor == null || valor === '') continue;
         const exemplo = el.dataset.visatValorTeste === el.value;
         // Texto parcial digitado (ex.: "madre") é completado pelo nome retornado.
-        const parcial = el.value && normalizar(valor).includes(normalizar(el.value));
-        if ((!editados.has(el) || !el.value || parcial) && definir(el, valor, exemplo || parcial)) {
+        const parcial = !gerenciado && el.value && normalizar(valor).includes(normalizar(el.value));
+        const padrao = el.dataset.visatPadrao === '1' && !editados.has(el);
+        if ((!editados.has(el) || !el.value || parcial) && definir(el, valor, exemplo || parcial || padrao)) {
           delete el.dataset.visatValorTeste;
+          delete el.dataset.visatPadrao;
           preenchidosPeloCep.set(el, el.value);
         } else if (normalizar(el.value) !== normalizar(valor)) {
           conflitantes.push(valor);
         }
       }
+      cep.dispatchEvent(new CustomEvent('visat:cep-localizado', { bubbles: true, detail: endereco }));
       aviso(cep, conflitantes.length
         ? 'CEP localizado. Dados digitados mantidos; endereço do CEP: ' +
           [endereco.logradouro, endereco.bairro, [endereco.localidade, endereco.uf].filter(Boolean).join('/')].filter(Boolean).join(' · ') + '.'
@@ -584,10 +588,12 @@
     cep.addEventListener('change', evento => { if (evento.isTrusted) buscar(); });
     // Colagem, preenchimento do navegador e ferramentas assistivas podem produzir
     // eventos diferentes. Ao sair da residência, confira o valor efetivamente exibido.
-    if (chaveCep === 'cep') cep.addEventListener('blur', buscar);
+    if (chaveCep === 'cep' || gerenciado) cep.addEventListener('blur', buscar);
   }
 
-  /* ---------- 5. CNPJ (BrasilAPI) ---------- */
+  window.visatConfigurarCep = configurarCep;
+
+  /* ---------- 5. CNPJ ---------- */
 
   function titulo(t) {
     var texto = String(t || '').trim().replace(/\s+/g, ' ');
@@ -603,22 +609,36 @@
   }
   window.visatTitulo = titulo;
 
-  async function consultarCnpj(n) {
+  let catalogoMunicipios;
+  async function ibgeDoCadastro(d) {
+    if (d.ibge || !d.municipio || !d.uf) return d;
+    if (!catalogoMunicipios) catalogoMunicipios = visatCarregarJsonApoio('municipios.json')
+      .catch(() => { catalogoMunicipios = null; return []; });
+    const normalizar = s => String(s || '').normalize('NFD').replace(/\p{M}/gu,'').toUpperCase();
+    const linha = (await catalogoMunicipios).find(m => m[2] === d.uf && normalizar(m[1]) === normalizar(d.municipio));
+    if (linha) d.ibge = linha[0];
+    return d;
+  }
+
+  async function consultarCnpj(valor) {
+    const n = normalizarCnpj(valor);
+    if (!cnpjValido(n)) throw new Error('CNPJ inválido');
     async function consultar(url) {
-      var resposta = await fetch(url + n, { signal: AbortSignal.timeout(5000), credentials: 'omit' });
+      var resposta = await fetch(url + n, { signal: AbortSignal.timeout(10000), credentials: 'omit', referrerPolicy: 'no-referrer' });
       if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
       var dados = await resposta.json();
       if (!dados.razao_social) throw new Error('Cadastro indisponível');
       return dados;
     }
 
-    var local = await window.visatCadastroPrioritario?.(n);
+    const prioritario = await window.visatCadastroPrioritario?.(n);
+    const local = prioritario || await window.visatCadastroReceitaLocal?.(n).catch(() => null);
     if (local) {
-      return { prioridade: true, nome: local.rs, fantasia: local.nf, cnae: local.cp, cep: local.cep,
-        matrizFilial: local.mf === '1' ? 'Matriz' : 'Filial',
-        uf: local.uf, municipio: local.mu, bairro: local.ba,
+      return ibgeDoCadastro({ prioridade: !!prioritario, cnpj: n, nome: local.rs, fantasia: local.nf, cnae: local.cp, cep: local.cep,
+        matrizFilial: String(local.mf) === '1' ? 'Matriz' : String(local.mf) === '2' ? 'Filial' : '',
+        uf: local.uf, municipio: local.mu, ibge: local.ibge, bairro: local.ba,
         tipoLogradouro: local.tl, logradouro: local.l, numero: local.n, complemento: local.co,
-        telefone: local.t1 && (local.d1 ? '(' + local.d1 + ') ' : '') + local.t1, email: local.em };
+        telefone: local.t1 && (local.d1 ? '(' + local.d1 + ') ' : '') + local.t1, email: local.em });
     }
     var d;
     try {
@@ -627,16 +647,17 @@
       d = await consultar('https://minhareceita.org/');
     }
     var telefone = String(d.ddd_telefone_1 || '');
-    return {
-      nome: d.razao_social, fantasia: d.nome_fantasia, cnae: d.cnae_fiscal, secundarios: d.cnaes_secundarios,
+    return ibgeDoCadastro({
+      cnpj: n, cnaeDescricao: d.cnae_fiscal_descricao, nome: d.razao_social, fantasia: d.nome_fantasia, cnae: d.cnae_fiscal, secundarios: d.cnaes_secundarios,
       cep: d.cep, situacao: d.descricao_situacao_cadastral, matrizFilial: d.descricao_identificador_matriz_filial,
       uf: d.uf, municipio: d.municipio, ibge: d.codigo_municipio_ibge, bairro: d.bairro,
       tipoLogradouro: d.descricao_tipo_de_logradouro, logradouro: d.logradouro, numero: d.numero,
       complemento: d.complemento, email: d.email,
       telefone: /^\d{10,11}$/.test(telefone) ? '(' + telefone.slice(0, 2) + ') ' + telefone.slice(2) : telefone,
       socios: Array.isArray(d.qsa) ? d.qsa : []
-    };
+    });
   }
+  window.visatConsultarCnpj = consultarCnpj;
 
   var empresasConsultadas = new WeakMap();
 
@@ -691,23 +712,26 @@
     if (!el || el.dataset.autopreenchimentoCnpj) return;
     el.dataset.autopreenchimentoCnpj = '1';
     var preenchidos = new Map();
+    for (const tipo of ['input', 'change', 'visat:escolha-manual']) {
+      raiz.addEventListener(tipo, evento => {
+        if (evento.isTrusted || tipo === 'visat:escolha-manual') preenchidos.delete(evento.target);
+      }, true);
+    }
     var consulta = 0;
     var opcoesCnae = null;
     const nomeEmpresa = destino.nome && campo(raiz,destino.nome);
     let divergencia;
+    let documentoPeloNome = '';
+    el.addEventListener('visat:empresa-selecionada', () => {
+      documentoPeloNome = normalizarCnpj(el.value);
+      if (nomeEmpresa?.value) preenchidos.set(nomeEmpresa, nomeEmpresa.value);
+    });
     function fecharDivergencia() { divergencia?.remove(); divergencia = null; }
     nomeEmpresa?.addEventListener('input', evento => {
       fecharDivergencia();
-      if (!evento.isTrusted || nomeEmpresa.value.trim()) return;
-      el.dispatchEvent(new Event('visat:trocar-empresa'));
+      if (!evento.isTrusted || !documentoPeloNome || normalizarCnpj(el.value) !== documentoPeloNome) return;
+      documentoPeloNome = '';
       limparCampo(el);
-      for (const [tipo,chaves] of Object.entries(destino)) {
-        if (tipo !== 'nome') {
-          const derivado = campo(raiz,chaves);
-          if (derivado) limparCampo(derivado);
-        }
-      }
-      limparCnaeSecundario();
     });
     function conferirNome(d) {
       if (!nomeEmpresa || !nomeEmpresa.value.trim()) return;
@@ -718,7 +742,7 @@
       divergencia.className = 'visat-divergencia';
       divergencia.setAttribute('role','group');
       const aviso = document.createElement('p');
-      aviso.textContent = 'O CNPJ informado pertence a '+d.nome+'. Atualizar o nome da empresa?';
+      aviso.textContent = 'O CNPJ informado pertence a '+d.nome+'. Atualizar?';
       divergencia.append(aviso);
       for (const rotulo of ['Atualizar','Manter']) {
         const botao = document.createElement('button');
@@ -731,6 +755,10 @@
       }
       nomeEmpresa.after(divergencia);
     }
+    nomeEmpresa?.addEventListener('change', evento => {
+      const registro = empresasConsultadas.get(el);
+      if (evento.isTrusted && registro && !divergencia && normalizarCnpj(el.value) === registro.cnpj) conferirNome(registro.dados);
+    });
     var blocoSocios;
     function removerSocios() {
       blocoSocios?.remove();
@@ -759,7 +787,10 @@
     }
     function preencher(chaves, valor) {
       var destino = campo(raiz, chaves);
-      if (definir(destino, valor)) preenchidos.set(destino, destino.value);
+      if (definir(destino, valor, destino?.dataset.visatPadrao === '1')) {
+        delete destino.dataset.visatPadrao;
+        preenchidos.set(destino, destino.value);
+      }
     }
     function limparCnaeSecundario() {
       var lista = destino.cnaeSecundario && campo(raiz, destino.cnaeSecundario);
@@ -771,7 +802,7 @@
     el.addEventListener('visat:bairro-sugerido', function (evento) {
       if (destino.bairro) preencher(destino.bairro, titulo(evento.detail));
     });
-    el.addEventListener('visat:trocar-empresa', function () {
+    function invalidarCadastro() {
       consulta++;
       fecharDivergencia();
       removerOpcoes();
@@ -779,31 +810,30 @@
       empresasConsultadas.delete(el);
       delete el.dataset.ultimoCnpj;
       delete el.dataset.cnpjConsultado;
+      documentoPeloNome = '';
+      // Limpe todos os campos ainda automáticos antes de notificar seus dependentes.
+      // Assim um município antigo não restaura a UF durante a mudança de empresa.
+      const limpar = [...preenchidos].filter(([controle, valor]) => controle.value === valor).map(([controle]) => controle);
       preenchidos.clear();
+      for (const controle of limpar) controle.value = '';
+      for (const controle of limpar) controle.dispatchEvent(new Event('input', { bubbles: true }));
+      const uf = destino.uf && campo(raiz, destino.uf);
+      if (uf && limpar.includes(uf) && !uf.value && uf.closest('[data-bloco-empregador]')) {
+        uf.dataset.visatPadrao = '1';
+        definir(uf, 'SC');
+      }
       limparCnaeSecundario();
       aviso(el, '');
-    });
-    el.addEventListener('input', function () {
-      var n = normalizarCnpj(el.value);
-      if (n === el.dataset.ultimoCnpj) return;
-      consulta++;
-      fecharDivergencia();
-      removerOpcoes();
-      removerSocios();
-      empresasConsultadas.delete(el);
-      delete el.dataset.ultimoCnpj;
-      preenchidos.forEach(function (valor, campo) {
-        if (campo.value === valor) limparCampo(campo);
-      });
-      preenchidos.clear();
-      limparCnaeSecundario();
-      delete el.dataset.cnpjConsultado;
-      aviso(el, '');
+    }
+    el.addEventListener('visat:trocar-empresa', invalidarCadastro);
+    el.addEventListener('input', function (evento) {
+      if (evento.isTrusted) documentoPeloNome = '';
+      if (normalizarCnpj(el.value) !== el.dataset.ultimoCnpj) invalidarCadastro();
     });
 
     function buscar() {
       var n = normalizarCnpj(el.value);
-      if (n.length !== 14 || el.dataset.ultimoCnpj === n) return; // CPF não entra na consulta de CNPJ.
+      if (el.dataset.tipoDocumento === 'cpf' || n.length !== 14 || el.dataset.ultimoCnpj === n) return; // CPF não entra na consulta de CNPJ.
       // Dígito verificador incorreto impede a consulta.
       if (!cnpjValido(n)) {
         aviso(el, 'CNPJ inválido. Confira o número informado.', true);
@@ -827,9 +857,16 @@
           conferirNome(d);
           if (destino.nome) preencher(destino.nome, titulo(d.nome));
           if (destino.cnae) preencher(destino.cnae, cnae);
-          if (destino.uf) preencher(destino.uf, d.uf);
+          const munDigitado = destino.municipio && campo(raiz, destino.municipio)?.value.trim();
+          const ibgeDigitado = destino.ibge && campo(raiz, destino.ibge)?.value.trim();
+          if (destino.uf && !(munDigitado && ibgeDigitado && ibgeSinan(d.ibge) !== ibgeDigitado))
+            preencher(destino.uf, d.uf);
           if (destino.municipio) preencher(destino.municipio, mun);
-          if (destino.ibge) preencher(destino.ibge, ibgeSinan(d.ibge));
+          const normalizarLocal = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').trim().toUpperCase();
+          const municipioAtual = destino.municipio && campo(raiz, destino.municipio)?.value;
+          const ufAtual = destino.uf && campo(raiz, destino.uf)?.value;
+          if (destino.ibge && normalizarLocal(municipioAtual) === normalizarLocal(mun) && normalizarLocal(ufAtual) === normalizarLocal(d.uf))
+            preencher(destino.ibge, ibgeSinan(d.ibge));
           if (destino.bairro) preencher(destino.bairro, titulo(d.bairro));
           if (destino.endereco) preencher(destino.endereco, titulo(logradouro));
           if (destino.numero) preencher(destino.numero, d.numero);
@@ -839,6 +876,7 @@
           if (destino.cep) preencher(destino.cep, d.cep);
           if (destino.situacao) preencher(destino.situacao, titulo(d.situacao || ''));
           if (destino.matrizFilial) preencher(destino.matrizFilial, titulo(d.matrizFilial || ''));
+          el.dispatchEvent(new CustomEvent('visat:cadastro-empregador', { bubbles: true, detail: d }));
           // CNAE secundário: atividades do CNPJ convertidas para a tabela do Sinan; a escolha substitui o CNAE.
           var selSecundario = destino.cnaeSecundario && campo(raiz, destino.cnaeSecundario);
           if (selSecundario && selSecundario.tagName === 'SELECT') {
@@ -936,9 +974,12 @@
     configurarCnpj(raiz, ['cnpjPrincipal', 'cnpjPrinc'], {
       nome: ['empresaPrincipal', 'razaoPrincipal', 'razaoPrinc'], cnae: ['cnaePrincipal', 'cnaePrinc'],
       uf: ['ufPrincipal'], municipio: ['munPrincipal'], ibge: ['ibgePrincipal'],
-      bairro: ['bairroPrincipal'], endereco: ['endPrincipal'], numero: ['numPrincipal'], cep: ['cepPrincipal']
+      bairro: ['bairroPrincipal'], endereco: ['endPrincipal'], numero: ['numPrincipal'], cep: ['cepPrincipal'],
+      telefone: ['telPrincipal']
     });
   }
+
+  window.visatMontarCadastroEmpregador = configurarEmpresas;
 
   /* ---------- aplicação nos formulários montados ---------- */
 
@@ -954,7 +995,7 @@
       logradouro: ['logRes'], bairro: ['bairroRes'], uf: ['ufRes'],
       localidade: ['munRes'], ibge: ['ibgeRes']
     });
-    configurarCep(raiz, 'cepEmp', {
+    if (!campo(raiz, ['cepEmp'])?.closest('[data-bloco-empregador]')) configurarCep(raiz, 'cepEmp', {
       logradouro: ['endEmp', 'endereco'], bairro: ['bairroEmp', 'bairro'],
       uf: ['ufEmp'], localidade: ['munEmp'], ibge: ['ibgeEmp']
     });

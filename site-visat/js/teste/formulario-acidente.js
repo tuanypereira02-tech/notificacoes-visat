@@ -302,7 +302,6 @@ function montarEmpregador(area) {
   const grupo = etapa.querySelector('.field-group');
   const opcoes = ['Sim', 'Não', 'Não se aplica', 'Ignorado'];
 
-  // Três blocos: trabalho da pessoa, empresa ou empregador e endereço da empresa.
   function bloco(titulo) {
     const secao = document.createElement('section');
     secao.className = 'visat-sequencia';
@@ -320,7 +319,6 @@ function montarEmpregador(area) {
     const campo = area.querySelector(chaves.map(chave => '[data-key="' + chave + '"], [data-chips="' + chave + '"]').join(', '));
     const caixa = campo?.closest('.unit-row')?.parentElement || campo?.parentElement ||
       criarCampo(chaves[0], rotulo, tipo, lista);
-    if (campo && ['uf', 'municipio', 'telefone'].includes(campo.dataset.key)) campo.dataset.key = chaves[0];
     caixa.querySelector('.field-label').textContent = rotulo;
     destino.append(caixa);
     return caixa;
@@ -341,63 +339,7 @@ function montarEmpregador(area) {
   avisoSemVinculo.textContent = 'Sem vínculo atual: informe o empregador da época do agravo, se conhecido.';
   trabalho.append(avisoSemVinculo);
 
-  // Ficha oficial do Sinan, "Dados da empresa contratante": 34 CNPJ/CPF, 35 nome, 36 CNAE, 37 UF, 38 município (IBGE),
-  // 40 bairro, 41 endereço, 42 número, 44 telefone, 45 terceirizada. O endereço é o da empresa (decisão VISAT 17/11/2026),
-  // preenchido pelo CNPJ; não há valor inicial (Florianópolis não vem marcado).
-  const empregador = bloco('Empresa ou empregador');
-  [
-    [['empresa', 'empresaNome', 'razao'], 'Empresa ou empregador (nome)'],
-    [['cnpj'], 'CNPJ ou CPF do empregador'],
-    [['cnae'], 'Atividade econômica (CNAE)']
-  ].forEach(item => incluir(empregador, item));
-  // Apoio à conferência (não são campos do Sinan): vêm do CNPJ consultado.
-  const auxiliar = (chave, rotulo) => {
-    const caixa = criarCampo(chave, rotulo);
-    const campo = caixa.querySelector('input');
-    campo.readOnly = true;
-    campo.placeholder = 'Preenchido pelo CNPJ';
-    caixa.dataset.visatOpcional = '';
-    empregador.append(caixa);
-    return caixa;
-  };
-  auxiliar('situacaoCadastral', 'Situação cadastral');
-  auxiliar('matrizFilial', 'Matriz ou filial');
-  const secundario = criarCampo('cnaeSecundario', 'CNAE secundário', 'text', ['x']);
-  secundario.querySelector('select').replaceChildren(new Option('Usar só se a atividade da pessoa for outra', ''));
-  secundario.dataset.visatOpcional = '';
-  secundario.dataset.visatSomenteTela = ''; // ferramenta de escolha: o CNAE escolhido sai no campo CNAE
-  empregador.append(secundario);
-  const uf = incluir(empregador, [['ufEmp', 'uf'], 'UF da empresa']);
-  const municipio = incluir(empregador, [['munEmp', 'municipio'], 'Município da empresa']);
-  const codigo = area.querySelector('[data-key="ibgeEmp"]')?.parentElement ||
-    criarCampo('ibgeEmp', 'Código IBGE da empresa');
-  codigo.querySelector('.field-label').textContent = 'Código IBGE da empresa';
-  codigo.classList.add('visat-codigo-derivado');
-  municipio.after(codigo);
-  const terceirizadaAnterior = area.querySelector('[data-key="terceirizada"], [data-chips="terceirizada"]');
-  terceirizadaAnterior?.parentElement.remove();
-  empregador.append(criarCampo('terceirizada', 'Empregador terceirizado?', 'text', opcoes));
-  const dadosContratante = [
-    [['empresaPrincipal', 'razaoPrincipal', 'razaoPrinc'], 'Nome da empresa principal (contratante)'],
-    [['cnpjPrincipal', 'cnpjPrinc'], 'CNPJ da empresa principal (contratante)']
-  ];
-  dadosContratante.push([['cnaePrincipal', 'cnaePrinc'], 'CNAE da empresa principal']);
-  for (const campo of dadosContratante) {
-    const caixa = incluir(empregador, campo);
-    caixa.dataset.showWhen = 'terceirizada=Sim';
-    caixa.hidden = true;
-  }
-
-  const endereco = bloco('Endereço da empresa');
-  const cep = area.querySelector('[data-key="cepEmp"]')?.parentElement || criarCampo('cepEmp', 'CEP da empresa');
-  cep.dataset.visatSomenteBusca = '';
-  endereco.append(cep);
-  [
-    [['bairroEmp', 'bairro'], 'Bairro da empresa'],
-    [['endEmp', 'endereco'], 'Endereço da empresa'],
-    [['numEmp', 'numero'], 'Número'],
-    [['telEmp', 'telefone'], '(DDD) Telefone da empresa', 'tel']
-  ].forEach(item => incluir(endereco, item));
+  window.visatBlocoEmpregador.montar(area, grupo);
 
   const cat = area.querySelector('[data-chips="cat"]');
   if (cat) grupo.append(cat.parentElement);
@@ -763,7 +705,7 @@ if (root.querySelector('[data-chips="afastamento"], [data-key="afastamento"]')) 
 }
 // Os modelos trazem textos fixos junto aos campos. Preserve os atalhos de consulta.
 root.querySelectorAll('p.field-help, p.hint-line').forEach(aviso => {
-  if (aviso.querySelector('a')) return;
+  if (aviso.closest('[data-bloco-empregador]') || aviso.querySelector('a')) return;
   if (aviso.id) root.querySelectorAll('[aria-describedby]').forEach(campo => {
     const ids = campo.getAttribute('aria-describedby').split(/\s+/).filter(id => id !== aviso.id);
     if (ids.length) campo.setAttribute('aria-describedby', ids.join(' '));
@@ -883,6 +825,10 @@ function limparBlocoOculto(bloco) {
     bloco.querySelectorAll('select[data-visat-lista-chips], select').forEach(sel => {
       if (!sel.dataset.key && sel.selectedIndex > 0) sel.selectedIndex = 0;
     });
+  }
+  if (bloco.hasAttribute('data-bloco-empregador')) {
+    window.visatBlocoEmpregador.resetar(bloco);
+    bloco.querySelectorAll('[data-key]').forEach(el => { state.values[el.dataset.key] = el.value; });
   }
   return mudou;
 }
@@ -1076,25 +1022,11 @@ function mascaraCpf(valor) {
   return d.replace(/^(\d{3})(\d{0,3})(\d{0,3})(\d{0,2}).*/, (m, a, b, c, e) =>
     [a, b, c].filter(Boolean).join('.') + (e ? '-' + e : ''));
 }
-function mascaraCnpjOuCpf(valor) {
-  let d = String(valor).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (/^\d{0,11}$/.test(d)) return mascaraCpf(d);
-  d = d.slice(0, 14);
-  return d.replace(/^([A-Z0-9]{2})([A-Z0-9]{0,3})([A-Z0-9]{0,3})([A-Z0-9]{0,4})([A-Z0-9]{0,2}).*/, (m, a, b, c, e, f) =>
-    [a, b, c].filter(Boolean).join('.') + (e ? '/' + e : '') + (f ? '-' + f : ''));
-}
 root.querySelectorAll('[data-mask="cpf"], #cpf').forEach((campo) => {
   campo.addEventListener('input', () => {
     campo.value = mascaraCpf(campo.value);
   });
 });
-root.querySelectorAll('[data-mask="cnpj"], [data-key="cnpj"], [data-key="cnpjPrincipal"], [data-key="cnpjPrinc"]').forEach((campo) => {
-  campo.setAttribute('inputmode', 'text');
-  campo.addEventListener('input', () => {
-    campo.value = mascaraCnpjOuCpf(campo.value);
-  });
-});
-
 function clearErrorFor(key) {
 const err = root.querySelector('[data-err="' + key + '"]');
 if (err) err.classList.remove('show');
@@ -1231,45 +1163,15 @@ function camposBasicosPendentes() {
   return pendentes;
 }
 
-function documentoValido(valor, tipo) {
-  const id = valor.toUpperCase().replace(/[.\/\s-]/g, '');
-  const cpf = tipo === 'cpf';
-  if (!(cpf ? /^\d{11}$/ : /^[A-Z0-9]{12}\d{2}$/).test(id) || /^(.)(\1)+$/.test(id)) return false;
-  const base = id.length - 2;
-  return [0, 1].every(passo => {
-    const tamanho = base + passo;
-    let soma = 0;
-    for (let i = 0; i < tamanho; i++) {
-      const peso = cpf ? tamanho + 1 - i : (tamanho - 1 - i) % 8 + 2;
-      soma += (id.charCodeAt(i) - 48) * peso;
-    }
-    const resto = soma % 11;
-    return Number(id[tamanho]) === (resto < 2 ? 0 : 11 - resto);
-  });
-}
-
-const seletorDocumentos = '[data-key="cpf"], [data-key="cnpj"], [data-key="cnpjPrincipal"], [data-key="cnpjPrinc"]';
-
 function documentosPendentes() {
-  const pendentes = [];
-  const campos = root.querySelectorAll(seletorDocumentos);
-  for (const campo of campos) {
-    const valor = campo.value.trim();
-    if (!valor || campo.closest('[hidden]')) continue;
-    const chave = campo.dataset.key;
-    const permiteCpf = chave === 'cpf' || chave === 'cnpj';
-    const digitos = valor.replace(/[.\/\s-]/g, '');
-    const tipo = chave === 'cpf' || (permiteCpf && /^\d{11}$/.test(digitos)) ? 'cpf' : 'cnpj';
-    if (documentoValido(valor, tipo)) continue;
-    const nome = chave === 'cpf' ? 'CPF da pessoa notificada'
-      : chave === 'cnpj' ? 'CPF ou CNPJ do empregador' : 'CNPJ da empresa principal';
-    pendentes.push({
-      tela: Number(campo.closest('.screen').dataset.screen),
-      rotulo: nome + ' inválido. Corrija ou deixe em branco.',
-      campo
-    });
+  const erros = window.visatBlocoEmpregador.validar(root);
+  const cpf = root.querySelector('#sinan-cpf');
+  if (cpf.value.trim() && !cpf.closest('[hidden]') && !window.visatBlocoEmpregador.documentoValido(cpf.value, 'cpf')) {
+    erros.push({ campo: cpf, mensagem: 'CPF da pessoa notificada inválido. Corrija ou deixe em branco.' });
   }
-  return pendentes;
+  return erros.map(({campo, mensagem}) => ({
+    campo, rotulo: mensagem, tela: Number(campo.closest('.screen').dataset.screen)
+  }));
 }
 
 function campoPorChave(chave) { return root.querySelector('[data-key="' + chave + '"]'); }
@@ -1564,11 +1466,19 @@ function addAnswer(field, value) {
 root.querySelectorAll('.screen[data-screen], [data-visat-secao-complementar]').forEach((screen) => {
   if (Number(screen.dataset.screen) > TOTAL) return;
 
-  const block = document.createElement('section');
-  block.className = 'pf-block';
-  const title = document.createElement('h3');
-  title.textContent = screen.querySelector('.screen-title').textContent;
-  block.appendChild(title);
+  const blocosDaTela = new Map();
+  function blocoDoCampo(origem) {
+    const secao = origem.closest('[data-bloco-empregador]') || screen;
+    if (!blocosDaTela.has(secao)) {
+      const block = document.createElement('section');
+      block.className = 'pf-block';
+      const title = document.createElement('h3');
+      title.textContent = secao.dataset.visatTituloPdf || secao.querySelector('h1, h2, h3, legend').textContent;
+      block.append(title);
+      blocosDaTela.set(secao, block);
+    }
+    return blocosDaTela.get(secao);
+  }
 
   screen.querySelectorAll('.field-label').forEach((fieldLabel) => {
     const secaoComplementar = fieldLabel.closest('[data-visat-secao-complementar]');
@@ -1579,6 +1489,7 @@ root.querySelectorAll('.screen[data-screen], [data-visat-secao-complementar]').f
     const labelText = fieldLabel.dataset.visatRotuloPdf || fieldLabel.textContent.trim();
     const following = fieldLabel.nextElementSibling;
     if (!following) return;
+    const block = blocoDoCampo(fieldLabel);
 
     if (following.matches('[data-chips]')) {
       const field = addField(block, labelText, opcional, fieldLabel);
@@ -1605,7 +1516,11 @@ root.querySelectorAll('.screen[data-screen], [data-visat-secao-complementar]').f
 
     if (fieldLabel instanceof HTMLLabelElement && fieldLabel.htmlFor) {
       const control = root.querySelector(`#${fieldLabel.htmlFor}`);
-      if (!control || (control.matches(seletorDocumentos) && control.closest('[hidden]'))) return;
+      if (!control || control.closest('[hidden]')) return;
+      if (control.dataset.visatPadrao === '1') {
+        const municipio = control.closest('[data-bloco-empregador]')?.querySelector('[data-key^="mun"]');
+        if (!municipio?.value.trim()) return;
+      }
       const field = addField(block, labelText, opcional, fieldLabel);
       if (control instanceof HTMLSelectElement) {
         const selected = control.value
@@ -1621,7 +1536,9 @@ root.querySelectorAll('.screen[data-screen], [data-visat-secao-complementar]').f
     }
   });
 
-  if (block.children.length > 1) blocks.appendChild(block);
+  for (const block of blocosDaTela.values()) {
+    if (block.children.length > 1) blocks.append(block);
+  }
 });
 }
 
