@@ -254,7 +254,15 @@ function protoEntregar_(aba, linha, dados, config) {
   const assunto = '[Notificação] '+numero+' – '+dados.tipo;
   const ficha = Utilities.newBlob(dados.bytes, 'application/pdf', numero+'.pdf');
   protoEnviarUmaVez_(celula, estado, 'visat', config.destino, assunto,
-    'Protocolo '+numero+'. Recebida em '+recebido+'. Ficha: '+dados.tipo+'. PDF anexo.',
+    ['Notificação recebida em '+recebido+'.',
+     'Protocolo: '+numero,
+     'Ficha: '+dados.tipo,
+     'Unidade notificadora: '+dados.unidade,
+     'E-mail informado para o comprovante: '+dados.email,
+     '',
+     'A ficha completa segue em PDF anexo.',
+     'Para acompanhamento, consulte este protocolo na planilha VISAT – Controle de protocolos de notificação:',
+     'https://docs.google.com/spreadsheets/d/'+config.id+'/edit'].join('\n'),
     {attachments:[ficha]}, config.dono);
   const recibo = 'Protocolo '+numero+'. Recebida em '+recebido+'. Ficha: '+dados.tipo+
     '. Unidade notificadora: '+dados.unidade+'. Guarde este número para contato com a VISAT: saudetrab.sms.pmf@floripa.sc.gov.br | (48) 3239-1589.';

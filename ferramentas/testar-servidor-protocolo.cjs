@@ -106,6 +106,10 @@ for(const [i,obj] of [a,b,c].entries()){
   assert.equal(institucional.assunto,'[Notificação] '+respostas[i].protocolo+' – '+obj.tipo);
   assert.equal(institucional.anexos.length,1);
   assert.ok(institucional.corpo.includes(respostas[i].protocolo));
+  assert.ok(institucional.corpo.includes(obj.unidade));
+  assert.ok(institucional.corpo.includes(obj.email));
+  assert.ok(institucional.corpo.includes("https://docs.google.com/spreadsheets/d/teste-id/edit"));
+  assert.ok(!recibo.corpo.includes("docs.google.com"));
   assert.equal(recibo.para,autor);
   assert.deepEqual(recibo.anexos,[]);
   assert.ok(!recibo.corpo.includes('Conteúdo fictício reservado'));
