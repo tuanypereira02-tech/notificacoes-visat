@@ -459,8 +459,8 @@
         botao.type = 'button';
         botao.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
         botao.addEventListener('click', function () {
-          if (r.registro) selecionar(d, r.registro);
-          else if (escolherCnpj(r.c) && r.ba) c.cnpj.dispatchEvent(new CustomEvent('visat:bairro-sugerido', { detail: r.ba }));
+          if (r.registro) selecionar(d, r.registro, texto);
+          else if (escolherCnpj(r.c, texto) && r.ba) c.cnpj.dispatchEvent(new CustomEvent('visat:bairro-sugerido', { detail: r.ba }));
         });
         li.append(botao);
         lista.append(li);
@@ -508,7 +508,7 @@
         if (local) nome.append(el('span', 'visat-loc-local', local));
         b.append(nome);
         if (!porNome) b.append(sel, linha2, linha3);
-        b.addEventListener('click', function () { selecionar(d, r); });
+        b.addEventListener('click', function () { selecionar(d, r, rotulo); });
         li.append(b);
         lista.append(li);
       });
@@ -517,7 +517,7 @@
       mais.textContent = 'Mostrar mais (' + Math.min(MAX_LISTA, res.length - limite) + ' de ' + (res.length - limite).toLocaleString('pt-BR') + ' restantes)';
     }
 
-    function escolherCnpj(cnpj) {
+    function escolherCnpj(cnpj, nome) {
       var atual = normalizarCnpj(c.cnpj.value);
       if (atual && !cnpj.startsWith(atual)) {
         avisoMunicipio.textContent = 'Confira o CNPJ já informado antes de selecionar outra empresa.';
@@ -526,6 +526,7 @@
       aplicando = true;
       try {
         escolhido = cnpj;
+        if (c.nome && nome) escrever(c.nome, nome);
         escrever(c.cnpj, fmtCnpj(cnpj));
       } finally {
         aplicando = false;
@@ -537,8 +538,8 @@
       return true;
     }
 
-    function selecionar(d, r) {
-      if (!escolherCnpj(r[0])) return;
+    function selecionar(d, r, nome) {
+      if (!escolherCnpj(r[0], nome)) return;
       var subs = d.cnaeSinan[r[3]] || [];
       var m = d.municipios[r[12]] || [];
       var valores = {

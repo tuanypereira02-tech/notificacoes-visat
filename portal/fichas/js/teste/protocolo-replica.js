@@ -36,7 +36,6 @@
         <p>A ficha completa em PDF será enviada à VISAT (saudetrab.sms.pmf@gmail.com).</p>
         <fieldset><legend>Recebimento do protocolo</legend>
           <label>E-mail do profissional ou da unidade notificadora<input name="email" required maxlength="254" type="email" autocomplete="off" spellcheck="false"></label>
-          <label>Digite o e-mail novamente<input name="confirmacao" required maxlength="254" type="email" autocomplete="off" spellcheck="false"></label>
         </fieldset>
         <p class="protocolo-lgpd">Os dados desta ficha são enviados somente à VISAT/SMS Florianópolis, para fins de vigilância em saúde (notificação compulsória – Lei nº 6.259/1975 e LGPD, art. 7º, II, e art. 11, II, b). O endereço informado recebe um comprovante por e-mail com o número do protocolo, sem a ficha em anexo.</p>
         <p class="protocolo-estado" role="status" aria-live="polite"></p>
@@ -45,7 +44,6 @@
       </form>`;
     const form = dialogo.querySelector('form');
     const email = form.elements.email;
-    const confirmacao = form.elements.confirmacao;
     const confirmar = form.querySelector('[type=submit]');
     const corrigir = form.querySelector('.protocolo-secundario');
     const status = form.querySelector('[role=status]');
@@ -81,7 +79,7 @@
       document.documentElement.classList.remove('protocolo-aberto');
       if (pdf) pdf.fill(0);
       pdf = null;
-      email.value = confirmacao.value = '';
+      email.value = '';
       dialogo.replaceChildren();
     }
     function corrigirFicha() {
@@ -97,11 +95,9 @@
       const endereco = email.value.trim();
       email.setCustomValidity(/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(endereco)
         ? '' : 'Informe um endereço de e-mail válido.');
-      const iguais = endereco.toLowerCase() === confirmacao.value.trim().toLowerCase();
-      confirmacao.setCustomValidity(iguais ? '' : 'Os e-mails devem ser iguais.');
       if (!form.reportValidity()) return;
       enviando = true;
-      confirmar.disabled = corrigir.disabled = email.disabled = confirmacao.disabled = true;
+      confirmar.disabled = corrigir.disabled = email.disabled = true;
       status.textContent = 'Enviando a notificação. Aguarde.';
       const controle = new AbortController();
       const tempo = setTimeout(() => controle.abort(), 90000);
@@ -131,13 +127,12 @@
       const recibo = document.createElement('section');
       recibo.className = 'protocolo-recibo';
       recibo.innerHTML = '<h2 tabindex="-1">Notificação enviada</h2><p role="status"></p><button type="button">Voltar à consulta</button>';
-      recibo.querySelector('p').textContent = 'Protocolo ' + dados.protocolo + '. O comprovante foi enviado para ' + dados.emailMascarado + '.';
+      recibo.querySelector('p').textContent = 'Protocolo ' + dados.protocolo + '. O comprovante foi enviado para ' + endereco + '.';
       recibo.querySelector('button').onclick = voltar;
       raiz.replaceChildren(recibo);
       recibo.querySelector('h2').focus();
     };
     email.oninput = () => email.setCustomValidity('');
-    confirmacao.oninput = () => confirmacao.setCustomValidity('');
     document.body.append(dialogo);
     document.documentElement.classList.add('protocolo-aberto');
     dialogo.showModal();

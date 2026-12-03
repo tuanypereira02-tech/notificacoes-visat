@@ -1491,7 +1491,7 @@ function showScreen(n) {
   renderProgress();
   counter.textContent = revisao ? 'Ficha concluída' : 'Ficha de notificação';
   btnVoltar.hidden = true;
-  btnContinuar.textContent = usarProtocolo ? 'Revisar notificação' : 'Finalizar ficha';
+  btnContinuar.textContent = usarProtocolo ? 'Revisar notificação e enviar' : 'Finalizar ficha';
   if (indiceFicha) indiceFicha.hidden = revisao;
   if (revisao) buildSummary();
   const destino = revisao
