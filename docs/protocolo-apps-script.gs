@@ -186,6 +186,9 @@ function protoObterRegistro_(aba, dados, props) {
   const linha = total+1;
   if (linha > aba.getMaxRows()) aba.insertRowsAfter(aba.getMaxRows(), 100);
   const registro = [numero,agora,dados.tipo,protoCelula_(dados.unidade),dados.cnes,protoCelula_(dados.email),dados.hash,'Recebida','','',agora,''];
+  // Limpar valores no Sheets preserva notas. Inicializar a nova identidade antes de gravar a linha.
+  aba.getRange(linha,1).setNote('');
+  protoGuardarNota_(aba.getRange(linha,7), {protocolo:numero, hash:dados.hash});
   aba.getRange(linha,1,1,registro.length).setValues([registro]);
   SpreadsheetApp.flush();
   return linha;
@@ -201,6 +204,14 @@ function protoGuardarNota_(celula, estado) {
   SpreadsheetApp.flush();
 }
 
+function protoMensagemEnviada_(para, assunto, dono) {
+  const numero = assunto.match(/VISAT-\d{4}-\d{6}-\d/)[0];
+  const conversas = GmailApp.search('in:sent subject:"'+numero+'"',0,30);
+  return conversas.some(c => c.getMessages().some(m =>
+    !m.isDraft() && m.getSubject() === assunto && protoEndereco_(m.getTo()) === protoEndereco_(para) &&
+    protoEndereco_(m.getFrom()).toLowerCase() === dono));
+}
+
 // O ID do rascunho guardado antes do envio permite tentar novamente o mesmo e-mail.
 function protoEnviarUmaVez_(celula, estado, chave, para, assunto, corpo, opcoes, dono) {
   const etapa = estado[chave] || {};
@@ -213,12 +224,7 @@ function protoEnviarUmaVez_(celula, estado, chave, para, assunto, corpo, opcoes,
       rascunho = null;
     }
     if (!rascunho) {
-      const protocolo = assunto.match(/VISAT-\d{4}-\d{6}-\d/)[0];
-      // A busca do Gmail agrupa conversas. Conferir a mensagem e o destinatário exatos.
-      const conversas = GmailApp.search('in:sent to:"'+para+'" subject:"'+protocolo+'"',0,30);
-      const enviado = conversas.some(c => c.getMessages().some(m =>
-        !m.isDraft() && m.getSubject() === assunto && protoEndereco_(m.getTo()) === protoEndereco_(para) &&
-        protoEndereco_(m.getFrom()).toLowerCase() === dono));
+      const enviado = protoMensagemEnviada_(para, assunto, dono);
       if (!enviado) throw Error('Aguardando confirmação da mensagem');
     }
   } else {
@@ -249,9 +255,21 @@ function protoEntregar_(aba, linha, dados, config) {
   const registro = aba.getRange(linha,1,1,2).getValues()[0];
   const numero = registro[0], data = registro[1];
   if (!conferirProtocolo(numero)) throw Error('Protocolo inconsistente');
-  const celula = aba.getRange(linha,7), estado = protoLerNota_(celula);
+  const celula = aba.getRange(linha,7);
+  let estado = protoLerNota_(celula);
   const recebido = protoData_(data,'dd/MM/yyyy')+' às '+protoData_(data,'HH:mm');
   const assunto = '[Notificação] '+numero+' – '+dados.tipo;
+  if (estado.protocolo !== numero || estado.hash !== dados.hash) {
+    // Notas antigas sem identificação exigem evidência do protocolo no Gmail.
+    const anterior = estado;
+    estado = {protocolo:numero, hash:dados.hash};
+    for (const [chave, para, titulo] of [['visat',config.destino,assunto], ['recibo',dados.email,'Comprovante '+numero]]) {
+      if (protoMensagemEnviada_(para,titulo,config.dono)) estado[chave] = {enviado:true};
+      else if (!anterior.protocolo && anterior[chave]?.id) estado[chave] = {id:anterior[chave].id};
+      else if (!anterior.protocolo && anterior[chave]?.enviado) throw Error('Entrega anterior requer conferência');
+    }
+    protoGuardarNota_(celula, estado);
+  }
   const ficha = Utilities.newBlob(dados.bytes, 'application/pdf', numero+'.pdf');
   protoEnviarUmaVez_(celula, estado, 'visat', config.destino, assunto,
     ['Notificação recebida em '+recebido+'.',
