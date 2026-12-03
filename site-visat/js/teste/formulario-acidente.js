@@ -1426,10 +1426,6 @@ async function finalizarFicha(confirmou = false) {
   if (conferindoCoerencia) return;
   persistInputs();
   const pendencias = pendenciasParaFinalizar();
-  if (confirmou && !pendencias.length) {
-    showScreen(TOTAL + 1);
-    return;
-  }
   conferindoCoerencia = true;
   btnContinuar.disabled = true;
   btnVoltar.disabled = true;
@@ -1437,7 +1433,12 @@ async function finalizarFicha(confirmou = false) {
   area.inert = true;
   let avisos;
   try {
-    avisos = await verificarCoerencia();
+    if (usarProtocolo && residencia.value === 'BR' && !await window.visatConferirMunicipioResidencia?.(root)) {
+      const campo = root.querySelector('#sinan-mun-res');
+      pendencias.push({ campo, tela: Number(campo.closest('.screen').dataset.screen),
+        rotulo: 'Selecione o município de residência na lista para vincular a UF e o código IBGE ao protocolo.' });
+    }
+    avisos = confirmou ? [] : await verificarCoerencia();
   } finally {
     conferindoCoerencia = false;
     btnContinuar.disabled = false;
@@ -1470,6 +1471,9 @@ function showScreen(n) {
     buildPrint();
     window.VisatProtocolo.abrir({
       raiz: root, areaPdf: root.querySelector('#printArea'), tipo: agravoDaFicha(), nomePdf: nomePdfFinal(),
+      dataNotificacao: root.querySelector('#sinan-data-notif').value,
+      residenciaExterior: residencia.value === 'exterior',
+      ibgeResidencia: residencia.value === 'exterior' ? '000000' : root.querySelector('#sinan-ibge-res').value,
       unidade: root.querySelector('#sinan-unid').value, cnes: root.querySelector('#sinan-cod-unid').value,
       voltar: onVoltar, concluir() {
         state.values = {};

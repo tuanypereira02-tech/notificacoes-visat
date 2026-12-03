@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const dono = 'visat@example.org', destino = 'equipe@example.org', autor = 'teste@example.org';
 const notas = new Map(), props = new Map(), rascunhos = new Map(), enviados = [];
 let ocupado = false, interceptar, falhaNoRecibo = false, sequenciaRascunho = 0;
-const relogio = new Date('2026-12-02T13:00:00-03:00');
+const relogio = new Date('2026-12-04T13:00:00-03:00');
 function dataExibida(valor) {
   if (!(valor instanceof Date)) return String(valor ?? '');
   return valor.toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo'}).replace(',','');
@@ -25,7 +25,7 @@ class Aba {
     return {
       getSheet:()=>aba, getRow:()=>l, getColumn:()=>c, getLastColumn:()=>c+w-1, getLastRow:()=>l+h-1,
       getNumRows:()=>h,getNumColumns:()=>w,getNote:()=>notas.get(id),
-      setNote:v=>notas.set(id,v),getValue:()=>linha()[c-1],getDisplayValue:()=>dataExibida(linha()[c-1]),
+      setNumberFormat:f=>assert.equal(f,'@'), setNote:v=>notas.set(id,v),getValue:()=>linha()[c-1],getDisplayValue:()=>dataExibida(linha()[c-1]),
       setValue:v=>{ linha()[c-1]=v; },
       getValues:()=>Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>this.valores[l-1+i]?.[c-1+j])),
       getDisplayValues(){return this.getValues().map(r=>r.map(dataExibida));},
@@ -53,7 +53,7 @@ const ambiente = {
   Utilities:{
     DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(alg,bytes)=>Array.from(crypto.createHash(alg).update(Buffer.from(bytes)).digest()),
     base64Decode:v=>Array.from(Buffer.from(v,'base64')),newBlob:(bytes,tipo,nome)=>({bytes,tipo,nome}),
-    formatDate:(d,z,formato)=>formato==='yyyy'?String(d.getUTCFullYear()):formato==='HH:mm'?'13:00':'02/12/'+d.getUTCFullYear()
+    formatDate:(d,z,formato)=>formato==='yyyy-MM-dd'?d.toISOString().slice(0,10):formato==='yyyy'?String(d.getUTCFullYear()):formato==='HH:mm'?'13:00':'02/12/'+d.getUTCFullYear()
   },
   ContentService:{MimeType:{JSON:'json'},createTextOutput:json=>({setMimeType:()=>JSON.parse(json)})},
   GmailApp:{
@@ -75,7 +75,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'../docs/protocolo-apps-scri
 const controle=new Aba('Protocolos',vm.runInContext('PROTO_CAMPOS',ctx));
 const historico=new Aba('Histórico',vm.runInContext('PROTO_AUDITORIA',ctx));
 const notificar=(tipo='Acidente de trabalho')=>({
-  acao:'enviarProtocolo',tipo,unidade:'Unidade [TESTE]',cnes:'0123456',email:autor,confirmacaoEmail:autor,
+  acao:'enviarProtocolo',dataNotificacao:'2026-12-03',ibgeResidencia:'420540',residenciaExterior:false,tipo,unidade:'Unidade [TESTE]',cnes:'0123456',email:autor,confirmacaoEmail:autor,
   pdf:Buffer.from('%PDF-1.7\n [TESTE] Conteúdo fictício reservado '+tipo+'\n%%EOF').toString('base64')
 });
 const enviar=d=>ctx.doPostProtocolo({postData:{contents:JSON.stringify(d)}});
@@ -83,6 +83,10 @@ const a=notificar(), b=notificar('Acidente de trabalho com exposição a materia
 // O operador limpou os valores de uma linha antiga, preservando as notas.
 notas.set('Protocolos/2/7', JSON.stringify({visat:{enviado:true}, recibo:{enviado:true}}));
 notas.set('Protocolos/2/1', JSON.stringify({campos:['Encerrada']}));
+b.dataNotificacao='2026-12-04';
+b.ibgeResidencia='421660';
+c.residenciaExterior=true;
+c.ibgeResidencia='000000';
 let concorrente;
 interceptar=()=>{concorrente=enviar(b);};
 const primeiro=enviar(a);
@@ -98,7 +102,7 @@ assert.equal(enviar(c).ok,false);
 const terceiro=enviar(c);
 const respostas=[primeiro,segundo,terceiro];
 assert.ok(respostas.every(r=>r.ok));
-assert.deepEqual(respostas.map(r=>r.protocolo),['VISAT-2026-000001-3','VISAT-2026-000002-1','VISAT-2026-000003-0']);
+assert.deepEqual(respostas.map(r=>r.protocolo),['0312202642054001','0412202642166002','0312202600000003']);
 notas.set('Protocolos/2/7', JSON.stringify({visat:{enviado:true}, recibo:{enviado:true}}));
 assert.equal(enviar(a).protocolo,primeiro.protocolo);
 assert.equal(enviados.length,6);
@@ -111,7 +115,13 @@ ambiente.GmailApp.search=pesquisar;
 assert.equal(enviar({...a,email:'outra@example.org',confirmacaoEmail:'outra@example.org'}).ok,false);
 assert.equal(enviar({...a,confirmacaoEmail:'outra@example.org'}).ok,false);
 assert.equal(enviar({...a,tipo:'Outra ficha livre'}).ok,false);
-assert.equal(ctx.conferirProtocolo(primeiro.protocolo.slice(0,-1)+'5'),false);
+assert.equal(ctx.conferirProtocolo('3102202642054001'),false);
+assert.equal(ctx.conferirProtocolo('VISAT-2026-000001-3'),true);
+assert.equal(ctx.conferirProtocolo('VISAT-2026-000001-5'),false);
+assert.equal(enviar({...a,ibgeResidencia:'421660'}).ok,false);
+assert.equal(enviar({...a,ibgeResidencia:'000000'}).ok,false);
+assert.equal(enviar({...a,residenciaExterior:true}).ok,false);
+assert.equal(enviar({...a,dataNotificacao:'2026-02-30'}).ok,false);
 assert.equal(ctx.conferirProtocolo('VISAT-2026-000000-0'),false);
 assert.equal(controle.valores.length,4);
 assert.equal(enviados.length,6);
@@ -137,9 +147,15 @@ campo.setValue('Em análise');
 ctx.aoEditarControleVisat({source:planilha,range:campo,oldValue:'Recebida',value:'Em análise'});
 assert.deepEqual(historico.valores[1].slice(0,4),[primeiro.protocolo,'Situação','Recebida','Em análise']);
 relogio.setUTCFullYear(2027);
-const outro=enviar(notificar('Dermatoses ocupacionais'));
+const outro=enviar({...notificar('Dermatoses ocupacionais'),dataNotificacao:'2027-01-01'});
 assert.equal(outro.ok,true);
-assert.match(outro.protocolo,/^VISAT-2027-000001-\d$/);
+assert.equal(outro.protocolo,'0101202742054001');
+props.set('VISAT_SEQUENCIA_2026','99');
+assert.equal(enviar(notificar('Pneumoconioses')).protocolo,'03122026420540100');
+// A data da ficha pode ser anterior ao ano do recebimento.
+assert.equal(enviar(notificar('Câncer relacionado ao trabalho')).protocolo,'03122026420540101');
+props.delete('VISAT_SEQUENCIA_2026');
+assert.equal(enviar(notificar('Distúrbio de voz relacionado ao trabalho')).protocolo,'03122026420540102');
 assert.equal(ctx.conferirProtocolo(outro.protocolo),true);
 
 // Endereços e anexos fictícios, com entrega apenas no Gmail simulado acima.

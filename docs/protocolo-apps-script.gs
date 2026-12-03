@@ -88,28 +88,45 @@ function digitoProtocolo(anoSequencial) {
   return complemento > 9 ? 0 : complemento;
 }
 
-function conferirProtocolo(numero) {
-  const m = /^VISAT-(\d{4})-(\d{6})-(\d)$/.exec(numero);
-  return Boolean(m && Number(m[2]) > 0 && digitoProtocolo(m[1]+m[2]) === Number(m[3]));
+function protoDataNotificacaoValida_(iso) {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso < '1900-01-01') return false;
+  const data = new Date(iso+'T12:00:00Z');
+  return !isNaN(data.getTime()) && data.toISOString().slice(0,10) === iso;
 }
 
-function protoReservarNumero_(aba, ano, props) {
+// O formato anterior continua legível para histórico e reenvio.
+function protoPartesNumero_(numero) {
+  const antigo = /^VISAT-(\d{4})-(\d{6})-(\d)$/.exec(numero);
+  if (antigo && Number(antigo[2]) > 0 && digitoProtocolo(antigo[1]+antigo[2]) === Number(antigo[3])) {
+    return {ano:antigo[1], sequencia:Number(antigo[2])};
+  }
+  const m = /^(\d{2})(\d{2})(\d{4})(\d{6})(0[1-9]|[1-9]\d{1,5})$/.exec(numero);
+  if (!m || !protoDataNotificacaoValida_(m[3]+'-'+m[2]+'-'+m[1])) return null;
+  return {ano:m[3], sequencia:Number(m[5])};
+}
+
+function conferirProtocolo(numero) {
+  return typeof numero === 'string' && Boolean(protoPartesNumero_(numero));
+}
+
+function protoReservarNumero_(aba, dados, props) {
+  const [ano,mes,dia] = dados.dataNotificacao.split('-');
   const chave = 'VISAT_SEQUENCIA_' + ano;
   let maior = Number(props.getProperty(chave) || 0);
   if (!Number.isInteger(maior) || maior < 0) throw Error('Sequência inválida');
   const linhas = aba.getLastRow()-1;
   if (linhas > 0) {
     for (const [numero] of aba.getRange(2,1,linhas,1).getDisplayValues()) {
-      if (!numero.startsWith('VISAT-'+ano+'-')) continue;
-      if (!conferirProtocolo(numero)) throw Error('Sequência inconsistente');
-      maior = Math.max(maior, Number(numero.split('-')[2]));
+      if (!numero) continue;
+      const partes = protoPartesNumero_(numero);
+      if (!partes) throw Error('Sequência inconsistente');
+      if (partes.ano === ano) maior = Math.max(maior, partes.sequencia);
     }
   }
   if (maior >= 999999) throw Error('Sequência anual esgotada');
-  const seq = String(maior+1).padStart(6, '0');
-  // Uma interrupção após a reserva pode deixar um número sem uso.
-  props.setProperty(chave, String(maior+1));
-  return 'VISAT-'+ano+'-'+seq+'-'+digitoProtocolo(ano+seq);
+  const proximo = maior+1;
+  props.setProperty(chave, String(proximo));
+  return dia+mes+ano+dados.ibgeResidencia+String(proximo).padStart(2,'0');
 }
 
 function protoValidar_(d) {
@@ -125,7 +142,13 @@ function protoValidar_(d) {
   if (bytes.length < 10 || bytes.slice(0,5).map(n => String.fromCharCode(n)).join('') !== '%PDF-') throw Error('PDF inválido');
   const resumo = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
   const hash = resumo.map(b => (b & 255).toString(16).padStart(2,'0')).join('');
-  return {tipo:d.tipo, unidade:d.unidade.trim(), cnes:d.cnes, email:email, bytes:bytes, hash:hash};
+  // Abas antigas ainda podem repetir a entrega de uma ficha já registrada pelo hash.
+  const temFormatoNovo = d.dataNotificacao !== undefined || d.ibgeResidencia !== undefined || d.residenciaExterior !== undefined;
+  if (temFormatoNovo && (!protoDataNotificacaoValida_(d.dataNotificacao) ||
+      d.dataNotificacao > protoData_(new Date(),'yyyy-MM-dd') || typeof d.ibgeResidencia !== 'string' ||
+      typeof d.residenciaExterior !== 'boolean' || !(d.residenciaExterior ? d.ibgeResidencia === '000000' :
+        /^[1-5]\d{5}$/.test(d.ibgeResidencia)))) throw Error('Data ou IBGE de residência inválido');
+  return {dataNotificacao:d.dataNotificacao, ibgeResidencia:d.ibgeResidencia, tipo:d.tipo, unidade:d.unidade.trim(), cnes:d.cnes, email:email, bytes:bytes, hash:hash};
 }
 
 function protoCelula_(valor) {
@@ -148,7 +171,7 @@ function doPostProtocolo(e) {
     if (!post || post.contents.length > 13*1024*1024) throw Error('Tamanho inválido');
     dados = protoValidar_(JSON.parse(post.contents));
   } catch (erro) {
-    return protoJson_({ok:false,erro:'Confira a unidade, o CNES, o PDF e os dois campos de e-mail.'});
+    return protoJson_({ok:false,erro:'Confira a data da notificação, a residência, a unidade, o CNES, o PDF e o e-mail.'});
   }
   const trava = LockService.getScriptLock();
   if (!trava.tryLock(25000)) return protoJson_({ok:false,erro:'Há um recebimento em andamento. Aguarde e tente novamente nesta tela.'});
@@ -177,16 +200,23 @@ function protoObterRegistro_(aba, dados, props) {
   const existente = total > 1 && aba.getRange(2,7,total-1,1).createTextFinder(dados.hash).matchEntireCell(true).findNext();
   if (existente) {
     const linha = existente.getRow();
+    const numero = aba.getRange(linha,1).getDisplayValue();
+    if (dados.dataNotificacao && !numero.startsWith('VISAT-')) {
+      const prefixo = dados.dataNotificacao.split('-').reverse().join('') + dados.ibgeResidencia;
+      if (!numero.startsWith(prefixo)) throw Error('Dados do protocolo divergentes');
+    }
     const [tipo,unidade,cnes,email] = aba.getRange(linha,3,1,4).getDisplayValues()[0];
     if (protoEndereco_(email) !== protoEndereco_(dados.email) || tipo !== dados.tipo || cnes !== dados.cnes || unidade !== dados.unidade) throw Error('Divergência no reenvio');
     return linha;
   }
+  if (!dados.dataNotificacao) throw Error('Atualize a ficha da réplica');
   const agora = new Date();
-  const numero = protoReservarNumero_(aba, protoData_(agora,'yyyy'), props);
+  const numero = protoReservarNumero_(aba, dados, props);
   const linha = total+1;
   if (linha > aba.getMaxRows()) aba.insertRowsAfter(aba.getMaxRows(), 100);
   const registro = [numero,agora,dados.tipo,protoCelula_(dados.unidade),dados.cnes,protoCelula_(dados.email),dados.hash,'Recebida','','',agora,''];
   // Limpar valores no Sheets preserva notas. Inicializar a nova identidade antes de gravar a linha.
+  aba.getRange(linha,1).setNumberFormat('@');
   aba.getRange(linha,1).setNote('');
   protoGuardarNota_(aba.getRange(linha,7), {protocolo:numero, hash:dados.hash});
   aba.getRange(linha,1,1,registro.length).setValues([registro]);
@@ -205,7 +235,7 @@ function protoGuardarNota_(celula, estado) {
 }
 
 function protoMensagemEnviada_(para, assunto, dono) {
-  const numero = assunto.match(/VISAT-\d{4}-\d{6}-\d/)[0];
+  const numero = assunto.split(' ')[1];
   const conversas = GmailApp.search('in:sent subject:"'+numero+'"',0,30);
   return conversas.some(c => c.getMessages().some(m =>
     !m.isDraft() && m.getSubject() === assunto && protoEndereco_(m.getTo()) === protoEndereco_(para) &&
@@ -330,7 +360,11 @@ function aoEditarControleVisat(e) {
         atual[3] = aba.getRange(linha,11).getDisplayValue();
         if (atual[3] !== dataAnterior) escreve.push([numero,'Data da situação',dataAnterior,atual[3],agora]);
       }
-      if (escreve.length) hist.getRange(hist.getLastRow()+1,1,escreve.length,5).setValues(escreve);
+      if (escreve.length) {
+        const destino = hist.getLastRow()+1;
+        hist.getRange(destino,1,escreve.length,1).setNumberFormat('@');
+        hist.getRange(destino,1,escreve.length,5).setValues(escreve);
+      }
       celula.setNote(JSON.stringify({campos:atual}));
     }
     SpreadsheetApp.flush();

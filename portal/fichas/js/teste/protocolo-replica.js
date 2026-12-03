@@ -23,7 +23,7 @@
     return btoa(partes.join(''));
   }
 
-  function abrir({ raiz, areaPdf, tipo, unidade, cnes, concluir, voltar }) {
+  function abrir({ raiz, areaPdf, tipo, unidade, cnes, dataNotificacao, ibgeResidencia, residenciaExterior, concluir, voltar }) {
     if (document.querySelector('.protocolo-revisao[open]')) return;
     const dialogo = document.createElement('dialog');
     dialogo.className = 'protocolo-revisao';
@@ -106,11 +106,11 @@
         const resposta = await fetch(endpoint, {
           method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: controle.signal,
-          body: JSON.stringify({ acao: 'enviarProtocolo', tipo, unidade, cnes,
+          body: JSON.stringify({ acao: 'enviarProtocolo', tipo, unidade, cnes, dataNotificacao, ibgeResidencia, residenciaExterior,
             email: email.value.trim(), confirmacaoEmail: endereco, pdf: base64(pdf) })
         });
         dados = await resposta.json();
-        if (!resposta.ok || dados.ok !== true || !/^VISAT-\d{4}-\d{6}-\d$/.test(dados.protocolo) ||
+        if (!resposta.ok || dados.ok !== true || typeof dados.protocolo !== 'string' || !/^(?:\d{16,20}|VISAT-\d{4}-\d{6}-\d)$/.test(dados.protocolo) ||
             typeof dados.emailMascarado !== 'string' || !dados.emailMascarado.includes('*')) throw Error();
       } catch {
         status.textContent = 'O envio à VISAT não foi confirmado. Não feche esta tela; tente novamente.';

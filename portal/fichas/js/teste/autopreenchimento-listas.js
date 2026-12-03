@@ -437,6 +437,14 @@
     }[estado];
   }
 
+  window.visatConferirMunicipioResidencia = async function (raiz) {
+    const municipios = await carregar('mun');
+    const nome = norm(campo(raiz, ['munRes']).value);
+    const uf = campo(raiz, ['ufRes']).value;
+    const ibge = campo(raiz, ['ibgeRes']).value;
+    return municipios.some(item => item.c === ibge && item.uf === uf && norm(item.v) === nome);
+  };
+
   window.visatConferirTabelas = async function (raiz) {
     var avisos = [];
     var localizacoes = [
