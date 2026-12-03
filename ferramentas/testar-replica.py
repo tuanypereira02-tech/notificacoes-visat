@@ -29,6 +29,14 @@ class ReplicaTests(unittest.TestCase):
         if cls.before != after:
             raise AssertionError("As fontes oficiais foram alteradas durante o teste.")
 
+    def test_sem_exportacao_da_ficha(self):
+        js = self.bundle["js/teste/formulario-acidente.js"] + self.bundle["js/envio-ficha.js"] + self.bundle["js/teste/protocolo-replica.js"]
+        for recurso in (b"createObjectURL", b".download =", b"window.print(", b"VisatEnvio.baixar"):
+            self.assertNotIn(recurso, js)
+        for nome in ("consulta-sites.html", "formularios-inline-teste.html"):
+            self.assertNotIn(b'id="btnImprimir"', self.bundle[nome])
+        self.assertIn(b'VisatPdfProtocolo.gerar', js)
+
     def test_local_dependencies_and_no_delivery_code(self):
         replica.validate_bundle(self.bundle)
         module = self.bundle["js/envio-ficha.js"].decode()

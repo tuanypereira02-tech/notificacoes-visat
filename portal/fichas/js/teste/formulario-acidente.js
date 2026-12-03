@@ -800,12 +800,6 @@ if (VISAT_HOMOLOGACAO) {
 const counter = root.querySelector('#stepCounter');
 const btnVoltar = root.querySelector('#btnVoltar');
 const btnContinuar = root.querySelector('#btnContinuar');
-const btnPdfConferencia = document.createElement('button');
-btnPdfConferencia.type = 'button';
-btnPdfConferencia.className = 'btn';
-btnPdfConferencia.dataset.variant = 'ghost';
-btnPdfConferencia.dataset.visatPdfConferencia = '1';
-btnPdfConferencia.textContent = 'PDF para conferência';
 if (usarProtocolo) {
   root.querySelector('#btnImprimir')?.remove();
   root.querySelectorAll('.hospital-alert p').forEach(p => {
@@ -814,7 +808,6 @@ if (usarProtocolo) {
   const rodape = root.querySelector('#form-status');
   if (rodape) rodape.textContent = 'Réplica para testes · Use somente dados fictícios.';
 }
-if (!usarProtocolo) btnContinuar.before(btnPdfConferencia);
 const bottomBar = root.querySelector('#bottomBar');
 const progSegs = root.querySelectorAll('.progress-seg');
 const campoEvento = root.querySelector('[data-key="' + config.event + '"]');
@@ -1429,7 +1422,6 @@ async function finalizarFicha(confirmou = false) {
   conferindoCoerencia = true;
   btnContinuar.disabled = true;
   btnVoltar.disabled = true;
-  btnPdfConferencia.disabled = true;
   area.inert = true;
   let avisos;
   try {
@@ -1443,7 +1435,6 @@ async function finalizarFicha(confirmou = false) {
     conferindoCoerencia = false;
     btnContinuar.disabled = false;
     btnVoltar.disabled = false;
-    btnPdfConferencia.disabled = false;
     area.inert = false;
   }
   if (!root.isConnected) return;
@@ -1647,45 +1638,6 @@ function nomePdfFinal() {
   return 'VISAT_' + slug + '_' + today + (VISAT_HOMOLOGACAO ? '_HOMOLOGACAO' : '') + '.pdf';
 }
 
-let retornoEnvio;
-async function prepararPdfFinal(botao) {
-  persistInputs();
-  const pendentes = pendenciasParaFinalizar();
-  if (pendentes.length) {
-    if (state.screen > TOTAL) showScreen(1);
-    mostrarRevisaoAntesDoPdf(pendentes, []);
-    return null;
-  }
-  buildPrint();
-  botao.disabled = true;
-  if (retornoEnvio && !retornoEnvio.dataset.enviado) retornoEnvio.textContent = 'Gerando o PDF…';
-  try {
-    const rodape = 'VISAT Florianópolis | ' + VISAT_MODELO + (VISAT_HOMOLOGACAO ? ' | HOMOLOGAÇÃO — DADOS FICTÍCIOS' : '');
-    const pdf = await window.VisatEnvio.gerarPdf(root.querySelector('#printArea'), rodape);
-    if (retornoEnvio && !retornoEnvio.dataset.enviado) retornoEnvio.textContent = '';
-    return pdf;
-  } catch (erro) {
-    if (retornoEnvio) retornoEnvio.textContent = 'Não foi possível gerar o PDF. Use Imprimir / salvar PDF do navegador (Ctrl+P).';
-    return null;
-  } finally {
-    botao.disabled = false;
-  }
-}
-
-root.querySelector('#btnImprimir')?.addEventListener('click', async evento => {
-  const botao = evento.currentTarget;
-  const pdf = await prepararPdfFinal(botao);
-  if (!pdf) return;
-  window.VisatEnvio.baixar(pdf, nomePdfFinal());
-  if (retornoEnvio && !retornoEnvio.dataset.enviado) retornoEnvio.textContent = 'PDF baixado: ' + nomePdfFinal() + '.';
-});
-
-btnPdfConferencia.addEventListener('click', () => {
-  persistInputs();
-  buildPrint(true);
-  window.print();
-});
-
 function rotuloResumo(el) {
   return el.dataset.summary;
 }
@@ -1776,50 +1728,6 @@ function mostrarRevisaoDeCampos() {
 
 function buildSummary() {
 mostrarRevisaoDeCampos();
-const imprimir = root.querySelector('#btnImprimir');
-const acoes = imprimir.parentElement;
-imprimir.textContent = 'Baixar PDF';
-imprimir.classList.remove('btn-print');
-imprimir.dataset.variant = 'outline';
-if (!acoes.querySelector('[data-visat-email]')) {
-  const enviarEmail = document.createElement('button');
-  enviarEmail.type = 'button';
-  enviarEmail.className = 'btn';
-  enviarEmail.dataset.visatEmail = '1';
-  enviarEmail.textContent = 'Envio desativado na réplica';
-  acoes.prepend(enviarEmail);
-  const painel = document.createElement('section');
-  painel.className = 'visat-entrega';
-  painel.setAttribute('aria-labelledby', 'visat-entrega-titulo');
-  const titulo = document.createElement('h2');
-  titulo.id = 'visat-entrega-titulo';
-  titulo.textContent = 'Baixar ficha de homologação';
-  const instrucao = document.createElement('p');
-  instrucao.className = 'field-help';
-  instrucao.textContent = 'Esta réplica não envia fichas por e-mail. Use somente dados fictícios; o PDF é de homologação.';
-  retornoEnvio = document.createElement('p');
-  retornoEnvio.setAttribute('role', 'status');
-  retornoEnvio.dataset.visatRetornoEnvio = '1';
-  acoes.before(painel);
-  painel.append(titulo, instrucao, acoes, retornoEnvio);
-  enviarEmail.addEventListener('click', async () => {
-    const pdf = await prepararPdfFinal(enviarEmail);
-    if (!pdf) return;
-    const agravo = agravoDaFicha();
-    const assunto = window.VisatEnvio.montarAssunto(agravo, state.values.unidNotif, state.values.codUnidNotif);
-    const corpo = 'Olá,\n\nSegue em anexo o PDF da ficha de notificação: ' + agravo + '.' +
-      (VISAT_HOMOLOGACAO ? '\nTeste de homologação com dados fictícios.' : '') + '\n\n' + VISAT_MODELO;
-    window.VisatEnvio.abrirJanela({
-      raiz: root, botao: enviarEmail, assunto, corpo, nomePdf: nomePdfFinal(), pdf,
-      retorno: retornoEnvio, aoEnviar: () => { retornoEnvio.dataset.enviado = '1'; }
-    });
-  });
-}
-const cartao = imprimir.closest('.success-card');
-root.querySelector('[data-visat-revisao]').before(cartao.querySelector('.visat-entrega'));
-cartao.querySelector('.success-icon')?.setAttribute('aria-hidden', 'true');
-const subtitulo = cartao.querySelector('.screen-sub');
-if (subtitulo) subtitulo.textContent = 'Confira os dados da notificação antes de enviar.';
 const marcados = root.querySelectorAll('[data-summary]');
 const items = marcados.length
   ? Array.from(marcados).filter(el => !el.closest('[hidden]')).map((el) => [rotuloResumo(el), valorResumo(el)])

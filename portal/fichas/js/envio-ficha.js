@@ -87,17 +87,6 @@
     return pdf.save();
   }
 
-  function baixar(bytes, nome) {
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = nome;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-  }
-
   function montarAssunto(agravo, unidade, cnes) {
     const nomeUnidade = String(unidade || '').replace(/\s+/g, ' ').trim();
     const codigo = String(cnes || '').replace(/\D/g, '');
@@ -112,5 +101,5 @@
     if (retorno) { retorno.textContent = mensagem; retorno.hidden = false; }
     return false;
   }
-  window.VisatEnvio = { gerarPdf, baixar, abrirJanela, montarAssunto, DESTINO_EXIBIDO, PREFIXO_ASSUNTO };
+  window.VisatEnvio = { gerarPdf, abrirJanela, montarAssunto, DESTINO_EXIBIDO, PREFIXO_ASSUNTO };
 })();

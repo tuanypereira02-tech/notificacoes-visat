@@ -34,9 +34,9 @@ html.protocolo-aberto, html.protocolo-aberto body { overflow: hidden !important;
   .protocolo-respostas dd { margin: 0 0 .65rem; }
 }
 @media print {
-  html[data-envio-protocolo] body > :not(.protocolo-impressao), html[data-envio-protocolo] dialog,
-  html[data-envio-protocolo] dialog::backdrop { display: none !important; }
-  html[data-envio-protocolo] body { display: block !important; height: auto !important; overflow: visible !important; }
-  html[data-envio-protocolo] body::before, html[data-envio-protocolo] body::after { content: none !important; }
-  html[data-envio-protocolo] body > .protocolo-impressao { display: block !important; visibility: visible !important; color: #111; font: 12pt/1.5 Arial,sans-serif; }
+  html body > :not(.protocolo-impressao), html dialog,
+  html dialog::backdrop { display: none !important; }
+  html body { display: block !important; height: auto !important; overflow: visible !important; }
+  html body::before, html body::after { content: none !important; }
+  html body > .protocolo-impressao { display: block !important; visibility: visible !important; color: #111; font: 12pt/1.5 Arial,sans-serif; }
 }

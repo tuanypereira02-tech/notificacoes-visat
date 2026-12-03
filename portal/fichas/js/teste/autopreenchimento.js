@@ -614,7 +614,7 @@
 
     var local = await window.visatCadastroPrioritario?.(n);
     if (local) {
-      return { prioridade: true, nome: local.rs, cnae: local.cp, cep: local.cep,
+      return { prioridade: true, nome: local.rs, fantasia: local.nf, cnae: local.cp, cep: local.cep,
         matrizFilial: local.mf === '1' ? 'Matriz' : 'Filial',
         uf: local.uf, municipio: local.mu, bairro: local.ba,
         tipoLogradouro: local.tl, logradouro: local.l, numero: local.n, complemento: local.co,
@@ -628,7 +628,7 @@
     }
     var telefone = String(d.ddd_telefone_1 || '');
     return {
-      nome: d.razao_social, cnae: d.cnae_fiscal, secundarios: d.cnaes_secundarios,
+      nome: d.razao_social, fantasia: d.nome_fantasia, cnae: d.cnae_fiscal, secundarios: d.cnaes_secundarios,
       cep: d.cep, situacao: d.descricao_situacao_cadastral, matrizFilial: d.descricao_identificador_matriz_filial,
       uf: d.uf, municipio: d.municipio, ibge: d.codigo_municipio_ibge, bairro: d.bairro,
       tipoLogradouro: d.descricao_tipo_de_logradouro, logradouro: d.logradouro, numero: d.numero,
@@ -693,6 +693,44 @@
     var preenchidos = new Map();
     var consulta = 0;
     var opcoesCnae = null;
+    const nomeEmpresa = destino.nome && campo(raiz,destino.nome);
+    let divergencia;
+    function fecharDivergencia() { divergencia?.remove(); divergencia = null; }
+    nomeEmpresa?.addEventListener('input', evento => {
+      fecharDivergencia();
+      if (!evento.isTrusted || nomeEmpresa.value.trim()) return;
+      el.dispatchEvent(new Event('visat:trocar-empresa'));
+      limparCampo(el);
+      for (const [tipo,chaves] of Object.entries(destino)) {
+        if (tipo !== 'nome') {
+          const derivado = campo(raiz,chaves);
+          if (derivado) limparCampo(derivado);
+        }
+      }
+      limparCnaeSecundario();
+    });
+    function conferirNome(d) {
+      if (!nomeEmpresa || !nomeEmpresa.value.trim()) return;
+      const normalizar = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+      if ([d.nome,d.fantasia,d.nome+' ('+(d.fantasia || '')+')'].some(s => normalizar(s) === normalizar(nomeEmpresa.value))) return;
+      fecharDivergencia();
+      divergencia = document.createElement('div');
+      divergencia.className = 'visat-divergencia';
+      divergencia.setAttribute('role','group');
+      const aviso = document.createElement('p');
+      aviso.textContent = 'O CNPJ informado pertence a '+d.nome+'. Atualizar o nome da empresa?';
+      divergencia.append(aviso);
+      for (const rotulo of ['Atualizar','Manter']) {
+        const botao = document.createElement('button');
+        botao.type = 'button'; botao.className = 'btn'; botao.textContent = rotulo;
+        botao.onclick = () => {
+          if (rotulo === 'Atualizar') definir(nomeEmpresa,d.nome,true);
+          fecharDivergencia();
+        };
+        divergencia.append(botao);
+      }
+      nomeEmpresa.after(divergencia);
+    }
     var blocoSocios;
     function removerSocios() {
       blocoSocios?.remove();
@@ -735,6 +773,7 @@
     });
     el.addEventListener('visat:trocar-empresa', function () {
       consulta++;
+      fecharDivergencia();
       removerOpcoes();
       removerSocios();
       empresasConsultadas.delete(el);
@@ -748,6 +787,7 @@
       var n = normalizarCnpj(el.value);
       if (n === el.dataset.ultimoCnpj) return;
       consulta++;
+      fecharDivergencia();
       removerOpcoes();
       removerSocios();
       empresasConsultadas.delete(el);
@@ -784,6 +824,7 @@
           var cnae = atividade ? atividade[0] + ' – ' + titulo(atividade[2]) : '';
           var logradouro = [d.tipoLogradouro, d.logradouro].filter(Boolean).join(' ');
           var mun = ibgeSinan(d.ibge) === PADRAO.ibge || String(d.municipio).toUpperCase() === 'FLORIANOPOLIS' ? PADRAO.municipio : titulo(d.municipio);
+          conferirNome(d);
           if (destino.nome) preencher(destino.nome, titulo(d.nome));
           if (destino.cnae) preencher(destino.cnae, cnae);
           if (destino.uf) preencher(destino.uf, d.uf);

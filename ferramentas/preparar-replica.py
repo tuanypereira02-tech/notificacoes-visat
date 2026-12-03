@@ -31,7 +31,7 @@ FILES = (
     "css/teste/localizador-empregador.css", "css/teste/modelo-final.css",
     "data/agravos.json", "data/cbo-datasus-adicional.json", "data/cid-at.json",
     "data/cid-dart.json", "data/cnae-correspondencias.json", "data/cnae-sinan.json",
-    "data/cnes-atendimento.json", "data/cnes-florianopolis.json", "data/direcionamentos.json",
+    "data/cnes-atendimento.json", "data/cnes-rede-publica.json", "data/cnes-florianopolis.json", "data/direcionamentos.json",
     "data/empresas-visat.json", "data/municipios.json",
     "js/envio-ficha.js", "js/vendor/pdf-lib.min.js", "js/vendor/fontkit-1.1.1.min.js",
     "assets/fontes/OpenSans-Regular.ttf", "assets/fontes/OpenSans-Bold.ttf",
@@ -151,7 +151,7 @@ def validate_company_data(data: bytes) -> None:
 def safe_pdf_module(source: str) -> str:
     # Só dois trechos com responsabilidade local são reaproveitados. Nunca copiar
     # o cabeçalho, a função enviar() nem a janela de envio da implementação oficial.
-    pdf = re.search(r"  async function gerarPdf\(area, rodape\) \{.*?(?=  async function enviar\()", source, re.S)
+    pdf = re.search(r"  async function gerarPdf\(area, rodape\) \{.*?(?=  function baixar\()", source, re.S)
     subject = re.search(r"  function montarAssunto\(agravo, unidade, cnes\) \{.*?(?=  let janela;)", source, re.S)
     if not pdf or not subject:
         raise ReplicaError("A estrutura de envio-ficha.js mudou; revise a extração segura do PDF.")
@@ -170,7 +170,7 @@ def safe_pdf_module(source: str) -> str:
         f"    const mensagem = {json.dumps(MESSAGE, ensure_ascii=False)};\n"
         "    if (retorno) { retorno.textContent = mensagem; retorno.hidden = false; }\n"
         "    return false;\n  }\n"
-        "  window.VisatEnvio = { gerarPdf, baixar, abrirJanela, montarAssunto, DESTINO_EXIBIDO, PREFIXO_ASSUNTO };\n"
+        "  window.VisatEnvio = { gerarPdf, abrirJanela, montarAssunto, DESTINO_EXIBIDO, PREFIXO_ASSUNTO };\n"
         "})();\n"
     )
     if re.search(r"\b(fetch|XMLHttpRequest|sendBeacon|WebSocket)\b|https?://", code):
@@ -188,7 +188,7 @@ def test_only_copy(text: str) -> str:
     text = re.sub(r'<a\b[^>]*href=[\"\']mailto:[^\"\']+[\"\'][^>]*>.*?</a>',
                   'envio desativado na réplica', text, flags=re.I | re.S)
     text = re.sub(r'<p>Ao concluir, baixe o arquivo em PDF e encaminhe-o para o e-mail .*?</p>',
-                  '<p>Ao concluir, baixe o PDF de homologação. Esta réplica não envia fichas.</p>', text, flags=re.S)
+                  '<p>Confira os dados na tela de revisão.</p>', text, flags=re.S)
     replacements = {
         "Os dados ficam neste navegador. Baixe o PDF e encaminhe para o e-mail indicado.":
             "Use dados fictícios. O PDF é de homologação e não deve ser encaminhado como notificação.",
@@ -292,6 +292,24 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     bundle["assets/portal-search.js"] = local_search(sources["assets/portal-search.js"].decode()).encode()
     for name in ("consulta-sites.html", "formularios-inline-teste.html", "js/teste/formulario-acidente.js"):
         bundle[name] = test_only_copy(bundle[name].decode()).encode()
+    for nome in ("consulta-sites.html", "formularios-inline-teste.html"):
+        texto = bundle[nome].decode()
+        texto = re.sub(r'<p>Ao concluir, clique em <strong>1\. Enviar por e-mail</strong>.*?</p>',
+                       '<p>Confira os dados na tela de revisão.</p>', texto, flags=re.S)
+        texto = re.sub(r'<button\b[^>]*id="btnImprimir"[^>]*>.*?</button>', '', texto, flags=re.S)
+        bundle[nome] = texto.encode()
+    # Exclui da cópia os controles e manipuladores de exportação do formulário oficial.
+    nome = "js/teste/formulario-acidente.js"
+    formulario = bundle[nome].decode()
+    for inicio, fim in [
+        ("const btnPdfConferencia =", "if (usarProtocolo)"),
+        ("let retornoEnvio;", "function rotuloResumo("),
+        ("const imprimir = root.querySelector('#btnImprimir');", "const marcados ="),
+    ]:
+        a = formulario.index(inicio)
+        formulario = formulario[:a] + formulario[formulario.index(fim,a):]
+    formulario = re.sub(r'^.*btnPdfConferencia.*\n', '', formulario, flags=re.M)
+    bundle[nome] = formulario.encode()
     html = bundle["consulta-sites.html"].decode()
     # Mantém as APIs cadastrais, remove todos os destinos de envio da CSP.
     html = re.sub(r"https://(?:script\.google\.com|(?:apps-script\.)?script\.googleusercontent\.com|apps-script\.googleusercontent\.com)/?[^\s;\"]*\s*", "", html)
@@ -320,9 +338,10 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
               f'<p>{escape(MESSAGE)}</p><a href="../conteudo/index.html">← Voltar ao portal de testes</a></aside>')
     banner += '<p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>'
     html = replace_once(html, "<body>", "<body>\n" + banner, "início da página")
-    for asset in ("js/teste/app.js", "js/teste/formulario-acidente.js", "js/envio-ficha.js"):
-        versao = "20261203-quadro-exames" if asset.endswith("/formulario-acidente.js") else "20261203-ficha"
-        html = re.sub(r'(src="' + re.escape(asset) + r')\?v=[^"]+', rf'\1?v={versao}', html)
+    for asset in ("js/teste/app.js", "js/teste/formulario-acidente.js", "js/envio-ficha.js",
+                  "js/teste/autopreenchimento.js", "js/teste/autopreenchimento-listas.js",
+                  "js/teste/localizador-empregador.js"):
+        html = re.sub(r'(src="' + re.escape(asset) + r')\?v=[^"]+', r'\1?v=20261203-cadastros', html)
     bundle["consulta-sites.html"] = html.encode()
     bundle["assets/replica-fichas.js"] = BOOTSTRAP.encode()
     bundle["assets/replica-fichas.css"] = (REPLICA_CSS + "\n".join(inline_styles)).encode()

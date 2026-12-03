@@ -28,7 +28,15 @@
   }
 
   /* Cada fonte devolve [{c: código, d: descrição, v: valor a gravar no campo, uf?}] */
+  const redeCnes = new Map();
   var FONTES = {
+    redeCnes: async function () {
+      const resposta = await fetch('data/cnes-rede-publica.json');
+      if (!resposta.ok) throw Error('Classificação CNES indisponível');
+      const rede = await resposta.json();
+      rede.municipalFlorianopolis.forEach(c => redeCnes.set(c,0));
+      rede.demaisPublicos.forEach(c => redeCnes.set(c,1));
+    },
     pais: function () {
       const nomes = new Intl.DisplayNames(['pt-BR'], {type: 'region'});
       const codigos = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(' ');
@@ -49,7 +57,7 @@
           if (!r.ok) throw new Error(r.status);
           return r.json();
         }),
-        carregar('mun')
+        carregar('mun'), carregar('redeCnes')
       ]).then(function (fontes) {
         var municipios = new Map(fontes[1].map(function (item) { return [item.c, item]; }));
         if (!municipios.size) throw new Error('Tabela de municípios indisponível');
@@ -83,8 +91,12 @@
         fetch('data/cbo-datasus-adicional.json').then(function (r) { return r.json(); }).catch(function () { return []; })
       ]).then(function (a) {
         var l = a[0].map(function (p) { return { c: p[0].trim(), d: p[1].trim() }; });
-        a[1].forEach(function (p) { l.push({ c: p[0], d: p[1] }); });
-        l.forEach(function (x) { x.d = (window.visatTitulo?.(x.d) ?? x.d); x.v = x.c + ' – ' + x.d; });
+        const oficiais = new Map();
+        for (const item of l.concat(a[1].map(([c,d]) => ({c:String(c).trim(),d})))) {
+          if (!oficiais.has(item.c)) oficiais.set(item.c,item);
+        }
+        l = Array.from(oficiais.values());
+        l.forEach(function (x) { x.v = x.c + ' – ' + x.d; });
         return l;
       });
     },
@@ -223,6 +235,17 @@
       return aceitarItem ? lista.filter(aceitarItem) : lista;
     }
 
+    function sugestoes(lista, termo) {
+      const itens = sugerirPorTrechos(lista, termo);
+      if (tipo !== 'cnes' || !['unidNotif','unidade','unidadeNotificadora','codUnidNotif'].includes(input.dataset.key)) return itens;
+      function prioridade(item) {
+        const nome = norm(item.v);
+        const inicio = nome.startsWith(termo) || nome.replace(/^(cs|ubs|upa|caps|cerest|policlinica municipal) /,'').startsWith(termo);
+        return 2 * (redeCnes.get(item.c) ?? 2) + Number(!inicio);
+      }
+      return itens.sort((a,b) => prioridade(a)-prioridade(b));
+    }
+
     function fecharListaRapida() {
       abertura++;
       if (listaRapida) listaRapida.remove();
@@ -241,7 +264,7 @@
         if (atual !== abertura || !input.isConnected || norm(input.value) !== termo) return;
         if (!termo && !(compat && compat.total)) return;
         var itens = tipo === 'mun' ? sugerirMunicipios(lista, termo, ufVinculada(input), 12) :
-          termo ? sugerirPorTrechos(lista, termo) : lista;
+          termo ? sugestoes(lista, termo) : lista;
         // CNAE pela palavra do dia a dia (ex.: "panificadora" -> produtos de padaria).
         if (tipo === 'cnae' && !itens.length && termo.length >= 4 && window.visatAtividadeCombina) {
           itens = lista.filter(function (item) { return window.visatAtividadeCombina(termo, item.d); });
@@ -345,7 +368,7 @@
         if (consulta !== revisao || !input.isConnected || norm(input.value) !== termo) return;
         lista = filtrarContexto(lista);
         var achados = tipo === 'mun' ? sugerirMunicipios(lista, termo, ufVinculada(input), 30) :
-          sugerirPorTrechos(lista, termo).slice(0, 30);
+          sugestoes(lista, termo).slice(0, 30);
         dl.textContent = '';
         achados.forEach(function (x) {
           var o = document.createElement('option');

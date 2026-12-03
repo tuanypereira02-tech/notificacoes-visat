@@ -212,13 +212,31 @@
       return aliases.get(item.c) || ranks.get(raiz) || ranks.get(item.c) || [Infinity, 0];
     }
     return Array.from(porCnpj.values()).sort(function (a, b) {
+      const orgao = orgaoBuscado(termo);
+      if (orgao) {
+        const rank = item => item.c === orgao[3] ? 0 : item.c.startsWith(orgao[2]) ? 1 : 2;
+        if (rank(a) !== rank(b)) return rank(a)-rank(b);
+      }
       var pa = posicao(a), pb = posicao(b);
       return pa[0] - pb[0] || pa[1] - pb[1] || a.rs.localeCompare(b.rs, 'pt-BR') || a.c.localeCompare(b.c);
     });
   }
 
+  const orgaos = [
+    [['SECRETARIA MUNICIPAL DE SAUDE','SECRETARIA MUNICIPAL SAUDE','SMS','PREFEITURA','PMF'],'MUNICIPIO DE FLORIANOPOLIS','82892282','82892282000739'],
+    [['SECRETARIA MUNICIPAL DE EDUCACAO','SECRETARIA MUNICIPAL EDUCACAO'],'MUNICIPIO DE FLORIANOPOLIS','82892282','82892282000909'],
+    [['SES','SECRETARIA DE ESTADO DA SAUDE'],'SECRETARIA DE ESTADO DA SAUDE','82951245'],
+    [['SED'],'SECRETARIA DE ESTADO DA EDUCACAO','82951328'],
+    [['PMSC','POLICIA MILITAR'],'POLICIA MILITAR DO ESTADO DE SANTA CATARINA','83931550'],
+    [['UFSC'],'UNIVERSIDADE FEDERAL DE SANTA CATARINA','83899526'],
+    [['HU','EBSERH'],'EMPRESA BRASILEIRA DE SERVICOS HOSPITALARES','15126437','15126437003401']
+  ];
+  function orgaoBuscado(termo) { return orgaos.find(orgao => orgao[0].includes(termo)); }
+
   async function buscarReceita(f) {
     var termo = f.nome.join(' ');
+    var orgao = orgaoBuscado(termo);
+    if (orgao) termo = orgao[1];
     var indice = await carregarReceita('indice.json');
     if ((f.mun && f.mun !== 'FLORIANOPOLIS') || (f.uf && f.uf !== 'SC')) return [];
     var registros;
@@ -434,7 +452,7 @@
       avisoMunicipio.textContent = '';
       limparLista();
       if (!Object.keys(f).length || f.cnpj?.length === 14) return;
-      if (campoAtivo === c.nome && (!f.nome || f.nome.join('').length < 3)) return;
+      if (campoAtivo === c.nome && (!f.nome || f.nome.join('').length < 3 && !orgaoBuscado(f.nome.join(' ')))) return;
       var d = await garantirBase();
       if (consulta !== revisao || !c.cnpj.isConnected) return;
       var res = filtrar(d, f);
