@@ -814,7 +814,7 @@ if (usarProtocolo) {
   const rodape = root.querySelector('#form-status');
   if (rodape) rodape.textContent = 'Réplica para testes · Use somente dados fictícios.';
 }
-btnContinuar.before(btnPdfConferencia);
+if (!usarProtocolo) btnContinuar.before(btnPdfConferencia);
 const bottomBar = root.querySelector('#bottomBar');
 const progSegs = root.querySelectorAll('.progress-seg');
 const campoEvento = root.querySelector('[data-key="' + config.event + '"]');

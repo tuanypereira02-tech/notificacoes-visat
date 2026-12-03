@@ -23,7 +23,7 @@
     return btoa(partes.join(''));
   }
 
-  function abrir({ raiz, areaPdf, tipo, nomePdf, unidade, cnes, concluir, voltar }) {
+  function abrir({ raiz, areaPdf, tipo, unidade, cnes, concluir, voltar }) {
     if (document.querySelector('.protocolo-revisao[open]')) return;
     const dialogo = document.createElement('dialog');
     dialogo.className = 'protocolo-revisao';
@@ -34,7 +34,6 @@
         <p class="protocolo-tipo"></p>
         <section class="protocolo-respostas" aria-label="Dados da ficha para conferência"></section>
         <p>A ficha completa em PDF será enviada à VISAT (saudetrab.sms.pmf@gmail.com).</p>
-        <button type="button" class="protocolo-baixar" disabled>Baixar PDF da ficha completa</button>
         <fieldset><legend>Recebimento do protocolo</legend>
           <label>E-mail do profissional ou da unidade notificadora<input name="email" required maxlength="254" type="email" autocomplete="off" spellcheck="false"></label>
           <label>Digite o e-mail novamente<input name="confirmacao" required maxlength="254" type="email" autocomplete="off" spellcheck="false"></label>
@@ -49,7 +48,6 @@
     const confirmacao = form.elements.confirmacao;
     const confirmar = form.querySelector('[type=submit]');
     const corrigir = form.querySelector('.protocolo-secundario');
-    const baixar = form.querySelector('.protocolo-baixar');
     const status = form.querySelector('[role=status]');
     form.querySelector('.protocolo-tipo').textContent = tipo;
     const respostas = form.querySelector('.protocolo-respostas');
@@ -87,7 +85,7 @@
       dialogo.replaceChildren();
     }
     function corrigirFicha() {
-      if (enviando) return;
+      if (enviando || email.disabled) return;
       fechar();
       if (acionador?.isConnected) acionador.focus();
     }
@@ -108,22 +106,21 @@
       const controle = new AbortController();
       const tempo = setTimeout(() => controle.abort(), 90000);
       let dados;
-      let motivo = '';
       try {
         const resposta = await fetch(endpoint, {
           method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: controle.signal,
           body: JSON.stringify({ acao: 'enviarProtocolo', tipo, unidade, cnes,
-            email: email.value.trim(), confirmacaoEmail: confirmacao.value.trim(), pdf: base64(pdf) })
+            email: email.value.trim(), confirmacaoEmail: endereco, pdf: base64(pdf) })
         });
         dados = await resposta.json();
-        if (dados.ok === false && typeof dados.erro === 'string') motivo = dados.erro;
         if (!resposta.ok || dados.ok !== true || !/^VISAT-\d{4}-\d{6}-\d$/.test(dados.protocolo) ||
             typeof dados.emailMascarado !== 'string' || !dados.emailMascarado.includes('*')) throw Error();
       } catch {
-        status.textContent = (motivo || 'O envio ainda não foi confirmado.') + ' Os dados estão preservados. Tente confirmar o envio novamente.';
+        status.textContent = 'O envio à VISAT não foi confirmado. Não feche esta tela; tente novamente.';
         enviando = false;
-        confirmar.disabled = corrigir.disabled = email.disabled = confirmacao.disabled = false;
+        confirmar.disabled = false;
+        confirmar.textContent = 'Tentar novamente';
         confirmar.focus();
         return;
       } finally {
@@ -144,11 +141,9 @@
     document.body.append(dialogo);
     document.documentElement.classList.add('protocolo-aberto');
     dialogo.showModal();
-    baixar.onclick = () => window.VisatEnvio.baixar(pdf, nomePdf);
     window.VisatEnvio.gerarPdf(areaPdf, 'HOMOLOGAÇÃO — RÉPLICA PARA TESTES').then(bytes => {
       if (!dialogo.open) return;
       pdf = bytes;
-      baixar.disabled = false;
       confirmar.disabled = !endpoint;
     }).catch(() => {
       status.textContent = 'Não foi possível gerar a ficha em PDF. Clique em Corrigir e abra a revisão novamente.';
