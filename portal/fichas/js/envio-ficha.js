@@ -5,6 +5,7 @@
   const PREFIXO_ASSUNTO = '[HOMOLOGAÇÃO VISAT]';
   async function gerarPdf(area, rodape) {
     rodape = 'HOMOLOGAÇÃO — RÉPLICA PARA TESTES';
+    if (!window.PDFLib) await window.visatCarregarBibliotecasPdf(false);
     const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
     const pdf = await PDFDocument.create({ updateMetadata: !window.VisatProtocolo });
     const normal = await pdf.embedFont(StandardFonts.Helvetica);

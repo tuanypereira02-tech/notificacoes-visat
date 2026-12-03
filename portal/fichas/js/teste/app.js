@@ -237,7 +237,9 @@
   }
 
   async function carregarJSON(caminho) {
-    const resposta = await fetch(caminho, { cache: 'no-store', credentials: 'same-origin' });
+    const local = document.getElementById(caminho);
+    if (local) return JSON.parse(local.content.textContent);
+    const resposta = await fetch(caminho, { credentials: 'same-origin' });
     if (!resposta.ok) throw new Error(`Falha ao carregar ${caminho}`);
     return resposta.json();
   }
@@ -658,7 +660,7 @@
     $('#resultado').addEventListener('click', async (evento) => {
       const botaoFormulario = evento.target.closest('button[data-form-acidente]');
       if (botaoFormulario) {
-        carregarFormulariosInline()
+        carregarFormulariosInline(estado.agravoId)
           .then(() => {
             formularioAcidenteAberto = true;
             renderizarResultado();
@@ -714,12 +716,14 @@
 
   let formulariosExtraProntos = null;
 
-  function carregarFormulariosInline() {
+  function carregarFormulariosInline(idFicha) {
+    // Acidente, óbito e voz usam modelos que já estão na página-fonte.
+    if (/^1-(a|e|j)-/.test(idFicha)) return Promise.resolve();
     if (document.getElementById('form-dermatose-template') && document.getElementById('form-mental-template')) {
       return Promise.resolve();
     }
     if (!formulariosExtraProntos) {
-      formulariosExtraProntos = fetch('formularios-inline-teste.html', { cache: 'no-store', credentials: 'same-origin' })
+      formulariosExtraProntos = fetch('formularios-inline-teste.html', { credentials: 'same-origin' })
         .then((resposta) => {
           if (!resposta.ok) throw new Error('Falha ao carregar os formulários.');
           return resposta.text();
@@ -741,9 +745,14 @@
     renderizarPerfis();
     configurarEventos();
     try {
+      const fichaPedida = new URLSearchParams(window.location.search).get('ficha');
+      const codigos = Object.keys(FORMULARIOS_INLINE);
+      const idFicha = fichaPedida && (FORMULARIOS_INLINE[fichaPedida] ? fichaPedida
+        : codigos.find((id) => id.startsWith(fichaPedida.replace(/^1([a-j])$/, '1-$1-'))));
       const [agravos, direcionamentos] = await Promise.all([
         carregarJSON('data/agravos.json'),
-        carregarJSON('data/direcionamentos.json')
+        carregarJSON('data/direcionamentos.json'),
+        idFicha && carregarFormulariosInline(idFicha)
       ]);
       const catalogo = montarAgravos(agravos);
       estado.agravos = escopoVisat
@@ -755,13 +764,8 @@
       renderizarListaAgravos();
       // Ficha em página própria do Google Sites (rolagem única): ?ficha=1a abre direto o formulário,
       // sem a consulta e sem rolagem dentro do quadro (o quadro do Sites tem a altura da ficha).
-      const fichaPedida = new URLSearchParams(window.location.search).get('ficha');
-      const codigos = Object.keys(FORMULARIOS_INLINE);
-      const idFicha = fichaPedida && (FORMULARIOS_INLINE[fichaPedida] ? fichaPedida
-        : codigos.find((id) => id.startsWith(fichaPedida.replace(/^1([a-j])$/, '1-$1-'))));
       if (idFicha && estado.agravos.some((a) => a.id === idFicha)) {
         document.documentElement.classList.add('visat-pagina-ficha');
-        await carregarFormulariosInline();
         estado.agravoId = idFicha;
         estado.perfilId = 'nao_municipal';
         const radio = document.getElementById('perfil-nao_municipal');
@@ -778,7 +782,24 @@
     }
   }
 
-  iniciar();
+  // O rodapé começa logo abaixo da consulta vazia. Observe sua posição somente
+  // depois de montar a ficha para a foto não disputar a conexão com a abertura.
+  function observarImagemRodape() {
+    const moldura = document.querySelector('[data-visat-moldura="rodape"]');
+    const imagem = moldura?.shadowRoot?.querySelector('[data-imagem-rodape]');
+    if (!imagem) return;
+    function carregar() { imagem.src = imagem.dataset.imagemRodape; }
+    if (!window.IntersectionObserver) { carregar(); return; }
+    const observador = new IntersectionObserver(entradas => {
+      if (entradas.some(entrada => entrada.isIntersecting)) {
+        carregar();
+        observador.disconnect();
+      }
+    }, { rootMargin: '100px' });
+    observador.observe(moldura);
+  }
+
+  iniciar().finally(observarImagemRodape);
 
   // Tela de consulta: a lista de agravos cresce até o rodapé ocupar o fim do quadro,
   // sem deixar espaço vazio (ex.: quadro alto no Google Sites). Refeito quando o conteúdo muda.

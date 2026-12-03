@@ -380,10 +380,8 @@
     if (ficha === 'at') {
       anexar(campo, 'lesao');
       anexar(raiz.querySelector('[data-key="cidCausa"]'), 'causa');
-      carregar('at').catch(function () {});
     } else {
       anexar(campo, ficha);
-      carregar('dart').catch(function () {});
     }
   }
 

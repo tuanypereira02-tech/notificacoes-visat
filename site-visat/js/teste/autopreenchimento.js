@@ -143,6 +143,7 @@
     if (!el) return;
     var id = (el.dataset.key || 'campo') + '-autopreenchimento';
     var span = el.parentNode.querySelector('[data-autopreenchimento-aviso="' + id + '"]');
+    if (!span && !texto) return;
     if (!span) {
       span = document.createElement('small');
       span.setAttribute('data-autopreenchimento-aviso', id);
@@ -228,6 +229,39 @@
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
+  const TEMPO_CONSULTA = 8000;
+  const MSG_CONSULTANDO = 'Consultando…';
+  const MSG_DEMORA = 'A consulta demorou. Confira e preencha manualmente.';
+
+  function comPrazo(operacao, milissegundos = TEMPO_CONSULTA, sinalAnterior) {
+    if (sinalAnterior?.aborted) return Promise.reject(sinalAnterior.reason);
+    const controle = new AbortController();
+    const cancelar = () => controle.abort(sinalAnterior.reason);
+    sinalAnterior?.addEventListener('abort', cancelar, {once: true});
+    const timer = setTimeout(() => controle.abort(new DOMException(MSG_DEMORA, 'TimeoutError')), milissegundos);
+    // A leitura de dados locais em cache pode não aceitar AbortSignal. Ainda assim
+    // o formulário deve liberar a digitação ao fim do prazo total da operação.
+    return new Promise((resolver, rejeitar) => {
+      controle.signal.addEventListener('abort', () => rejeitar(controle.signal.reason), {once: true});
+      Promise.resolve().then(() => operacao(controle.signal)).then(resolver, rejeitar);
+    }).finally(() => {
+      clearTimeout(timer);
+      sinalAnterior?.removeEventListener('abort', cancelar);
+    });
+  }
+
+  async function consultarViaCep(caminho, signal) {
+    const resposta = await fetch('https://viacep.com.br/ws/' + caminho + '/json/', {
+      credentials: 'omit', referrerPolicy: 'no-referrer', signal
+    });
+    if (!resposta.ok) throw new Error('Consulta indisponível');
+    return resposta.json();
+  }
+
+  function mensagemFalha(erro) {
+    return erro?.name === 'TimeoutError' ? MSG_DEMORA : 'Consulta indisponível. Confira e preencha manualmente.';
+  }
+
   function configurarCep(raiz, chaveCep, destinos) {
     const cep = campo(raiz, [chaveCep]);
     if (!cep || cep.dataset.autopreenchimentoCep) return;
@@ -271,8 +305,11 @@
     ajuda.after(resultados);
 
     let consultaEndereco = 0;
+    let buscandoEndereco = false;
     function fecharResultados() {
       consultaEndereco++;
+      if (buscandoEndereco) aviso(cep, '');
+      buscandoEndereco = false;
       resultados.replaceChildren();
       resultados.hidden = true;
     }
@@ -342,10 +379,8 @@
         const valor = origem === 'ibge' ? ibgeSinan(endereco.ibge) : endereco[origem];
         if (valor == null || valor === '') continue;
         const exemplo = el.dataset.visatValorTeste === el.value;
-        // Texto parcial digitado (ex.: "madre") é completado pelo nome retornado.
-        const parcial = !gerenciado && el.value && normalizar(valor).includes(normalizar(el.value));
         const padrao = el.dataset.visatPadrao === '1' && !editados.has(el);
-        if ((!editados.has(el) || !el.value || parcial) && definir(el, valor, exemplo || parcial || padrao)) {
+        if ((!editados.has(el) || !el.value) && definir(el, valor, exemplo || padrao)) {
           delete el.dataset.visatValorTeste;
           delete el.dataset.visatPadrao;
           preenchidosPeloCep.set(el, el.value);
@@ -366,14 +401,27 @@
       return /^\d{8}$/.test(digitos(endereco.cep)) && String(endereco.logradouro || '').trim() && !String(endereco.unidade || '').trim();
     }
     // Município com CEP único (sem CEP por logradouro): o ViaCEP devolve o CEP geral quando a rua não é encontrada.
-    async function cepGeralDoMunicipio(uf, municipio) {
-      try {
-        const caminho = [uf, municipio, 'zzzz'].map(encodeURIComponent).join('/');
-        const resposta = await fetch('https://viacep.com.br/ws/' + caminho + '/json/', { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
-        if (!resposta.ok) return null;
-        const lista = await resposta.json();
-        return Array.isArray(lista) ? lista.find(e => /^\d{8}$/.test(digitos(e.cep)) && !String(e.logradouro || '').trim() && !String(e.unidade || '').trim()) || null : null;
-      } catch { return null; }
+    const consultasDeRua = new Map();
+    function consultarRuas(uf, municipio, rua, bairro, procurarGeral) {
+      const chave = JSON.stringify([uf, municipio, rua, bairro, procurarGeral]);
+      if (consultasDeRua.has(chave)) return consultasDeRua.get(chave);
+      const prefixo = [uf, municipio].map(encodeURIComponent).join('/') + '/';
+      const consulta = comPrazo(async signal => {
+        const lista = await consultarViaCep(prefixo + encodeURIComponent(rua), signal);
+        const unicos = new Map();
+        for (const endereco of lista) {
+          if (enderecoDeRua(endereco) && (!bairro || normalizar(endereco.bairro).includes(normalizar(bairro))))
+            unicos.set(endereco.cep, endereco);
+        }
+        let geral;
+        if (!unicos.size && procurarGeral) {
+          const alternativas = await consultarViaCep(prefixo + 'zzzz', signal);
+          geral = alternativas.find(e => /^\d{8}$/.test(digitos(e.cep)) && !e.logradouro?.trim() && !e.unidade?.trim());
+        }
+        return {opcoes: [...unicos.values()], geral};
+      }).finally(() => consultasDeRua.delete(chave));
+      consultasDeRua.set(chave, consulta);
+      return consulta;
     }
     function usarCepGeral(geral) {
       ultimoCep = digitos(geral.cep);
@@ -392,25 +440,13 @@
       const atual = consultaEndereco;
       consulta++;
       ultimoCep = '';
-      aviso(cep, 'Buscando CEP pelo endereço…');
+      buscandoEndereco = true;
+      aviso(cep, MSG_CONSULTANDO);
       try {
-        const caminho = [uf, municipio, logradouro].map(encodeURIComponent).join('/');
-        const resposta = await fetch('https://viacep.com.br/ws/' + caminho + '/json/', {
-          credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000)
-        });
-        if (!resposta.ok) throw new Error('Consulta indisponível');
-        const enderecos = await resposta.json();
+        const {opcoes, geral} = await consultarRuas(uf, municipio, logradouro, bairro, true);
         if (atual !== consultaEndereco || !cep.isConnected || enderecoInformado().some((valor, i) => valor !== dados[i])) return;
-        const opcoes = new Map();
-        for (const endereco of enderecos) {
-          if (enderecoDeRua(endereco) &&
-              (!bairro || normalizar(endereco.bairro).includes(normalizar(bairro)))) {
-            opcoes.set(endereco.cep, endereco);
-          }
-        }
-        if (!opcoes.size) {
-          const geral = await cepGeralDoMunicipio(uf, municipio);
-          if (atual !== consultaEndereco || !cep.isConnected) return;
+        buscandoEndereco = false;
+        if (!opcoes.length) {
           if (geral) usarCepGeral(geral);
           else aviso(cep, 'Nenhum CEP para este endereço.', true);
           return;
@@ -422,13 +458,13 @@
           aplicarEndereco(endereco);
           cep.focus();
         }
-        if (opcoes.size === 1) {
-          selecionar(opcoes.values().next().value);
+        if (opcoes.length === 1) {
+          selecionar(opcoes[0]);
           return;
         }
         aviso(cep, 'Escolha o CEP na lista.');
         const lista = document.createElement('ul');
-        for (const endereco of opcoes.values()) {
+        for (const endereco of opcoes) {
           const item = document.createElement('li');
           const botao = document.createElement('button');
           botao.type = 'button';
@@ -441,9 +477,10 @@
         }
         resultados.append(lista);
         resultados.hidden = false;
-      } catch {
+      } catch (erro) {
         if (atual === consultaEndereco && cep.isConnected) {
-          aviso(cep, 'Consulta indisponível. Digite o CEP.', true);
+          buscandoEndereco = false;
+          aviso(cep, mensagemFalha(erro), true);
         }
       }
     }
@@ -483,7 +520,13 @@
       campoRua.after(sugestoes);
       let esperaRua;
       let consultaRua = 0;
-      const fecharRuas = () => { consultaRua++; clearTimeout(esperaRua); sugestoes.replaceChildren(); sugestoes.hidden = true; };
+      const fecharRuas = () => {
+        consultaRua++;
+        clearTimeout(esperaRua);
+        sugestoes.replaceChildren();
+        sugestoes.hidden = true;
+        aviso(campoRua, '');
+      };
       campoRua.addEventListener('input', evento => {
         if (!evento.isTrusted) return;
         fecharRuas();
@@ -491,16 +534,12 @@
         if (!/^[A-Z]{2}$/.test(uf) || municipio.length < 3 || rua.length < 3) return;
         const atual = consultaRua;
         esperaRua = setTimeout(async () => {
+          aviso(campoRua, MSG_CONSULTANDO);
           try {
-            const caminho = [uf, municipio, rua].map(encodeURIComponent).join('/');
-            const resposta = await fetch('https://viacep.com.br/ws/' + caminho + '/json/', { credentials: 'omit', referrerPolicy: 'no-referrer' });
-            if (!resposta.ok) return;
-            const lista = await resposta.json();
-            if (atual !== consultaRua || !Array.isArray(lista)) return;
-            const vistos = new Set();
-            for (const endereco of lista) {
-              if (!enderecoDeRua(endereco) || vistos.has(endereco.cep)) continue;
-              vistos.add(endereco.cep);
+            const {opcoes, geral} = await consultarRuas(uf, municipio, rua, '', !digitos(cep.value));
+            if (atual !== consultaRua || !campoRua.isConnected) return;
+            aviso(campoRua, '');
+            for (const endereco of opcoes.slice(0, 15)) {
               const item = document.createElement('li');
               const botao = document.createElement('button');
               botao.type = 'button';
@@ -518,15 +557,12 @@
               });
               item.append(botao);
               sugestoes.append(item);
-              if (vistos.size >= 15) break;
             }
             sugestoes.hidden = !sugestoes.childElementCount;
-            // Sem rua no ViaCEP: cidade de CEP único. O logradouro segue digitado à mão e o CEP geral entra, se o CEP estiver vazio.
-            if (!sugestoes.childElementCount && !digitos(cep.value)) {
-              const geral = await cepGeralDoMunicipio(uf, municipio);
-              if (geral && atual === consultaRua && !digitos(cep.value)) usarCepGeral(geral);
-            }
-          } catch { /* sem sugestões; o campo segue manual */ }
+            if (geral && !digitos(cep.value)) usarCepGeral(geral);
+          } catch (erro) {
+            if (atual === consultaRua && campoRua.isConnected) aviso(campoRua, mensagemFalha(erro), true);
+          }
         }, 500);
       });
       if (chaveCep !== 'cep') [cep, dadosEndereco.uf, dadosEndereco.localidade, dadosEndereco.bairro].filter(Boolean).forEach(el => {
@@ -560,25 +596,19 @@
         return;
       }
 
-      aviso(cep, 'Buscando endereço pelo CEP…');
+      aviso(cep, MSG_CONSULTANDO);
       try {
-        const resposta = await fetch('https://viacep.com.br/ws/' + numero + '/json/', {
-          credentials: 'omit',
-          referrerPolicy: 'no-referrer',
-          signal: AbortSignal.timeout(8000)
-        });
-        if (!resposta.ok) throw new Error('Consulta indisponível');
-        const endereco = await resposta.json();
+        const endereco = await comPrazo(signal => consultarViaCep(numero, signal));
         if (atual !== consulta || !cep.isConnected || digitos(cep.value) !== numero) return;
         if (endereco.erro) {
           aviso(cep, 'CEP não encontrado.', true);
           return;
         }
         aplicarEndereco(endereco);
-      } catch {
+      } catch (erro) {
         if (atual !== consulta || !cep.isConnected || digitos(cep.value) !== numero) return;
         ultimoCep = '';
-        aviso(cep, 'Consulta indisponível. Preencha o endereço.', true);
+        aviso(cep, mensagemFalha(erro), true);
       }
     }
 
@@ -620,11 +650,11 @@
     return d;
   }
 
-  async function consultarCnpj(valor) {
+  async function consultarCnpj(valor, signal) {
     const n = normalizarCnpj(valor);
     if (!cnpjValido(n)) throw new Error('CNPJ inválido');
-    async function consultar(url) {
-      var resposta = await fetch(url + n, { signal: AbortSignal.timeout(10000), credentials: 'omit', referrerPolicy: 'no-referrer' });
+    async function consultar(url, signal) {
+      var resposta = await fetch(url + n, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
       if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
       var dados = await resposta.json();
       if (!dados.razao_social) throw new Error('Cadastro indisponível');
@@ -640,11 +670,14 @@
         tipoLogradouro: local.tl, logradouro: local.l, numero: local.n, complemento: local.co,
         telefone: local.t1 && (local.d1 ? '(' + local.d1 + ') ' : '') + local.t1, email: local.em });
     }
+    if (signal.aborted) throw signal.reason;
     var d;
     try {
-      d = await consultar('https://brasilapi.com.br/api/cnpj/v1/');
+      // Reserve parte do prazo compartilhado para a segunda fonte, mesmo que a primeira trave.
+      d = await comPrazo(sinal => consultar('https://brasilapi.com.br/api/cnpj/v1/', sinal), 5000, signal);
     } catch (erro) {
-      d = await consultar('https://minhareceita.org/');
+      if (signal.aborted) throw signal.reason;
+      d = await consultar('https://minhareceita.org/', signal);
     }
     var telefone = String(d.ddd_telefone_1 || '');
     return ibgeDoCadastro({
@@ -653,11 +686,10 @@
       uf: d.uf, municipio: d.municipio, ibge: d.codigo_municipio_ibge, bairro: d.bairro,
       tipoLogradouro: d.descricao_tipo_de_logradouro, logradouro: d.logradouro, numero: d.numero,
       complemento: d.complemento, email: d.email,
-      telefone: /^\d{10,11}$/.test(telefone) ? '(' + telefone.slice(0, 2) + ') ' + telefone.slice(2) : telefone,
-      socios: Array.isArray(d.qsa) ? d.qsa : []
+      telefone: /^\d{10,11}$/.test(telefone) ? '(' + telefone.slice(0, 2) + ') ' + telefone.slice(2) : telefone
     });
   }
-  window.visatConsultarCnpj = consultarCnpj;
+  window.visatConsultarCnpj = valor => comPrazo(signal => consultarCnpj(valor, signal));
 
   var empresasConsultadas = new WeakMap();
 
@@ -759,28 +791,6 @@
       const registro = empresasConsultadas.get(el);
       if (evento.isTrusted && registro && !divergencia && normalizarCnpj(el.value) === registro.cnpj) conferirNome(registro.dados);
     });
-    var blocoSocios;
-    function removerSocios() {
-      blocoSocios?.remove();
-      blocoSocios = null;
-    }
-    function mostrarSocios(socios) {
-      var bloco = document.createElement('details');
-      var titulo = document.createElement('summary');
-      titulo.textContent = 'Sócios (Receita Federal)';
-      bloco.append(titulo);
-      if (socios.length) {
-        var lista = document.createElement('ul');
-        socios.forEach(function (socio) {
-          var item = document.createElement('li');
-          item.textContent = [socio.nome_socio, socio.qualificacao_socio].filter(Boolean).join(' · ');
-          lista.append(item);
-        });
-        bloco.append(lista);
-      } else bloco.append('Sem sócios informados pela fonte consultada.');
-      blocoSocios = bloco;
-      el.after(bloco);
-    }
     function removerOpcoes() {
       if (opcoesCnae) opcoesCnae.remove();
       opcoesCnae = null;
@@ -806,7 +816,6 @@
       consulta++;
       fecharDivergencia();
       removerOpcoes();
-      removerSocios();
       empresasConsultadas.delete(el);
       delete el.dataset.ultimoCnpj;
       delete el.dataset.cnpjConsultado;
@@ -841,12 +850,13 @@
       }
       el.dataset.ultimoCnpj = n;
       var atual = ++consulta;
-      aviso(el, 'Consultando CNPJ…');
-      Promise.all([consultarCnpj(n), window.visatCarregarCnae().catch(function () { return null; }), carregarCorrespondencias().catch(function () { return null; })])
+      aviso(el, MSG_CONSULTANDO);
+      comPrazo(signal => Promise.all([
+        consultarCnpj(n, signal), window.visatCarregarCnae().catch(() => null), carregarCorrespondencias().catch(() => null)
+      ]))
         .then(function (respostas) {
           if (!el.isConnected || atual !== consulta || normalizarCnpj(el.value) !== n) return;
           var d = respostas[0];
-          if (d.socios) mostrarSocios(d.socios);
           el.dataset.cnpjConsultado = n;
           empresasConsultadas.set(el, { cnpj: n, dados: d, destino: destino });
           var codSinan = cnaeSinan(d.cnae);
@@ -942,10 +952,10 @@
           }
           aviso(el, (d.prioridade ? 'Cadastro público prioritário. ' : '') + mensagem);
         })
-        .catch(function () {
+        .catch(function (erro) {
           if (!el.isConnected || atual !== consulta || normalizarCnpj(el.value) !== n) return;
           delete el.dataset.ultimoCnpj;
-          aviso(el, 'Não foi possível carregar os dados completos agora. Confira e preencha manualmente.', true);
+          aviso(el, mensagemFalha(erro), true);
         });
     }
     el.addEventListener('input', buscar);

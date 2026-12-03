@@ -24,6 +24,7 @@
   }
 
   async function gerarPdf(area, rodape) {
+    if (!window.PDFLib) await window.visatCarregarBibliotecasPdf(false);
     const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
     const pdf = await PDFDocument.create();
     const normal = await pdf.embedFont(StandardFonts.Helvetica);

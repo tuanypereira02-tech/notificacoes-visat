@@ -34,7 +34,7 @@ FILES = (
     "data/cnae-subclasses.json", "data/bairros.json",
     "data/cnes-atendimento.json", "data/cnes-rede-publica.json", "data/cnes-florianopolis.json", "data/direcionamentos.json",
     "data/empresas-visat.json", "data/municipios.json", "data/municipios-fonte.json",
-    "js/envio-ficha.js", "js/vendor/pdf-lib.min.js", "js/vendor/fontkit-1.1.1.min.js",
+    "js/envio-ficha.js", "js/carregar-pdf.js", "js/vendor/pdf-lib.min.js", "js/vendor/fontkit-1.1.1.min.js",
     "assets/fontes/OpenSans-Regular.ttf", "assets/fontes/OpenSans-Bold.ttf",
     "assets/fontes/LICENCA-OpenSans.txt", "js/vendor/LICENCA-fontkit.txt", "js/teste/pdf-protocolo.js",
     "data/protocolo-replica.json", "js/teste/protocolo-replica.js", "css/teste/protocolo-replica.css",
@@ -55,7 +55,6 @@ ROUTES = {
     "conheça-a-visat": "conheca.html",
 }
 EXTERNAL = [
-    "Google Fonts: tipografia, com fallback Roboto/Arial/sans-serif.",
     "raw.githubusercontent.com: consulta genérica de CID-10.",
     "ViaCEP: consulta opcional de CEP/endereço.",
     "BrasilAPI e Minha Receita: consultas cadastrais opcionais de empresas.",
@@ -225,7 +224,7 @@ class Resources(HTMLParser):
         if tag == "script":
             self.scripts.append(values)
         if tag in {"script", "img", "iframe", "source", "video", "audio", "object", "link"}:
-            value = values.get("src") or values.get("data") or (values.get("href") if tag == "link" else None)
+            value = values.get("src") or values.get("data-imagem-rodape") or values.get("data") or (values.get("href") if tag == "link" else None)
             if value:
                 self.refs.append(value)
 
@@ -283,11 +282,39 @@ def validate_bundle(bundle: dict[str, bytes]) -> None:
     validate_company_data(bundle["data/empresas-visat.json"])
     parser = Resources()
     parser.feed(bundle["consulta-sites.html"].decode())
-    if not parser.scripts or parser.scripts[0] != {"src": "assets/replica-fichas.js"}:
+    if not parser.scripts or parser.scripts[0] != {"src": "assets/replica-fichas.js", "defer": None}:
         raise ReplicaError("O modo de teste deve executar antes de todos os demais scripts.")
     module = bundle["js/envio-ficha.js"].decode()
     if re.search(r"\b(fetch|XMLHttpRequest|sendBeacon|WebSocket)\b|https?://", module):
         raise ReplicaError("O módulo de PDF da réplica não pode enviar dados pela rede.")
+
+
+def agrupar_recursos(html: str, bundle: dict[str, bytes], endpoint: str) -> str:
+    """Agrupa os recursos críticos mantendo a ordem de execução e da cascata."""
+    cabeca, corpo = html.split("</head>", 1)
+    css = re.compile(r'<link rel="stylesheet" href="([^"?]+)(?:\?[^"]*)?">')
+    folhas = css.findall(cabeca)
+    # Os estilos das fichas não referenciam arquivos relativos. O CSS da moldura
+    # pertence a uma shadow root e continua no seu escopo original.
+    for nome in folhas:
+        if re.search(rb"url\(|@import", bundle[nome], re.I):
+            raise ReplicaError(f"Revise a resolução de URLs antes de agrupar a folha {nome}.")
+    nome_css = "assets/estilos-ficha.css"
+    bundle[nome_css] = b"\n".join(bundle[nome] for nome in folhas)
+    cabeca = css.sub("", cabeca)
+
+    # modo-visat depende da URL do próprio script na pasta irmã. Os módulos da
+    # ficha resolvem ../../data/ a partir de js/teste/ e mantêm essa localização.
+    html = cabeca + "</head>" + corpo
+    scripts = re.compile(r'<script\b(?=[^>]*\bdefer\b)[^>]*\bsrc="([^"?]+)(?:\?[^"]*)?"[^>]*></script>')
+    nomes = [nome for nome in scripts.findall(html) if nome.startswith(("js/", "assets/")) and nome != "assets/replica-fichas.js"]
+    nome_js = "js/teste/inicio-ficha.js"
+    bundle[nome_js] = b"\n;\n".join(bundle[nome] for nome in nomes)
+    html = scripts.sub(lambda m: "" if m.group(1) in nomes else m.group(0), html)
+    recursos = (f'<link rel="stylesheet" href="{nome_css}?v={sha(bundle[nome_css])[:12]}">\n'
+                f'<script src="{nome_js}?v={sha(bundle[nome_js])[:12]}" '
+                f'data-envio-protocolo="{escape(endpoint, quote=True)}" defer></script>\n')
+    return replace_once(html, "</head>", recursos + "</head>", "recursos de abertura")
 
 
 def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
@@ -325,7 +352,7 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     if endpoint:
         html = replace_once(html, "connect-src 'self' ", f"connect-src 'self' {endpoint} {REDIRECT_PROTOCOLO} ", "CSP de protocolo")
     csp = re.search(r'<meta\s+http-equiv="Content-Security-Policy"[^>]*>', html, re.I)
-    html = html[:csp.end()] + '\n  <script src="assets/replica-fichas.js"></script>' + html[csp.end():]
+    html = html[:csp.end()] + '\n  <script src="assets/replica-fichas.js" defer></script>' + html[csp.end():]
     # Na réplica, a navegação usa o modo-visat da própria cópia (portal/assets) e as rotas locais.
     html = re.sub(r'src="\.\./portal/assets/modo-visat\.js(\?[^"]*)?" data-visat-apenas-rotas', 'src="../assets/modo-visat.js"', html)
     inline_styles = re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S | re.I)
@@ -333,7 +360,6 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     html = replace_once(html, "</head>", '<meta name="robots" content="noindex,nofollow">\n<link rel="stylesheet" href="assets/replica-fichas.css">\n</head>', "cabeçalho")
     html = replace_once(html, "</head>",
         f'<link rel="stylesheet" href="css/teste/protocolo-replica.css">\n'
-        '<script src="js/vendor/fontkit-1.1.1.min.js" defer></script>\n'
         '<script src="js/teste/pdf-protocolo.js?v=20261203-quadro-exames" defer></script>\n'
         f'<script src="js/teste/protocolo-replica.js?v=20261203-protocolo-branco" data-envio-protocolo="{escape(endpoint, quote=True)}" defer></script>\n</head>',
         "protocolo da réplica")
@@ -342,14 +368,15 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
               f'<p>{escape(MESSAGE)}</p><a href="../conteudo/index.html">← Voltar ao portal de testes</a></aside>')
     banner += '<p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>'
     html = replace_once(html, "<body>", "<body>\n" + banner, "início da página")
-    for asset in ("js/teste/app.js", "js/teste/formulario-acidente.js", "js/envio-ficha.js",
-                  "js/teste/autopreenchimento.js", "js/teste/autopreenchimento-listas.js",
-                  "js/teste/localizador-empregador.js"):
-        versao = sha(bundle[asset])[:12]
-        html = re.sub(r'(src="' + re.escape(asset) + r')\?v=[^"]+', rf'\g<1>?v={versao}', html)
-    bundle["consulta-sites.html"] = html.encode()
+    # Os modelos e os dois pequenos catálogos viajam na primeira resposta HTML.
+    modelos = bundle["formularios-inline-teste.html"].decode()
+    for nome in ("data/agravos.json", "data/direcionamentos.json"):
+        dados = json.dumps(json.loads(bundle[nome]), ensure_ascii=False, separators=(",", ":"))
+        modelos += f'<template id="{nome}">{escape(dados, quote=False)}</template>\n'
+    html = replace_once(html, "</body>", modelos + "</body>", "modelos de ficha")
     bundle["assets/replica-fichas.js"] = BOOTSTRAP.encode()
     bundle["assets/replica-fichas.css"] = (REPLICA_CSS + "\n".join(inline_styles)).encode()
+    bundle["consulta-sites.html"] = agrupar_recursos(html, bundle, endpoint).encode()
     bundle["README.md"] = (
         "# Fichas da réplica VISAT\n\n"
         "Saída gerada por `python3 ferramentas/preparar-replica.py`. Não editar aqui. "

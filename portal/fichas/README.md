@@ -6,7 +6,6 @@ Preenchimento, validações e PDF funcionam nesta cópia. O modo de homologaçã
 
 Os arquivos de execução locais estão incluídos; isto não é uma aplicação totalmente offline. Dependências externas preservadas:
 
-- Google Fonts: tipografia, com fallback Roboto/Arial/sans-serif.
 - raw.githubusercontent.com: consulta genérica de CID-10.
 - ViaCEP: consulta opcional de CEP/endereço.
 - BrasilAPI e Minha Receita: consultas cadastrais opcionais de empresas.

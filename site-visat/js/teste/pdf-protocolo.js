@@ -191,6 +191,7 @@
   }
 
   async function gerar(area, tipo, cid) {
+    if (!window.PDFLib || !window.fontkit) await window.visatCarregarBibliotecasPdf(true);
     const { PDFDocument, StandardFonts, rgb, pushGraphicsState, popGraphicsState, translate, drawObject } = window.PDFLib;
     const pdf = await PDFDocument.create({updateMetadata:false});
     pdf.registerFontkit(window.fontkit);

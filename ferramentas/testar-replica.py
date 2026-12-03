@@ -50,7 +50,7 @@ class ReplicaTests(unittest.TestCase):
 
     def test_missing_dependency_is_rejected(self):
         broken = dict(self.bundle)
-        del broken["js/teste/app.js"]
+        del broken["js/teste/inicio-ficha.js"]
         with self.assertRaisesRegex(replica.ReplicaError, "Recurso local ausente"):
             replica.validate_bundle(broken)
 

@@ -326,8 +326,9 @@
     }
     validadores.set(ibge, erroCodigo);
     ibge.addEventListener('input', e => { if (e.isTrusted) codigoDigitado = Boolean(ibge.value); });
-    ibge.addEventListener('change', e => {
+    ibge.addEventListener('change', async e => {
       if (!e.isTrusted) return;
+      if (!listaMunicipios && ibge.value) await carregarMunicipios();
       const item = listaMunicipios?.find(x => x.ibge === ibge.value);
       if (item && !mun.value.trim() && (!uf.value || uf.dataset.visatPadrao || uf.value === item.uf)) {
         atualizar(uf,item.uf);
@@ -335,9 +336,20 @@
       }
       avisoMun.textContent = erroCodigo();
     });
-    localidades().then(itens => { listaMunicipios = itens; conferirMunicipio(); }).catch(() => {
-      avisoMun.textContent = 'Lista de municípios indisponível. Digite o município e a UF.';
-    });
+    function carregarMunicipios() {
+      return localidades().then(itens => {
+        if (!listaMunicipios) {
+          listaMunicipios = itens;
+          if (mun.value.trim()) conferirMunicipio();
+        }
+        return itens;
+      }).catch(() => {
+        avisoMun.textContent = 'Lista de municípios indisponível. Digite o município e a UF.';
+        return [];
+      });
+    }
+    ibge.addEventListener('focus', carregarMunicipios);
+    if (mun.value || ibge.value) carregarMunicipios();
     function escolherMunicipio(item) {
       // A UF e o código se referem à cidade que a pessoa escolheu nesta lista.
       delete uf.dataset.visatPadrao;
@@ -350,7 +362,7 @@
     }
     lista(mun, async texto => {
       const termo = normalizar(texto);
-      const itens = await localidades();
+      const itens = await carregarMunicipios();
       return itens.filter(x => (!uf.value || uf.dataset.visatPadrao || x.uf === uf.value) &&
           (x.busca.includes(termo) || x.ibge.startsWith(termo)))
         .slice(0,40).map(x => ({...x, rotulo:x.nome + ' · ' + x.uf}));
@@ -359,6 +371,7 @@
       textoLivre = false;
       avisoMun.textContent = '';
       if (listaMunicipios) conferirMunicipio();
+      else if (mun.value.trim()) carregarMunicipios();
     });
     mun.addEventListener('blur', () => {
       const item = obterMunicipio();
@@ -402,6 +415,13 @@
     window.visatConfigurarCep(grade.closest('[data-bloco-empregador]'), cep.dataset.key, destinos);
   }
 
+  // Setores priorizados pela VISAT para busca por palavra na tabela CONCLA.
+  const setoresCnae = [
+    ['41204', 'construcao de edificios'], ['43304', 'obras de acabamento'],
+    ['5611201', 'restaurantes'], ['47', 'comercio varejista'],
+    ['812', 'limpeza'], ['86', 'saude']
+  ];
+
   function atividade(area, grade, principal, doc) {
     const sufixo = principal ? 'Principal' : '';
     const sub = criarCampo(area, grade, 'cnaeSubclasse'+sufixo, 'Atividade econômica (CNAE 2.3)');
@@ -417,7 +437,12 @@
     async function tabela() {
       if (!itens) {
         const json = await dados('cnae-subclasses.json');
-        itens = json.subclasses.map(([codigo,descricao]) => ({codigo,descricao,busca:normalizar(descricao),rotulo:formatar(codigo,descricao)}));
+        itens = json.subclasses.map(([codigo,descricao]) => {
+          const busca = normalizar(descricao);
+          const setor = setoresCnae.find(([prefixo]) => codigo.startsWith(prefixo));
+          return {codigo, busca, termos: setor ? busca + ' ' + setor[1] : busca,
+            prioritario: Boolean(setor), rotulo: formatar(codigo,descricao)};
+        });
       }
       return itens;
     }
@@ -458,8 +483,14 @@
       const termo = normalizar(texto);
       const partes = termo.split(/\s+/);
       const codigo = texto.replace(/[./-]/g,'');
-      return (await tabela()).filter(x => x.codigo.startsWith(codigo) || partes.every(p => x.busca.includes(p)))
-        .sort((a,b) => Number(b.busca.startsWith(termo)) - Number(a.busca.startsWith(termo)))
+      const atividades = await tabela();
+      if (/^\d+$/.test(codigo)) return atividades.filter(x => x.codigo.startsWith(codigo)).slice(0,30);
+      return atividades.filter(x => partes.every(p => x.termos.includes(p)))
+        .sort((a,b) => Number(b.busca === termo) - Number(a.busca === termo) ||
+          Number(b.prioritario) - Number(a.prioritario) ||
+          Number(b.busca.startsWith(termo)) - Number(a.busca.startsWith(termo)) ||
+          Number(b.busca.includes(termo)) - Number(a.busca.includes(termo)) ||
+          a.codigo.localeCompare(b.codigo))
         .slice(0,30);
     }, selecionar);
     sub.addEventListener('input', e => {
