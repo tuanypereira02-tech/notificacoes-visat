@@ -1848,6 +1848,10 @@ getScreens().slice(0, TOTAL).forEach((tela, indice) => {
 adicionarAtalho('Conclusão', btnContinuar);
 area.before(indiceFicha);
 restoreInputs();
+// A primeira digitação já precisa encontrar os ouvintes da busca, mesmo antes do observador da página.
+window.visatMontarCadastroEmpregador?.(root);
+window.visatMontarBuscaEmpregador?.(root);
+window.visatMontarBuscaEmpregador?.(root, true);
 window.visatConfigurarIdade(root);
 persistInputs();
 valoresIniciais = JSON.stringify(state.values);
