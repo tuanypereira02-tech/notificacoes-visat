@@ -1528,6 +1528,8 @@ function addField(block, labelText, opcional, origem) {
   const field = document.createElement('div');
   field.className = 'pf-field';
   if (usarProtocolo) {
+    const chave = origem.nextElementSibling?.dataset.chips || origem.control?.dataset.key;
+    if (chave) field.dataset.chave = chave;
     const grupo = origem.closest('.visat-sequencia')?.querySelector(':scope > .visat-sequencia-titulo');
     if (grupo) field.dataset.grupo = grupo.textContent.trim();
     if (origem.control?.tagName === 'TEXTAREA') field.dataset.narrativa = 'true';

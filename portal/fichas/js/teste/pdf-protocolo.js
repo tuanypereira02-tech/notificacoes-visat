@@ -141,7 +141,7 @@
           if (secao === 'Dados da notificação') rotulo = 'Código IBGE do município de notificação';
         }
         if (!secoes.has(secao)) secoes.set(secao, []);
-        secoes.get(secao).push({ chave, rotulo, valor, longo: campo.dataset.narrativa === 'true' });
+        secoes.get(secao).push({ id: campo.dataset.chave, chave, rotulo, valor, longo: campo.dataset.narrativa === 'true' });
       }
     }
     // A seção de atendimento pode começar dentro da tela do acidente.
@@ -314,20 +314,80 @@
         if (inicio<total) { novaPagina(); faixa(secao); }
       }
     }
-    novaPagina();
-    for (const [secao, campos] of lerSecoes(area,tipo)) {
-      numeroSecao++;
-      continuacao = false;
-      const linhas = prepararLinhas(secao,campos);
-      const primeira = alturaLinha(linhas[0]);
-      const inicio = primeira <= 600 ? primeira : alturaNomes(linhas[0])+passoValor;
-      if (y-limiteRodape < 21+inicio) novaPagina();
-      faixa(secao);
+    function quadroDeExames(campos) {
+      const resultados = new Map(campos.map(campo => [campo.id, campo.valor]));
+      const usados = new Set();
+      const linhas = [];
+      for (const [nome, acidentada, fonte] of [
+        ['Anti-HIV', 'sorAntiHIV', 'fonteAntiHIV'],
+        ['HBsAg', 'sorHBsAg', 'fonteHBsAg'],
+        ['Anti-HBs', 'sorAntiHBs', 'fonteAntiHBs'],
+        ['Anti-HBc', 'sorAntiHBc', 'fonteAntiHBc'],
+        ['Anti-HCV', 'sorAntiHCV', 'fonteAntiHCV']
+      ]) {
+        if (!resultados.has(acidentada) && !resultados.has(fonte)) continue;
+        linhas.push([nome, resultados.get(acidentada) || '—', resultados.get(fonte) || '—']);
+        usados.add(acidentada);
+        usados.add(fonte);
+      }
+      return {
+        linhas,
+        fonte: campos.filter(c => c.id === 'fonte'),
+        demais: campos.filter(c => c.id !== 'fonte' && !usados.has(c.id))
+      };
+    }
+
+    const alturaCabecalhoExames = 20, alturaResultado = 17, alturaLegenda = 16;
+    function desenharExames(linhas, legenda) {
+      const colunas = [margem+7, margem+folha*.28, margem+folha*.70];
+      pagina.drawRectangle({x:margem,y:y-alturaCabecalhoExames,width:folha,height:alturaCabecalhoExames,color:fundo});
+      ['Exame', 'Pessoa acidentada (data zero)', 'Pessoa-fonte'].forEach((nome,i) => {
+        texto(nome,colunas[i],y-13,9.35,normal,azul);
+      });
+      y-=alturaCabecalhoExames;
+      for (const valores of linhas) {
+        valores.forEach((valor,i) => texto(valor,colunas[i],y-11.5,9.05,normal,tinta));
+        y-=alturaResultado;
+        linha(y,fundo,.7);
+      }
+      if (legenda) {
+        texto('— Sem resultado registrado na ficha.',margem+7,y-11,8,normal,cinza);
+        y-=alturaLegenda;
+      }
+      y-=espaco;
+    }
+
+    function desenharCampos(linhas,secao) {
       for (const camposLinha of linhas) {
         const necessario = alturaLinha(camposLinha);
         if (necessario <= 600 && y-limiteRodape < necessario) { novaPagina(); faixa(secao); }
         desenharLinha(camposLinha,secao);
       }
+    }
+
+    novaPagina();
+    for (const [secao, campos] of lerSecoes(area,tipo)) {
+      numeroSecao++;
+      continuacao = false;
+      const biologico = secao === 'Pessoa-fonte, exames e conduta';
+      const quadro = biologico && quadroDeExames(campos);
+      const linhas = prepararLinhas(secao, biologico ? quadro.demais.map(c => ({...c, longo:true})) : campos);
+      const fonte = biologico ? prepararLinhas(secao, quadro.fonte) : [];
+      const temExames = biologico && quadro.linhas.length > 0;
+      const legenda = temExames && quadro.linhas.some(valores => valores.includes('—'));
+      // A identificação da fonte e o quadro (até cinco exames) ficam juntos na página.
+      let inicio = fonte.reduce((h,camposLinha) => h+alturaLinha(camposLinha)+espaco,0);
+      if (temExames) {
+        inicio+=alturaCabecalhoExames+quadro.linhas.length*alturaResultado+(legenda ? alturaLegenda : 0)+espaco;
+      } else if (!inicio && linhas.length) {
+        const primeira = alturaLinha(linhas[0]);
+        inicio = primeira <= 600 ? primeira : alturaNomes(linhas[0])+passoValor;
+      }
+      if (y-limiteRodape < 21+inicio) novaPagina();
+      faixa(secao);
+      desenharCampos(fonte,secao);
+      if (temExames) desenharExames(quadro.linhas,legenda);
+      desenharCampos(linhas,secao);
       y-=3.4;
     }
     const paginas = pdf.getPages();

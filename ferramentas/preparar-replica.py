@@ -312,7 +312,7 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     html = replace_once(html, "</head>",
         f'<link rel="stylesheet" href="css/teste/protocolo-replica.css">\n'
         '<script src="js/vendor/fontkit-1.1.1.min.js" defer></script>\n'
-        '<script src="js/teste/pdf-protocolo.js?v=20261203-protocolo-branco" defer></script>\n'
+        '<script src="js/teste/pdf-protocolo.js?v=20261203-quadro-exames" defer></script>\n'
         f'<script src="js/teste/protocolo-replica.js?v=20261203-protocolo-branco" data-envio-protocolo="{escape(endpoint, quote=True)}" defer></script>\n</head>',
         "protocolo da réplica")
     html = replace_once(html, "<title>", "<title>RÉPLICA PARA TESTES · ", "título")
@@ -321,7 +321,8 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     banner += '<p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>'
     html = replace_once(html, "<body>", "<body>\n" + banner, "início da página")
     for asset in ("js/teste/app.js", "js/teste/formulario-acidente.js", "js/envio-ficha.js"):
-        html = re.sub(r'(src="' + re.escape(asset) + r')\?v=[^"]+', r'\1?v=20261203-ficha', html)
+        versao = "20261203-quadro-exames" if asset.endswith("/formulario-acidente.js") else "20261203-ficha"
+        html = re.sub(r'(src="' + re.escape(asset) + r')\?v=[^"]+', rf'\1?v={versao}', html)
     bundle["consulta-sites.html"] = html.encode()
     bundle["assets/replica-fichas.js"] = BOOTSTRAP.encode()
     bundle["assets/replica-fichas.css"] = (REPLICA_CSS + "\n".join(inline_styles)).encode()
