@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Gera o índice estático de estabelecimentos ativos nos nove municípios da Grande Florianópolis."""
 import argparse
+from bisect import bisect_right
 from collections import Counter, defaultdict, deque
 import csv
 from datetime import datetime, timezone
-import gzip
+from itertools import groupby, pairwise
 import io
 import json
 import os
@@ -161,13 +162,67 @@ def codigos_regionais(municipios):
     return codigos
 
 
-def gravar_bloco(saida, nome, conteudo):
-    # Não incluir o instante da compressão: mesmas entradas geram bytes iguais.
-    dados = gzip.compress(json_bytes(conteudo), compresslevel=6, mtime=0)
-    if len(dados) > LIMITE:
-        raise ValueError(f"Arquivo excede o limite de 10 MB: {nome}")
-    (saida / nome).write_bytes(dados)
-    return len(dados)
+# Os limites dos prefixos são fixos e independem da quantidade de resultados.
+# A faixa 40–69 concentra a maior parte dos cadastros desta região.
+def arquivo_registro(cnpj):
+    prefixo = cnpj[:2].lower()
+    if "40" <= prefixo <= "69" and prefixo.isdecimal():
+        digito = cnpj[2].lower()
+        grupo = "0368"[bisect_right("368", digito)]
+        return cnpj[:3].lower(), f"registros/{prefixo}-{grupo}.jsonl"
+    return prefixo, f"registros/{prefixo}.jsonl"
+
+
+def arquivo_palavra(termo):
+    prefixo = termo[:2].lower()
+    segunda = prefixo[1:]
+    grupo = next((limite for limite in ("d", "i", "n", "r") if segunda <= limite), "z")
+    return prefixo, f"palavras/{prefixo[0]}-{grupo}.jsonl"
+
+
+def base36(numero):
+    alfabeto = "0123456789abcdefghijklmnopqrstuvwxyz"
+    digitos = []
+    while numero:
+        numero, resto = divmod(numero, 36)
+        digitos.append(alfabeto[resto])
+    return "".join(reversed(digitos)) or "0"
+
+
+def linha_palavra(termo, cnpjs, literais):
+    anterior = 0
+    referencias = []
+    for cnpj in cnpjs:
+        if cnpj.isdecimal() and cnpj[:12] not in literais:
+            numero = int(cnpj[:12])
+            referencias.append(base36(numero - anterior))
+            anterior = numero
+        else:
+            referencias.append("!" + cnpj)
+    return [termo, " ".join(referencias)]
+
+
+def linhas_palavra(termo, cnpjs, literais):
+    # Identidade estável (CNPJ) e deltas locais: a inserção de um resultado só
+    # altera sua palavra e os deltas vizinhos. Reiniciar por prefixo para termos
+    # muito comuns limita a extensão de uma linha alterada em um diff.
+    if len(cnpjs) <= 256:
+        yield linha_palavra(termo, cnpjs, literais)
+        return
+    largura = 3 if len(cnpjs) > 8192 else 1
+    for _, grupo in groupby(cnpjs, key=lambda cnpj: cnpj[:largura]):
+        yield linha_palavra(termo, grupo, literais)
+
+
+def gravar_linhas(saida, arquivo, linhas):
+    # JSON Lines UTF-8, uma linha por registro e LF final, sem datas embutidas.
+    with (saida / arquivo).open("wb") as destino:
+        for linha in linhas:
+            destino.write(json_bytes(linha) + b"\n")
+        tamanho = destino.tell()
+    if tamanho > LIMITE:
+        raise ValueError(f"Arquivo excede o limite de 10 MB: {arquivo}")
+    return tamanho
 
 
 def indice_regional(estabelecimentos, empresas, saida):
@@ -176,27 +231,30 @@ def indice_regional(estabelecimentos, empresas, saida):
     registros = {}
     palavras = {}
     arquivos = {}
-    por_cnpj = defaultdict(list)
-    por_inicial = defaultdict(lambda: defaultdict(list))
-    for identificador, cnpj in enumerate(sorted(estabelecimentos)):
-        linha = estabelecimentos[cnpj]
-        linha[1] = empresas[cnpj[:8]]
-        por_cnpj[cnpj[:2].lower()].append(linha)
-        termos = set(normalizar(linha[1] + " " + linha[2]).split())
-        for termo in termos:
-            por_inicial[termo[0]][termo].append(identificador)
-    inicio = 0
-    for prefixo, linhas in sorted(por_cnpj.items()):
-        arquivo = f"registros/{prefixo}.json.gz"
-        arquivos[arquivo] = gravar_bloco(saida, arquivo, linhas)
-        registros[prefixo] = {"arquivo": arquivo, "inicio": inicio, "total": len(linhas)}
-        inicio += len(linhas)
-    for inicial, termos in sorted(por_inicial.items()):
-        arquivo = f"palavras/{inicial.lower()}.json.gz"
-        ordenados = dict(sorted(termos.items()))
-        arquivos[arquivo] = gravar_bloco(saida, arquivo, ordenados)
-        for termo in ordenados:
-            palavras[termo[:2].lower()] = arquivo
+    termos = defaultdict(list)
+    ordenados = sorted(estabelecimentos)
+    # A referência curta aponta para o CNPJ básico + ordem. O registro contém
+    # os dois DVs originais. Em caso de ambiguidade, publicar o CNPJ integral.
+    literais = {a[:12] for a, b in pairwise(ordenados) if a[:12] == b[:12]}
+    for arquivo, grupo in groupby(ordenados, key=lambda cnpj: arquivo_registro(cnpj)[1]):
+        linhas = []
+        for cnpj in grupo:
+            prefixo, _ = arquivo_registro(cnpj)
+            registros[prefixo] = arquivo
+            linha = estabelecimentos[cnpj]
+            linha[1] = empresas[cnpj[:8]]
+            linhas.append(linha)
+            for termo in set(normalizar(linha[1] + " " + linha[2]).split()):
+                termos[termo].append(cnpj)
+        arquivos[arquivo] = gravar_linhas(saida, arquivo, linhas)
+    def linhas_do_indice(grupo):
+        for termo in grupo:
+            prefixo, arquivo = arquivo_palavra(termo)
+            palavras[prefixo] = arquivo
+            yield from linhas_palavra(termo, termos[termo], literais)
+
+    for arquivo, grupo in groupby(sorted(termos), key=lambda termo: arquivo_palavra(termo)[1]):
+        arquivos[arquivo] = gravar_linhas(saida, arquivo, linhas_do_indice(grupo))
     return registros, palavras, arquivos
 
 
@@ -326,7 +384,7 @@ def gerar(fonte, destino, *, partes=None):
             "referencia": mes, "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "total_empresas": len(bases), "total_estabelecimentos": len(estabelecimentos),
             "total_socios": total_socios,
-            "formato": 2, "url_fonte": FONTE, "situacao": "02",
+            "formato": 3, "url_fonte": FONTE, "situacao": "02",
             "municipios": dict(sorted(Counter(linha[4] for linha in estabelecimentos.values()).items())),
             "campos": ["cnpj", "razao_social", "nome_fantasia", "bairro", "ibge",
                        "matriz_filial", "cnae", "cep", "logradouro", "numero"],
@@ -341,9 +399,11 @@ def gerar(fonte, destino, *, partes=None):
                 for nome in arquivos
             ):
                 indice["gerado_em"] = antigo["gerado_em"]
-        dados_indice = json_bytes(indice)
+        dados_indice = (json.dumps(indice, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
         (saida / "indice.json").write_bytes(dados_indice)
         arquivos["indice.json"] = len(dados_indice)
+        if sum(arquivos.values()) >= 60_000_000:
+            raise ValueError("Índice regional ultrapassa a meta de 60 MB.")
         backup = tmp / "anterior"
         if destino.exists():
             destino.rename(backup)

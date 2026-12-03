@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Valida a geração com um compartilhamento WebDAV sintético local."""
 import csv
-import gzip
 import importlib.util
 import io
 import json
@@ -38,6 +37,32 @@ def estabelecimento(raiz, dv, fantasia, situacao="02", municipio="1234", uf="SC"
 
 
 class WebDavTest(unittest.TestCase):
+    def test_postings_cnpj_numerico_e_literal_na_mesma_linha(self):
+        cnpjs = ["00123456000101", "00123458000138", "00123458000139", "AB234567000101"]
+        termo, referencias = gerador.linha_palavra("EMPRESA", cnpjs, {"001234580001"})
+        numero, primeiro, segundo, alfanumerico = referencias.split()
+        self.assertEqual(termo, "EMPRESA")
+        self.assertEqual(str(int(numero, 36)).zfill(12), "001234560001")
+        self.assertEqual([primeiro, segundo, alfanumerico], ["!" + c for c in cnpjs[1:]])
+
+    def test_insercao_antes_de_outros_cnpjs_preserva_blocos_independentes(self):
+        def linha(cnpj, razao):
+            return [cnpj, razao, "", "", "4217253", "1", "", "", "", ""]
+
+        existentes = {"40110000000100": linha("40110000000100", "COLETA"),
+                      "99800000000100": linha("99800000000100", "RESTAURANTE")}
+        novas = {"00001000000100": linha("00001000000100", "ANGULO"), **existentes}
+        with TemporaryDirectory() as temporario:
+            antes = Path(temporario) / "antes"
+            depois = Path(temporario) / "depois"
+            for destino, dados in ((antes, existentes), (depois, novas)):
+                destino.mkdir()
+                empresas = {c[:8]: row[1] for c, row in dados.items()}
+                gerador.indice_regional(dados, empresas, destino)
+            for arquivo in antes.glob("*/*.jsonl"):
+                atualizado = depois / arquivo.relative_to(antes)
+                self.assertEqual(arquivo.read_bytes(), atualizado.read_bytes())
+
     def test_competencia_completa_em_pasta_aninhada(self):
         raiz = "/public.php/dav/files/compartilhamento/"
         pasta = raiz + "Dados%20Abertos/CNPJ/"
@@ -135,25 +160,24 @@ class WebDavTest(unittest.TestCase):
                 self.assertLess(acessos.index(incompleta), acessos.index(completa))
                 self.assertEqual((indice["total_empresas"], indice["total_estabelecimentos"], indice["total_socios"]),
                                  (2, 2, 1))
-                self.assertEqual(indice["formato"], 2)
+                self.assertEqual(indice["formato"], 3)
                 self.assertEqual(indice["municipios"], {"4205407": 1, "4217253": 1})
                 self.assertEqual(set(indice["registros"]), {"99", "ab"})
 
                 def bloco(nome):
-                    return json.loads(gzip.decompress((destino / nome).read_bytes()))
+                    return [json.loads(linha) for linha in (destino / nome).read_bytes().splitlines()]
 
-                primeira = indice["registros"]["99"]
-                self.assertEqual(primeira["inicio"], 0)
-                self.assertEqual(bloco(primeira["arquivo"]), [[
+                self.assertEqual(bloco(indice["registros"]["99"]), [[
                     "99123456000106", "COMPANHIA SINTÉTICA", "COMCAP TESTE", "CENTRO",
                     "4205407", "1", "3811400", "88010000", "RUA DAS FLORES", "25",
                 ]])
-                segunda = indice["registros"]["ab"]
-                self.assertEqual(segunda["inicio"], 1)
-                self.assertEqual(bloco(segunda["arquivo"])[0][:3],
+                self.assertEqual(bloco(indice["registros"]["ab"])[0][:3],
                                  ["AB234567000101", "CONSTRUÇÃO EXEMPLO", "BRIKS TESTE"])
-                self.assertEqual(bloco(indice["palavras"]["si"])["SINTETICA"], [0])
-                self.assertEqual(bloco(indice["palavras"]["te"])["TESTE"], [0, 1])
+                palavras_si = dict(bloco(indice["palavras"]["si"]))
+                self.assertEqual(int(palavras_si["SINTETICA"], 36), 991234560001)
+                palavras_te = dict(bloco(indice["palavras"]["te"]))
+                numero, literal = palavras_te["TESTE"].split()
+                self.assertEqual((int(numero, 36), literal), (991234560001, "!AB234567000101"))
                 self.assertNotIn("00", indice["palavras"])
                 self.assertFalse((destino / "cnpj").exists())
                 self.assertFalse((destino / "socios").exists())

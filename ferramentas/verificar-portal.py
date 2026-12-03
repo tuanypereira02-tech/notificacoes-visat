@@ -114,13 +114,21 @@ def verificar_cnpj(erros):
         elif path.is_dir() and rel in {"busca", "registros", "palavras"}:
             continue
         elif (path.is_file() and path.stat().st_size <= 10_000_000 and
-              re.fullmatch(r"(?:indice|prioridade)\.json|busca/[a-z0-9]{1,2}\.json|(?:registros/[a-z0-9]{2}|palavras/[a-z0-9])\.json\.gz", rel)):
+              re.fullmatch(r"(?:indice|prioridade)\.json|busca/[a-z0-9]{1,2}\.json|(?:registros/[a-z0-9]{2}(?:-[0368])?|palavras/[a-z0-9]-[dinrz])\.jsonl|(?:registros/[a-z0-9]{2}|palavras/[a-z0-9])\.json\.gz", rel)):
             arquivos[rel] = digest(path)
         else:
             erros.append(f"Arquivo inesperado ou acima do limite na base CNPJ: {rel}")
     try:
         indice = json.loads((base / "indice.json").read_bytes())
-        if indice.get("formato") == 2:
+        if indice.get("formato") == 3:
+            declarados = set(indice["registros"].values()) | set(indice["palavras"].values())
+            if any(not nome.endswith(".jsonl") for nome in declarados):
+                erros.append("Formato inesperado de bloco da base regional.")
+            if len(indice["municipios"]) != 9 or sum(indice["municipios"].values()) != indice["total_estabelecimentos"]:
+                erros.append("Contagens dos municípios divergem do índice regional.")
+            if sum((base / nome).stat().st_size for nome in arquivos) >= 60_000_000:
+                erros.append("A base CNPJ ultrapassa a meta de 60 MB.")
+        elif indice.get("formato") == 2:
             registros = indice["registros"].values()
             declarados = {grupo["arquivo"] for grupo in registros} | set(indice["palavras"].values())
             inicio = 0

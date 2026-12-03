@@ -31,6 +31,8 @@ jobs:
         with:
           ref: previa
           fetch-depth: 2
+      - name: Testar geração e estabilidade dos blocos JSON Lines
+        run: python3 ferramentas/testar-base-cnpj.py
       - name: Verificar competência e tamanhos oficiais
         id: plano
         run: |
@@ -140,7 +142,21 @@ jobs:
       - run: python3 ferramentas/verificar-portal.py
       - run: node ferramentas/testar-navegacao.cjs
       - run: python3 ferramentas/testar-replica.py
-      - run: python3 ferramentas/testar-base-cnpj.py
+      - name: Registrar o tamanho do índice mensal
+        shell: python
+        run: |
+          import json
+          import os
+          from pathlib import Path
+
+          base = Path("site-visat/data/cnpj-floripa")
+          indice = json.loads((base / "indice.json").read_bytes())
+          blocos = list(base.rglob("*.jsonl"))
+          assert indice["formato"] == 3 and blocos, "Índice mensal JSON Lines ausente."
+          tamanhos = [p.stat().st_size for p in base.rglob("*") if p.is_file()]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as resumo:
+              print(f'Competência {indice["referencia"]} · {len(blocos)} blocos JSON Lines', file=resumo)
+              print(f'\nÍndice completo {sum(tamanhos):,} bytes · maior arquivo {max(tamanhos):,} bytes', file=resumo)
       - name: Atualizar somente previa
         id: atualizar
         run: |

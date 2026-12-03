@@ -25,23 +25,24 @@
 
     // Em um checkout local do portal a base grande fica apenas na pasta fonte.
     const espelhoComFonte = /^(localhost|127\.0\.0\.1|\[::1\]|tuanypereira02-tech\.github\.io)$/.test(location.hostname);
-    if (remoto && espelhoComFonte && new URL(document.baseURI).pathname.includes('/portal/fichas/'))
-      urls.push(new URL('../../site-visat/data/' + arquivo, document.baseURI).href);
+    if (remoto && espelhoComFonte && new URL(document.baseURI).pathname.includes('/portal/fichas/')) {
+      const fonte = new URL('../../site-visat/data/' + arquivo, document.baseURI);
+      if (versao) fonte.searchParams.set('v', versao);
+      urls.unshift(fonte.href);
+    }
 
     return (async function () {
       var ultimoErro = null;
       for (var i = 0; i < urls.length; i++) {
         try {
           var resposta = await fetch(urls[i], {
-            cache: 'no-cache',
+            cache: versao ? 'default' : 'no-cache',
             credentials: 'same-origin'
           });
           if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
-          if (!arquivo.endsWith('.gz')) return await resposta.json();
-          const bytes = new Uint8Array(await resposta.arrayBuffer());
-          if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(bytes));
-          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-          return await new Response(stream).json();
+          if (!arquivo.endsWith('.jsonl')) return await resposta.json();
+          const texto = (await resposta.text()).trimEnd();
+          return texto ? texto.split('\n').map(linha => JSON.parse(linha)) : [];
         } catch (erro) {
           ultimoErro = erro;
         }
@@ -207,13 +208,30 @@
     return { c: r[0], rs: r[2], nf: r[1], ba: d.bairros[r[6]], uf, mu,
       cp: d.cnaes[r[3]], cep: r[5], l: d.logradouros[r[7]], n: r[8], co: r[9], mf: r[10], registro: r };
   }
+  function arquivoCnpj(indice, cnpj) {
+    const prefixo = cnpj.slice(0, 3).toLowerCase();
+    return indice.registros[prefixo] || indice.registros[prefixo.slice(0, 2)];
+  }
+
+  // Os registros têm ordem estável por CNPJ. O mesmo limite inferior encontra
+  // tanto um documento completo como a primeira unidade de uma raiz.
+  function inicioCnpj(linhas, chave) {
+    let inicio = 0, fim = linhas.length;
+    while (inicio < fim) {
+      const meio = Math.floor((inicio + fim) / 2);
+      if (linhas[meio][0] < chave) inicio = meio + 1;
+      else fim = meio;
+    }
+    return inicio;
+  }
+
   async function porCnpj(cnpj) {
     const indice = await carregarReceita('indice.json').catch(() => null);
-    const bloco = indice?.registros?.[cnpj.slice(0, 2).toLowerCase()];
-    if (bloco) {
-      const registros = await carregarReceita(bloco.arquivo, indice.gerado_em);
-      const linha = registros.find(row => row[0] === cnpj);
-      if (linha) return doBloco(linha);
+    const arquivo = indice?.formato === 3 && arquivoCnpj(indice, cnpj);
+    if (arquivo) {
+      const registros = await carregarReceita(arquivo, indice.gerado_em);
+      const linha = registros[inicioCnpj(registros, cnpj)];
+      if (linha?.[0] === cnpj) return doBloco(linha);
     }
     // A lista pública da VISAT também tem endereços completos no formato anterior.
     const d = await carregarBase();
@@ -221,6 +239,11 @@
     return r ? doCadastro(d, r) : null;
   }
   window.visatCadastroReceitaLocal = porCnpj;
+  function correspondeAoNome(item, palavras) {
+    const nome = norm([item.nf, item.rs].join(' '));
+    return palavras.every(palavra => nome.includes(palavra));
+  }
+
   function ordenarEmpresas(prioridade, locais, receita, f) {
     var termo = f.nome.join(' ');
     var porCnpj = new Map();
@@ -258,14 +281,21 @@
       if (razao.includes(termo)) return 2;
       return 3;
     }
+    const peloNome = new Set();
+    for (const item of porCnpj.values()) {
+      if (aliases.has(item.c) || aliases.has(item.c.slice(0, 8)) || correspondeAoNome(item, f.nome)) {
+        peloNome.add(item.c);
+      }
+    }
+    const orgao = orgaoBuscado(termo);
     return Array.from(porCnpj.values()).sort(function (a, b) {
-      const orgao = orgaoBuscado(termo);
       if (orgao) {
         const rank = item => item.c === orgao[3] ? 0 : item.c.startsWith(orgao[2]) ? 1 : 2;
         if (rank(a) !== rank(b)) return rank(a)-rank(b);
       }
       var pa = posicao(a), pb = posicao(b);
-      return pa[0] - pb[0] || pa[1] - pb[1] || relevancia(a) - relevancia(b) ||
+      return Number(peloNome.has(b.c)) - Number(peloNome.has(a.c)) ||
+        pa[0] - pb[0] || pa[1] - pb[1] || relevancia(a) - relevancia(b) ||
         Number(String(b.mf) === '1') - Number(String(a.mf) === '1') ||
         a.rs.localeCompare(b.rs, 'pt-BR') || a.c.localeCompare(b.c);
     });
@@ -282,70 +312,91 @@
   ];
   function orgaoBuscado(termo) { return orgaos.find(orgao => orgao[0].includes(termo)); }
 
-  async function buscarPalavras(indice, palavras, filtros) {
-    const conjuntos = await Promise.all([...new Set(palavras)].map(async palavra => {
-      const caminho = indice.palavras[palavra.slice(0, 2).toLowerCase()];
-      if (!caminho) return new Set();
-      const tabela = await carregarReceita(caminho, indice.gerado_em);
-      const ids = new Set();
-      for (const [token, lista] of Object.entries(tabela)) {
-        if (token.startsWith(palavra)) for (const id of lista) ids.add(id);
+  async function candidatosDaPalavra(indice, palavra) {
+    const prefixo = palavra.slice(0, 2).toLowerCase();
+    const caminhos = prefixo.length === 2
+      ? [indice.palavras[prefixo]].filter(Boolean)
+      : [...new Set(Object.entries(indice.palavras).filter(([p]) => p.startsWith(prefixo)).map(([, nome]) => nome))];
+    const listas = await Promise.all(caminhos.map(nome => carregarReceita(nome, indice.gerado_em)));
+    const ids = new Set();
+    for (const tabela of listas) for (const [token, deltas] of tabela) {
+      if (!token.startsWith(palavra)) continue;
+      // A chave numérica tem 12 dígitos (raiz + ordem); os literais incluem o DV.
+      let anterior = 0;
+      for (const valor of deltas.split(' ')) {
+        if (valor.startsWith('!')) ids.add(valor.slice(1));
+        else {
+          anterior += parseInt(valor, 36);
+          ids.add(String(anterior).padStart(12, '0'));
+        }
       }
-      return ids;
-    }));
+    }
+    return ids;
+  }
+
+  async function buscarPalavras(indice, palavras, filtros, ativa) {
+    const conjuntos = await Promise.all([...new Set(palavras)].map(p => candidatosDaPalavra(indice, p)));
+    if (!ativa()) return [];
     conjuntos.sort((a, b) => a.size - b.size);
-    const ids = [...conjuntos[0]].filter(id => conjuntos.every(c => c.has(id))).sort((a,b) => a-b);
+    const porArquivo = new Map();
+    for (const id of conjuntos[0]) {
+      if (!conjuntos.every(c => c.has(id)) || filtros.cnpj && !id.startsWith(filtros.cnpj.slice(0, id.length))) continue;
+      const arquivo = arquivoCnpj(indice, id);
+      if (!arquivo) continue;
+      if (!porArquivo.has(arquivo)) porArquivo.set(arquivo, new Set());
+      porArquivo.get(arquivo).add(id.slice(0, 8));
+    }
+    const arquivos = [...porArquivo.keys()].sort();
     const encontrados = [];
-    let pos = 0;
-    for (const bloco of Object.values(indice.registros).sort((a,b) => a.inicio-b.inicio)) {
-      if (pos >= ids.length) break;
-      if (ids[pos] >= bloco.inicio + bloco.total) continue;
-      const rows = await carregarReceita(bloco.arquivo, indice.gerado_em);
-      const raizes = new Set();
-      while (pos < ids.length && ids[pos] < bloco.inicio + bloco.total) {
-        const r = doBloco(rows[ids[pos++] - bloco.inicio]);
-        if (atendeEndereco(r, filtros)) raizes.add(r.c.slice(0, 8));
-      }
-      // Cada raiz fica em uma só partição. Inclua suas filiais mesmo quando só a fantasia de uma contém o termo.
-      if (raizes.size) for (const row of rows) {
-        if (!raizes.has(row[0].slice(0, 8))) continue;
-        const r = doBloco(row);
-        if (atendeEndereco(r, filtros)) encontrados.push(r);
-      }
-      // Termos muito amplos podem corresponder a dezenas de milhares de CNPJs.
-      if (encontrados.length >= 120) break;
+    // Consultar partições independentes em paralelo, sem baixar o índice
+    // regional inteiro quando uma palavra ampla já reúne centenas de opções.
+    for (let i = 0; ativa() && i < arquivos.length && encontrados.length < 120; i += 6) {
+      const grupos = await Promise.all(arquivos.slice(i, i + 6).map(async nome => {
+        const linhas = await carregarReceita(nome, indice.gerado_em);
+        const grupo = [];
+        for (const raiz of porArquivo.get(nome)) {
+          const primeiro = inicioCnpj(linhas, raiz);
+          const filiais = [];
+          let combina = false;
+          for (let j = primeiro; j < linhas.length && linhas[j][0].startsWith(raiz); j++) {
+            const empresa = doBloco(linhas[j]);
+            if (!atendeEndereco(empresa, filtros)) continue;
+            filiais.push(empresa);
+            if (conjuntos.every(c => c.has(empresa.c.slice(0, 12)) || c.has(empresa.c))) combina = true;
+          }
+          if (combina) grupo.push(...filiais);
+        }
+        return grupo;
+      }));
+      for (const grupo of grupos) for (const empresa of grupo) encontrados.push(empresa);
     }
     return encontrados;
   }
 
-  async function buscarReceita(f) {
+  async function buscarReceita(f, ativa) {
     if (f.mun && !regiao.has(f.mun) || f.uf && f.uf !== 'SC') return [];
-    let termo = f.nome.join(' ');
-    const orgao = orgaoBuscado(termo);
-    if (orgao) termo = orgao[1];
+    const termo = f.nome.join(' '), orgao = orgaoBuscado(termo);
+    const palavras = (orgao ? orgao[1] : termo).split(' ').filter(p => !VAZIAS[p]);
+    if (!palavras.length) return [];
     const indice = await carregarReceita('indice.json');
-    if (indice.formato === 2) {
-      const palavras = termo.split(' ').filter(p => !VAZIAS[p]);
-      return palavras.length ? buscarPalavras(indice, palavras, f) : [];
-    }
-    if (f.mun && f.mun !== 'FLORIANOPOLIS') return [];
-    const caminho = indice.busca?.[termo.slice(0, 2).trim().toLowerCase()];
-    if (!caminho) return [];
-    const registros = await carregarReceita(caminho, indice.gerado_em);
-    return registros.filter(r =>
-      (r.n || [norm(r.rs), norm(r.nf)]).some(n => n.includes(termo))
-    ).map(r => ({ ...r, mu: 'Florianópolis', uf: 'SC' })).filter(r => atendeEndereco(r, f));
+    if (indice.formato !== 3) throw new Error('Formato do índice regional incompatível.');
+    return ativa() ? buscarPalavras(indice, palavras, f, ativa) : [];
   }
 
-  async function buscarEmpregadores(termo, filtros = {}) {
+  async function buscarEmpregadores(termo, filtros = {}, aoEncontrar, ativa = () => true) {
     const nome = norm(termo);
     if (nome.length < 3 && !orgaoBuscado(nome)) return { empresas: [], falhaIndice: false };
     const f = { ...filtros, nome: nome.split(' ') };
     let falhaIndice = false;
-    const [prioridade, d, receita] = await Promise.all([
-      carregarPrioridade(), carregarBase(), buscarReceita(f).catch(() => { falhaIndice = true; return []; })
-    ]);
+    const consultaReceita = buscarReceita(f, ativa).catch(() => { falhaIndice = true; return []; });
+    const [prioridade, d] = await Promise.all([carregarPrioridade(), carregarBase()]);
     const locais = filtrar(d, f).map(item => doCadastro(d, d.registros[item.i]));
+    // As primeiras opções são selecionáveis enquanto o restante do índice chega.
+    if (aoEncontrar) {
+      const primeiras = ordenarEmpresas(prioridade, locais.filter(r => correspondeAoNome(r, f.nome)), [], f);
+      if (primeiras.length) aoEncontrar(primeiras);
+    }
+    const receita = await consultaReceita;
     return { empresas: ordenarEmpresas(prioridade, locais, receita, f), falhaIndice };
   }
   window.visatBuscarEmpregadores = buscarEmpregadores;
@@ -550,8 +601,25 @@
         if (res.length) desenhar(d, res.filter(item => regional(doCadastro(d, d.registros[item.i]))));
         return;
       }
-      const { empresas, falhaIndice } = await buscarEmpregadores(f.nome.join(' '), f);
-      if (consulta !== revisao || campoAtivo !== c.nome || !c.nome.isConnected) return;
+      const ativa = () => consulta === revisao && campoAtivo === c.nome && c.nome.isConnected;
+      const { empresas, falhaIndice } = await buscarEmpregadores(f.nome.join(' '), f, primeiras => {
+        if (ativa()) mostrarEmpresas(primeiras);
+      }, ativa);
+      if (!ativa()) return;
+      // Uma pessoa que já está escolhendo uma filial mantém o foco e a seleção.
+      if (!lista.contains(document.activeElement) && !lista.querySelector('details[open]')) {
+        mostrarEmpresas(empresas);
+      }
+      if (!empresas.length) {
+        if (falhaIndice) avisoMunicipio.textContent = 'Não foi possível abrir o índice da Receita. Pesquise o CNPJ ou preencha manualmente.';
+        termoPesquisa = c.nome.value.trim();
+        google.href = 'https://www.google.com/search?q=CNPJ+' + encodeURIComponent(termoPesquisa);
+        pesquisaExterna.hidden = false;
+      }
+    }
+
+    function mostrarEmpresas(empresas) {
+      lista.replaceChildren();
       const grupos = new Map();
       for (const item of empresas) {
         const raizCnpj = item.c.slice(0, 8);
@@ -586,12 +654,6 @@
       mais.hidden = grupos.size <= limite;
       if (!mais.hidden) mais.textContent = 'Mostrar mais empresas';
       sugestoes.hidden = !lista.childElementCount;
-      if (!lista.childElementCount) {
-        if (falhaIndice) avisoMunicipio.textContent = 'Não foi possível abrir o índice da Receita. Pesquise o CNPJ ou preencha manualmente.';
-        termoPesquisa = c.nome.value.trim();
-        google.href = 'https://www.google.com/search?q=CNPJ+' + encodeURIComponent(termoPesquisa);
-        pesquisaExterna.hidden = false;
-      }
     }
 
     function selos(d, r, x) {
@@ -770,6 +832,8 @@
     // Carrega a base ao primeiro foco no bloco, antes da digitação.
     c.cnpj.addEventListener('focus', garantirBase, { once: true });
     if (c.nome) c.nome.addEventListener('focus', function () {
+      carregarReceita('indice.json').catch(() => {});
+      carregarPrioridade();
       if (c.mun?.value && c.cnae?.value || principal && c.cnae?.value) {
         abrirNoCampo(c.nome);
         executar();
