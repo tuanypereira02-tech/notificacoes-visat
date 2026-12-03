@@ -12,6 +12,15 @@
 (function () {
   'use strict';
   if (window.VisatPortal) return;
+  var entrada = new URL(window.location.href);
+  if (entrada.origin === 'https://tuanypereira02-tech.github.io' &&
+      entrada.pathname === '/notificacoes-visat/site-visat/consulta-sites.html' &&
+      entrada.searchParams.get('escopo') === 'visat') {
+    entrada.pathname = '/notificacoes-visat/portal/fichas/consulta-sites.html';
+    entrada.searchParams.set('modo', 'oficial');
+    window.location.replace(entrada.href);
+    return;
+  }
 
   var SITES = new URL('https://sites.google.com/view/visat-sms-pmf/');
   // Ativar os endereços públicos somente quando o Google Sites for publicado.

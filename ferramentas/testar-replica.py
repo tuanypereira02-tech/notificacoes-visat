@@ -158,6 +158,14 @@ for (const [href, ativo] of [
   vm.runInNewContext(bootstrap, {window,document,URL});
   assert.equal(document.documentElement.dataset.envioProtocolo === 'replica', ativo);
 }
+const oficial = 'https://tuanypereira02-tech.github.io/notificacoes-visat/portal' + pathFicha;
+for (const [href, ativo] of [[oficial + '?modo=oficial', true], [oficial, false],
+     [posit + pathFicha + '?modo=oficial', false], [oficial.replace('github.io','example.org') + '?modo=oficial', false]]) {
+  const window = {location:{href}, history:{replaceState(){}}};
+  const document = {documentElement:{dataset:{}}};
+  vm.runInNewContext(bootstrap, {window,document,URL});
+  assert.equal(document.documentElement.dataset.envioProtocolo === 'oficial', ativo);
+}
 (async()=>{
   let networkCalls = 0, sent = false;
   const window = {

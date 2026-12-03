@@ -1,19 +1,22 @@
 /* Incluído exclusivamente no pacote gerado para a réplica. */
 (() => {
   'use strict';
-  const url = new URL(window.location.href);
+  const modo = document.documentElement.dataset.envioProtocolo;
   const script = document.currentScript;
-  if (!script?.hasAttribute('data-envio-protocolo') ||
-      url.origin !== 'https://01a21622-b3d6-40e8-d434-347e3a615066.share.connect.posit.cloud' ||
-      url.pathname !== '/fichas/consulta-sites.html' ||
-      url.searchParams.getAll('modo').includes('oficial')) return;
+  if (!['replica', 'oficial'].includes(modo) || !script?.hasAttribute('data-envio-protocolo')) return;
 
   const endpoint = script.dataset.envioProtocolo;
-  document.documentElement.dataset.envioProtocolo = 'replica';
-  const faixa = document.querySelector('.visat-aviso-replica p');
-  if (faixa) faixa.textContent = endpoint
-    ? 'Use somente dados fictícios. O comprovante de teste é enviado por e-mail.'
-    : 'Use somente dados fictícios. A revisão está disponível. O envio aguarda a configuração do serviço de protocolos.';
+  const aviso = document.querySelector('.visat-aviso-replica');
+  if (aviso) {
+    if (modo === 'oficial') {
+      document.title = 'Notificação individual | VISAT';
+      aviso.querySelector('strong').textContent = 'VISAT — Rascunho para testes';
+      aviso.querySelector('a').remove();
+    }
+    aviso.querySelector('p').textContent = endpoint
+      ? 'Use somente dados fictícios. A confirmação registra o protocolo e envia os e-mails.'
+      : 'Use somente dados fictícios. A revisão está disponível. O envio aguarda a configuração do serviço de protocolos.';
+  }
 
   function base64(bytes) {
     const partes = [];
@@ -43,6 +46,10 @@
         <button type="submit">Confirmar envio</button></div>
       </form>`;
     const form = dialogo.querySelector('form');
+    if (modo === 'oficial') {
+      form.querySelector('.protocolo-lgpd').textContent =
+        'Neste rascunho, use somente dados fictícios. A VISAT recebe a ficha em PDF. O protocolo, a unidade, o tipo de ficha e o e-mail informado ficam na planilha de controle, acessível a quem tiver o link. O profissional recebe o comprovante por e-mail.';
+    }
     const email = form.elements.email;
     const confirmar = form.querySelector('[type=submit]');
     const corrigir = form.querySelector('.protocolo-secundario');
