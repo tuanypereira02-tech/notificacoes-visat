@@ -31,3 +31,39 @@
   cursor: pointer;
 }
 .visat-opcoes-empregador button:hover, .visat-opcoes-empregador [aria-selected=true] { background: #e6f0f6; }
+
+.visat-detalhes-empregador { margin-top: .5rem; }
+.visat-detalhes-empregador > summary {
+  width: fit-content;
+  padding-block: .45rem;
+  cursor: pointer;
+  color: #112c45;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+.visat-detalhes-empregador[open] > summary { margin-bottom: .35rem; }
+
+@media screen and (min-width: 48rem) and (pointer: fine) {
+  [data-bloco-empregador] { --r-alt: 38px; --r-gap-y: 7px; }
+}
+
+.visat-dado-interno, .visat-documento-armazenado, .visat-resumo-empresa[hidden],
+.visat-outras-atividades[hidden] { display: none !important; }
+.visat-resumo-empresa {
+  margin-top: .6rem;
+  padding: .55rem .75rem;
+  border-left: 3px solid #c56516;
+  background: #f5f7f9;
+  overflow-wrap: anywhere;
+}
+.visat-vinculo { display: flex; gap: .4rem; }
+.visat-vinculo button, [data-bloco-empregador] [aria-label="Confirmar tipo de documento"] button {
+  padding: .4rem .8rem; border: 1px solid #9baab6; border-radius: .35rem;
+  color: #112c45; background: white; cursor: pointer; font: inherit;
+}
+.visat-vinculo button[aria-pressed=true] { background: #112c45; color: white; }
+.visat-municipio-uf { position: relative; }
+.visat-municipio-uf input { padding-right: 3rem !important; }
+.visat-uf-atual { position: absolute; right: .65rem; top: 2em; color: #465d6e; pointer-events: none; }
+
+[data-bloco-empregador] input[aria-invalid=true] { outline: 2px solid #9e361b; outline-offset: 1px; }

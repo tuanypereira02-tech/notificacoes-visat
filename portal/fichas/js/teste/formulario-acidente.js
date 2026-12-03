@@ -789,6 +789,10 @@ chip.classList.toggle('selected', !!on);
 chip.setAttribute('aria-pressed', String(!!on));
 });
 });
+root.querySelectorAll('[data-bloco-empregador]').forEach(secao => {
+  secao.dispatchEvent(new Event('visat:restaurar-bloco'));
+  secao.querySelectorAll('[data-key]').forEach(campo => campo.dispatchEvent(new Event('visat:restaurar')));
+});
 aplicarCondicoes();
 }
 
@@ -1243,6 +1247,7 @@ async function verificarCoerencia() {
 }
 
 function focarCampo(campo) {
+  campo = window.visatBlocoEmpregador.mostrarPendencia(campo);
   const municipioPorCodigo = {
     ibgeNotif: '#sinan-mun-notif',
     ibgeRes: '#sinan-mun-res',
@@ -1340,6 +1345,7 @@ async function finalizarFicha(confirmou = false) {
     area.inert = false;
   }
   if (!root.isConnected) return;
+  pendencias.forEach(({campo}) => window.visatBlocoEmpregador.mostrarPendencia(campo));
   if (pendencias.length || avisos.length) mostrarRevisaoAntesDoPdf(pendencias, avisos);
   else showScreen(TOTAL + 1);
 }
@@ -1475,6 +1481,10 @@ root.querySelectorAll('.screen[data-screen], [data-visat-secao-complementar]').f
     const secaoComplementar = fieldLabel.closest('[data-visat-secao-complementar]');
     if ((secaoComplementar && secaoComplementar !== screen) ||
         fieldLabel.closest('[hidden], [data-visat-somente-tela]')) return;
+    const identificador = fieldLabel.control;
+    if (identificador?.matches('[data-busca-unificada]')) return;
+    if (identificador?.dataset.key?.startsWith('tipoDocumento') &&
+        !identificador.closest('[data-bloco-empregador]').querySelector('[data-tipo-documento]').value) return;
     const opcional = Boolean(fieldLabel.closest('[data-visat-complementares], [data-visat-opcional]')) ||
       ['visat-inicioSintomas', 'sinan-cep', 'sinan-cod-unid'].includes(fieldLabel.htmlFor);
     const labelText = fieldLabel.dataset.visatRotuloPdf || fieldLabel.textContent.trim();

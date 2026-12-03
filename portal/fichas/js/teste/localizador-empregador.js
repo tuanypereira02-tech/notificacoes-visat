@@ -495,6 +495,9 @@
     Object.keys(aliases).forEach(function (k) { c[k] = campo(raiz, aliases[k]); });
     if (!c.cnpj || (!principal && !c.nome) || c.cnpj.dataset.visatLocalizador) return;
     c.cnpj.dataset.visatLocalizador = '1';
+    const nomeRegistro = c.nome;
+    const buscaUnificada = c.cnpj.closest('[data-bloco-empregador]')?.querySelector('[data-busca-unificada]');
+    if (buscaUnificada) c.nome = buscaUnificada;
 
     var lista = el('ul', 'visat-loc-lista');
     lista.setAttribute('aria-label', 'Empresas encontradas');
@@ -507,12 +510,12 @@
     sugestoes.append(lista, mais);
     var avisoMunicipio = el('small', 'visat-loc-aviso-municipio');
     avisoMunicipio.setAttribute('role', 'status');
-    c.cnpj.after(avisoMunicipio);
+    (buscaUnificada || c.cnpj).after(avisoMunicipio);
 
     var pesquisaExterna = el('div', 'visat-loc-pesquisa-externa');
     pesquisaExterna.hidden = true;
     var termoPesquisa = '';
-    var orientacao = el('p', null, 'Empresa não encontrada na base da Grande Florianópolis. Pesquise o CNPJ e cole no campo CNPJ:');
+    var orientacao = el('p', null, 'Empresa não encontrada na base da Grande Florianópolis. Pesquise o CNPJ e cole no campo de busca:');
     orientacao.setAttribute('role', 'status');
     var botoesPesquisa = el('div', 'visat-loc-pesquisa-botoes');
     function linkPesquisa(rotulo, href) {
@@ -592,7 +595,7 @@
       escolhido = null;
       avisoMunicipio.textContent = '';
       limparLista();
-      if (c.cnpj.dataset.tipoDocumento === 'cpf' || !Object.keys(f).length || f.cnpj?.length === 14) return;
+      if (buscaUnificada && campoAtivo === c.nome && buscaUnificada.dataset.modoBusca !== 'nome' || ['cpf','caepf'].includes(c.cnpj.dataset.tipoDocumento) || !Object.keys(f).length || f.cnpj?.length === 14) return;
       if (campoAtivo === c.nome && (!f.nome || f.nome.join('').length < 3 && !orgaoBuscado(f.nome.join(' ')))) return;
       if (campoAtivo !== c.nome || !f.nome) {
         const d = await garantirBase();
@@ -706,7 +709,7 @@
       aplicando = true;
       try {
         escolhido = cnpj;
-        if (c.nome && nome) escrever(c.nome, nome);
+        if (nomeRegistro && nome) escrever(nomeRegistro, nome);
         escrever(c.cnpj, fmtCnpj(cnpj));
         c.cnpj.dispatchEvent(new Event('visat:empresa-selecionada'));
       } finally {
@@ -715,7 +718,7 @@
       fecharSugestoes();
       limparLista();
       avisoMunicipio.textContent = '';
-      c.cnpj.focus();
+      if (!buscaUnificada) c.cnpj.focus();
       return true;
     }
 

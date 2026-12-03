@@ -142,7 +142,8 @@
   function aviso(el, texto, erro) {
     if (!el) return;
     var id = (el.dataset.key || 'campo') + '-autopreenchimento';
-    var span = el.parentNode.querySelector('[data-autopreenchimento-aviso="' + id + '"]');
+    const host = el.closest('.visat-documento-armazenado') ? el.closest('[data-bloco-empregador]').querySelector('[data-busca-unificada]') : el;
+    var span = host.parentNode.querySelector('[data-autopreenchimento-aviso="' + id + '"]');
     if (!span && !texto) return;
     if (!span) {
       span = document.createElement('small');
@@ -151,7 +152,7 @@
       span.style.display = 'block';
       span.style.marginTop = '4px';
       span.style.fontSize = '12px';
-      el.insertAdjacentElement('afterend', span);
+      host.insertAdjacentElement('afterend', span);
     }
     span.style.color = erro ? '#B3261E' : '#112C45';
     span.textContent = texto;
@@ -650,7 +651,7 @@
     return d;
   }
 
-  async function consultarCnpj(valor, signal) {
+  async function consultarCnpj(valor, signal, soOnline = false) {
     const n = normalizarCnpj(valor);
     if (!cnpjValido(n)) throw new Error('CNPJ inválido');
     async function consultar(url, signal) {
@@ -661,10 +662,10 @@
       return dados;
     }
 
-    const prioritario = await window.visatCadastroPrioritario?.(n);
-    const local = prioritario || await window.visatCadastroReceitaLocal?.(n).catch(() => null);
+    const prioritario = !soOnline && await window.visatCadastroPrioritario?.(n);
+    const local = prioritario || (!soOnline && await window.visatCadastroReceitaLocal?.(n).catch(() => null));
     if (local) {
-      return ibgeDoCadastro({ prioridade: !!prioritario, cnpj: n, nome: local.rs, fantasia: local.nf, cnae: local.cp, cep: local.cep,
+      return ibgeDoCadastro({ local: true, prioridade: !!prioritario, cnpj: n, nome: local.rs, fantasia: local.nf, cnae: local.cp, cep: local.cep,
         matrizFilial: String(local.mf) === '1' ? 'Matriz' : String(local.mf) === '2' ? 'Filial' : '',
         uf: local.uf, municipio: local.mu, ibge: local.ibge, bairro: local.ba,
         tipoLogradouro: local.tl, logradouro: local.l, numero: local.n, complemento: local.co,
@@ -725,6 +726,7 @@
     return String(valor || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   }
 
+  // Receita Federal, CNPJ alfanumérico: https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/cadastros/cnpj/cnpj-alfanumerico
   function cnpjValido(c) {
     if (!/^[A-Z0-9]{12}\d{2}$/.test(c) || /^(\d)\1+$/.test(c)) return false;
     function dv(base) {
@@ -785,7 +787,8 @@
         };
         divergencia.append(botao);
       }
-      nomeEmpresa.after(divergencia);
+      const busca = el.closest('[data-bloco-empregador]')?.querySelector('[data-busca-unificada]');
+      (busca || nomeEmpresa).after(divergencia);
     }
     nomeEmpresa?.addEventListener('change', evento => {
       const registro = empresasConsultadas.get(el);
@@ -802,6 +805,41 @@
         preenchidos.set(destino, destino.value);
       }
     }
+    let complementoOnline;
+    function exibirSecundarias(d, atividade) {
+      var selSecundario = destino.cnaeSecundario && campo(raiz, destino.cnaeSecundario);
+      if (selSecundario && selSecundario.tagName === 'SELECT') {
+        var primeira = selSecundario.options[0];
+        selSecundario.replaceChildren(primeira);
+        var vistos = {};
+        (d.secundarios || []).forEach(function (x) {
+          if (el.closest('[data-bloco-empregador]')) {
+            const codigo = String(x.codigo || '').padStart(7,'0');
+            if (!x.codigo || vistos[codigo] || codigo === String(d.cnae).padStart(7,'0')) return;
+            vistos[codigo] = true;
+            selSecundario.add(new Option(codigo + ' – ' + titulo(x.descricao || ''), codigo));
+            return;
+          }
+          var cod = cnaeSinan(x.codigo);
+          var item = cod && !vistos[cod] && tabelaCnae.classes.find(function (c) { return c[0] === cod; });
+          if (!item || (atividade && item[0] === atividade[0])) return;
+          vistos[cod] = 1;
+          selSecundario.add(new Option(item[0] + ' – ' + titulo(item[2]), item[0] + ' – ' + titulo(item[2])));
+        });
+        selSecundario.disabled = selSecundario.options.length < 2;
+        if (!selSecundario.dataset.visatSecundario) {
+          selSecundario.dataset.visatSecundario = '1';
+          selSecundario.addEventListener('change', function () {
+            if (el.closest('[data-bloco-empregador]')) {
+              if (selSecundario.value) el.dispatchEvent(new CustomEvent('visat:atividade-secundaria', {detail:selSecundario.value}));
+              return;
+            }
+            var alvo = campo(raiz, destino.cnae);
+            if (selSecundario.value && alvo) { definir(alvo, selSecundario.value, true); }
+          });
+        }
+      }
+    }
     function limparCnaeSecundario() {
       var lista = destino.cnaeSecundario && campo(raiz, destino.cnaeSecundario);
       if (!lista || lista.tagName !== 'SELECT') return;
@@ -813,6 +851,7 @@
       if (destino.bairro) preencher(destino.bairro, titulo(evento.detail));
     });
     function invalidarCadastro() {
+      complementoOnline?.abort();
       consulta++;
       fecharDivergencia();
       removerOpcoes();
@@ -842,7 +881,7 @@
 
     function buscar() {
       var n = normalizarCnpj(el.value);
-      if (el.dataset.tipoDocumento === 'cpf' || n.length !== 14 || el.dataset.ultimoCnpj === n) return; // CPF não entra na consulta de CNPJ.
+      if (['cpf','caepf'].includes(el.dataset.tipoDocumento) || n.length !== 14 || el.dataset.ultimoCnpj === n) return; // CPF não entra na consulta de CNPJ.
       // Dígito verificador incorreto impede a consulta.
       if (!cnpjValido(n)) {
         aviso(el, 'CNPJ inválido. Confira o número informado.', true);
@@ -887,27 +926,17 @@
           if (destino.situacao) preencher(destino.situacao, titulo(d.situacao || ''));
           if (destino.matrizFilial) preencher(destino.matrizFilial, titulo(d.matrizFilial || ''));
           el.dispatchEvent(new CustomEvent('visat:cadastro-empregador', { bubbles: true, detail: d }));
-          // CNAE secundário: atividades do CNPJ convertidas para a tabela do Sinan; a escolha substitui o CNAE.
-          var selSecundario = destino.cnaeSecundario && campo(raiz, destino.cnaeSecundario);
-          if (selSecundario && selSecundario.tagName === 'SELECT') {
-            var primeira = selSecundario.options[0];
-            selSecundario.replaceChildren(primeira);
-            var vistos = {};
-            (d.secundarios || []).forEach(function (x) {
-              var cod = cnaeSinan(x.codigo);
-              var item = cod && !vistos[cod] && tabelaCnae.classes.find(function (c) { return c[0] === cod; });
-              if (!item || (atividade && item[0] === atividade[0])) return;
-              vistos[cod] = 1;
-              selSecundario.add(new Option(item[0] + ' – ' + titulo(item[2]), item[0] + ' – ' + titulo(item[2])));
-            });
-            selSecundario.disabled = selSecundario.options.length < 2;
-            if (!selSecundario.dataset.visatSecundario) {
-              selSecundario.dataset.visatSecundario = '1';
-              selSecundario.addEventListener('change', function () {
-                var alvo = campo(raiz, destino.cnae);
-                if (selSecundario.value && alvo) { definir(alvo, selSecundario.value, true); }
-              });
-            }
+          exibirSecundarias(d, atividade);
+          if (d.local && destino.cnaeSecundario) {
+            // O índice leve não possui os CNAEs secundários. O cartão local já está disponível.
+            const controle = new AbortController();
+            complementoOnline = controle;
+            comPrazo(sinal => consultarCnpj(n, sinal, true), 8000, controle.signal).then(extra => {
+              if (atual !== consulta || !el.isConnected || el.dataset.tipoDocumento !== 'cnpj') return;
+              empresasConsultadas.set(el, {cnpj:n, dados:{...d, secundarios:extra.secundarios}, destino});
+              exibirSecundarias(extra, atividade);
+              if (destino.telefone) preencher(destino.telefone, extra.telefone);
+            }).catch(() => { /* Os dados locais continuam disponíveis. */ });
           }
           var mensagem = 'Confira os dados da empresa preenchidos.';
           if (destino.cnae) {
@@ -916,7 +945,7 @@
             mensagem = cnae ? 'Confira o CNAE.' :
               'Escolha o CNAE na lista.';
             removerOpcoes();
-            if (!cnae && candidatos.length) {
+            if (!cnae && candidatos.length && !el.closest('[data-bloco-empregador]')) {
               var campoCnae = campo(raiz, destino.cnae);
               if (campoCnae) {
                 opcoesCnae = document.createElement('div');

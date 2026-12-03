@@ -559,7 +559,7 @@ for (const [indice, opcoes] of [...root.querySelectorAll('[data-chips]')].entrie
     opcoes.setAttribute('aria-labelledby', rotulo.id);
   }
 }
-root.querySelectorAll('details').forEach(d=>d.open=true);
+root.querySelectorAll('details:not(.visat-detalhes-empregador)').forEach(d=>d.open=true);
 for (const tela of root.querySelectorAll('.screen:not(.visat-tela-final)')) {
   const titulo = tela.querySelector(':scope > .screen-title');
   if (!titulo) continue;
