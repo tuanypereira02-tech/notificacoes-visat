@@ -1,5 +1,15 @@
 # Atualização conjunta do Portal VISAT
 
+## Homologação e futura transferência institucional
+
+**Decisão da responsável pelo projeto, Tuany Flesch Pereira, em 03/12/2026.** Enquanto o Google Sites estiver em rascunho, a equipe continuará a edição e a implementação de funcionalidades, a homologação das dez fichas e os testes de qualidade com dados fictícios. Isso inclui o envio do PDF à VISAT, a entrega do comprovante ao notificador e o registro na planilha de controle.
+
+Durante essa etapa, será usada a conta histórica da VISAT, **saudetrab.sms.pmf@gmail.com**, com os links públicos existentes e as permissões de edição já concedidas. A desenvolvedora, a equipe, as chefias e as ferramentas de apoio à edição seguirão com os acessos correspondentes às suas atividades. Os arquivos de trabalho, cópias e envios de teste ficam no ambiente de homologação para preservar o e-mail e o Drive da conta institucional atual.
+
+**A transferência será iniciada após a publicação oficial da Portaria da SMS pelo Secretário de Saúde, com o endereço do Google Sites da VISAT (`visat-sms-pmf`), e o aviso de Tuany à equipe do projeto nesta conversa.** A publicação da Portaria ainda não tem data prevista.
+
+Quando esse marco ocorrer, a titularidade ou administração do Google Sites, da hospedagem, do repositório, do Drive e de suas pastas, documentos, planilhas, scripts e serviços de envio passará para **saudetrab.sms.pmf@floripa.sc.gov.br**. Nessa ocasião, a equipe revisará os links de acesso público e as contas com permissão de edição, adequando os acessos à função de cada pessoa. Para migrar o envio de fichas e preservar o histórico e a sequência anual, seguir o [roteiro de migração dos protocolos](protocolo-migracao.md).
+
 ## Fonte editável
 
 O repositório tuanypereira02-tech/notificacoes-visat, branch main, reúne as fontes:
