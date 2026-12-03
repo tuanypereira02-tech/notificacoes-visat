@@ -59,7 +59,7 @@ const ambiente = {
   GmailApp:{
     createDraft(para,assunto,corpo,opts){
       const id=String(++sequenciaRascunho);
-      const msg={para,assunto,corpo,anexos:opts.attachments || [],getTo:()=>para,getFrom:()=>dono,
+      const msg={para,assunto,corpo,html:opts.htmlBody,anexos:opts.attachments || [],getTo:()=>para,getFrom:()=>dono,
         getSubject:()=>assunto,getCc:()=>'',getBcc:()=>'',getAttachments(){return this.anexos;},isDraft:()=>rascunhos.has(id)};
       const draft={getMessage:()=>msg,getId:()=>id,send(){assert.ok(rascunhos.delete(id));enviados.push(msg);
         if(falhaNoRecibo && para===autor){falhaNoRecibo=false;throw Error('Interrupção após aceite');}
@@ -130,6 +130,9 @@ for(const [i,obj] of [a,b,c].entries()){
   assert.equal(institucional.para,destino);
   assert.equal(institucional.assunto,'[Notificação] '+respostas[i].protocolo+' – '+obj.tipo);
   assert.equal(institucional.anexos.length,1);
+  assert.ok(institucional.html.includes('<a href="https://docs.google.com/spreadsheets/d/teste-id/edit">Controle de protocolos de notificação</a>'));
+  assert.ok(institucional.html.includes('E-mail informado para comprovante e n.º do protocolo'));
+  assert.equal(recibo.html,undefined);
   assert.ok(institucional.corpo.includes(respostas[i].protocolo));
   assert.ok(institucional.corpo.includes(obj.unidade));
   assert.ok(institucional.corpo.includes(obj.email));

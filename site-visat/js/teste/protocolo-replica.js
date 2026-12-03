@@ -23,7 +23,7 @@
     return btoa(partes.join(''));
   }
 
-  function abrir({ raiz, areaPdf, tipo, unidade, cnes, dataNotificacao, ibgeResidencia, residenciaExterior, concluir, voltar }) {
+  function abrir({ raiz, areaPdf, tipo, cid, unidade, cnes, dataNotificacao, ibgeResidencia, residenciaExterior, concluir, voltar }) {
     if (document.querySelector('.protocolo-revisao[open]')) return;
     const dialogo = document.createElement('dialog');
     dialogo.className = 'protocolo-revisao';
@@ -136,7 +136,7 @@
     document.body.append(dialogo);
     document.documentElement.classList.add('protocolo-aberto');
     dialogo.showModal();
-    window.VisatEnvio.gerarPdf(areaPdf, 'HOMOLOGAÇÃO — RÉPLICA PARA TESTES').then(bytes => {
+    window.VisatPdfProtocolo.gerar(areaPdf, tipo, cid).then(bytes => {
       if (!dialogo.open) return;
       pdf = bytes;
       confirmar.disabled = !endpoint;

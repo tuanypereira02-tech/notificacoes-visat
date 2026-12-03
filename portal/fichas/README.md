@@ -2,7 +2,7 @@
 
 Saída gerada por `python3 ferramentas/preparar-replica.py`. Não editar aqui. A fonte dos formulários e tabelas continua em `site-visat/`.
 
-Preenchimento, validações e PDF funcionam nesta cópia. O modo de homologação é obrigatório. O fluxo de protocolo só está ativo no endereço da réplica do Posit. Configure a implantação em site-visat/data/protocolo-replica.json e gere novamente a cópia. O código de envio oficial, a chave e seu endereço não são copiados. O PDF recebe título e rodapé de homologação.
+Preenchimento, validações e PDF funcionam nesta cópia. O modo de homologação é obrigatório. O fluxo de protocolo só está ativo no endereço da réplica do Posit. Configure a implantação em site-visat/data/protocolo-replica.json e gere novamente a cópia. O código de envio oficial, a chave e seu endereço não são copiados. O anexo do protocolo usa o modelo institucional em duas colunas.
 
 Os arquivos de execução locais estão incluídos; isto não é uma aplicação totalmente offline. Dependências externas preservadas:
 

@@ -301,17 +301,25 @@ function protoEntregar_(aba, linha, dados, config) {
     protoGuardarNota_(celula, estado);
   }
   const ficha = Utilities.newBlob(dados.bytes, 'application/pdf', numero+'.pdf');
-  protoEnviarUmaVez_(celula, estado, 'visat', config.destino, assunto,
-    ['Notificação recebida em '+recebido+'.',
-     'Protocolo: '+numero,
-     'Ficha: '+dados.tipo,
-     'Unidade notificadora: '+dados.unidade,
-     'E-mail informado para o comprovante: '+dados.email,
-     '',
-     'A ficha completa segue em PDF anexo.',
-     'Para acompanhamento, consulte este protocolo na planilha VISAT – Controle de protocolos de notificação:',
-     'https://docs.google.com/spreadsheets/d/'+config.id+'/edit'].join('\n'),
-    {attachments:[ficha]}, config.dono);
+  const urlControle = 'https://docs.google.com/spreadsheets/d/'+encodeURIComponent(config.id)+'/edit';
+  const nomeControle = 'Controle de protocolos de notificação';
+  const introducao = 'Notificação recebida em '+recebido+'.';
+  const campos = [
+    ['N.º do protocolo', numero],
+    ['Ficha', dados.tipo],
+    ['Unidade notificadora', dados.unidade],
+    ['E-mail informado para comprovante e n.º do protocolo', dados.email]
+  ];
+  const anexo = 'Ficha completa anexo em PDF.';
+  const acompanhar = 'Para acompanhamento, consulte a planilha ';
+  const texto = [introducao, '', ...campos.map(([nome,valor])=>nome+': '+valor),
+    '', anexo, acompanhar+nomeControle+': '+urlControle].join('\n');
+  const escapar = valor => String(valor).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const html = '<p>'+introducao+'</p><p>'+campos.map(([nome,valor])=>
+    '<strong>'+nome+':</strong> '+escapar(valor)).join('<br>')+'</p><p>'+anexo+'<br>'+
+    acompanhar+'<a href="'+urlControle+'">'+nomeControle+'</a>.</p>';
+  protoEnviarUmaVez_(celula, estado, 'visat', config.destino, assunto, texto,
+    {attachments:[ficha], htmlBody:html}, config.dono);
   const recibo = 'Protocolo '+numero+'. Recebida em '+recebido+'. Ficha: '+dados.tipo+
     '. Unidade notificadora: '+dados.unidade+'. Guarde este número para contato com a VISAT: saudetrab.sms.pmf@floripa.sc.gov.br | (48) 3239-1589.';
   protoEnviarUmaVez_(celula, estado, 'recibo', dados.email, 'Comprovante '+numero, recibo, {}, config.dono);

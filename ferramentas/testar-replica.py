@@ -177,7 +177,30 @@ for (const [href, ativo] of [
   await new Promise(resolve=>setTimeout(resolve,1100));
   const mesmo = Buffer.from(await gerarReplica());
   assert(primeiro.equals(mesmo),'Corrigir sem modificar e retornar à revisão deve conservar o hash');
-  console.log('OK: homologação, origens, PDF determinístico de protocolo e isolamento do envio oficial.');
+  // Executar também o mesmo gerador usado no anexo institucional, com fontes locais e sem rede.
+  global.window = {
+    PDFLib:require(path.join(root,'js/vendor/pdf-lib.min.js')),
+    fontkit:require(path.join(root,'js/vendor/fontkit-1.1.1.min.js'))
+  };
+  require(path.join(root,'js/teste/pdf-protocolo.js'));
+  global.fetch = async recurso => {
+    assert.match(recurso,/^assets\/fontes\/OpenSans-(Regular|Bold)\.ttf$/);
+    const bytes = fs.readFileSync(path.join(root,recurso));
+    return {ok:true,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
+  };
+  const campo = (nome,valor) => ({dataset:{},querySelector:s=>({textContent:s==='h4'?nome:valor})});
+  const bloco = {querySelector:()=>({textContent:'Empresa ou empregador'}),querySelectorAll:()=>[
+    campo('Empresa ou empregador','Unidade municipal com nome extenso para preencher a largura da folha'),
+    campo('Descrição','Texto para teste de paginação. '.repeat(600)+'Fim.')]};
+  const areaAnexo = {querySelector:()=>({textContent:'03/12/2026'}),querySelectorAll:()=>[bloco]};
+  const anexo = () => global.window.VisatPdfProtocolo.gerar(areaAnexo,'LER/DORT','Z57.9');
+  const primeiraVia = await anexo();
+  await new Promise(resolve=>setTimeout(resolve,1100));
+  assert(Buffer.from(primeiraVia).equals(Buffer.from(await anexo())));
+  const documento = await global.window.PDFLib.PDFDocument.load(primeiraVia);
+  assert.equal(documento.getTitle(),'NOTIFICAÇÃO INDIVIDUAL – LER/DORT (CID-10 Z57.9)');
+  assert(documento.getPageCount()>1);
+  console.log('OK: modelos de PDF, paginação, hash no reenvio e isolamento do envio oficial.');
 })().catch(error=>{console.error(error);process.exit(1);});
 """
             result = subprocess.run(["node", "-e", script, str(destination)], capture_output=True, text=True)

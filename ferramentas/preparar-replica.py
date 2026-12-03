@@ -33,7 +33,9 @@ FILES = (
     "data/cid-dart.json", "data/cnae-correspondencias.json", "data/cnae-sinan.json",
     "data/cnes-atendimento.json", "data/cnes-florianopolis.json", "data/direcionamentos.json",
     "data/empresas-visat.json", "data/municipios.json",
-    "js/envio-ficha.js", "js/vendor/pdf-lib.min.js",
+    "js/envio-ficha.js", "js/vendor/pdf-lib.min.js", "js/vendor/fontkit-1.1.1.min.js",
+    "assets/fontes/OpenSans-Regular.ttf", "assets/fontes/OpenSans-Bold.ttf",
+    "assets/fontes/LICENCA-OpenSans.txt", "js/vendor/LICENCA-fontkit.txt", "js/teste/pdf-protocolo.js",
     "data/protocolo-replica.json", "js/teste/protocolo-replica.js", "css/teste/protocolo-replica.css",
     "js/teste/ajustes-replica.js", "js/teste/app.js",
     "js/teste/autopreenchimento-listas.js", "js/teste/autopreenchimento.js",
@@ -309,7 +311,9 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     html = replace_once(html, "</head>", '<meta name="robots" content="noindex,nofollow">\n<link rel="stylesheet" href="assets/replica-fichas.css">\n</head>', "cabeçalho")
     html = replace_once(html, "</head>",
         f'<link rel="stylesheet" href="css/teste/protocolo-replica.css">\n'
-        f'<script src="js/teste/protocolo-replica.js" data-envio-protocolo="{escape(endpoint, quote=True)}" defer></script>\n</head>',
+        '<script src="js/vendor/fontkit-1.1.1.min.js" defer></script>\n'
+        '<script src="js/teste/pdf-protocolo.js?v=20261203-ficha" defer></script>\n'
+        f'<script src="js/teste/protocolo-replica.js?v=20261203-ficha" data-envio-protocolo="{escape(endpoint, quote=True)}" defer></script>\n</head>',
         "protocolo da réplica")
     html = replace_once(html, "<title>", "<title>RÉPLICA PARA TESTES · ", "título")
     banner = ('<aside class="visat-aviso-replica" role="note"><strong>RÉPLICA PARA TESTES</strong>'
@@ -317,7 +321,7 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     banner += '<p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>'
     html = replace_once(html, "<body>", "<body>\n" + banner, "início da página")
     for asset in ("js/teste/app.js", "js/teste/formulario-acidente.js", "js/envio-ficha.js"):
-        html = re.sub(r'(src="' + re.escape(asset) + r')\?v=[^"]+', r'\1?v=20261202-protocolo', html)
+        html = re.sub(r'(src="' + re.escape(asset) + r')\?v=[^"]+', r'\1?v=20261203-ficha', html)
     bundle["consulta-sites.html"] = html.encode()
     bundle["assets/replica-fichas.js"] = BOOTSTRAP.encode()
     bundle["assets/replica-fichas.css"] = (REPLICA_CSS + "\n".join(inline_styles)).encode()
@@ -329,7 +333,7 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
         "é obrigatório. O fluxo de protocolo só está ativo no endereço da réplica do Posit. "
         "Configure a implantação em site-visat/data/protocolo-replica.json e gere novamente a cópia. "
         "O código de envio oficial, a chave e seu "
-        "endereço não são copiados. O PDF recebe título e rodapé de homologação.\n\n"
+        "endereço não são copiados. O anexo do protocolo usa o modelo institucional em duas colunas.\n\n"
         "Os arquivos de execução locais estão incluídos; isto não é uma aplicação "
         "totalmente offline. Dependências externas preservadas:\n\n" +
         "".join(f"- {item}\n" for item in EXTERNAL) +
@@ -341,7 +345,7 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     # tabelas JSON ou imagens. A fonte oficial permanece byte a byte intacta.
     for name, data in list(bundle.items()):
         if name.endswith((".html", ".js", ".css")):
-            lines = [line.rstrip(" \t\r") for line in data.decode().splitlines()]
+            lines = [line.rstrip(" \t\r") for line in data.decode().split("\n")]
             bundle[name] = ("\n".join(lines).rstrip("\n") + "\n").encode()
     manifest = {
         "formato": 1, "origem": "site-visat/", "modo": "replica-protocolo",

@@ -1470,7 +1470,7 @@ function showScreen(n) {
     }
     buildPrint();
     window.VisatProtocolo.abrir({
-      raiz: root, areaPdf: root.querySelector('#printArea'), tipo: agravoDaFicha(), nomePdf: nomePdfFinal(),
+      raiz: root, areaPdf: root.querySelector('#printArea'), tipo: agravoDaFicha(), cid: config.cid, nomePdf: nomePdfFinal(),
       dataNotificacao: root.querySelector('#sinan-data-notif').value,
       residenciaExterior: residencia.value === 'exterior',
       ibgeResidencia: residencia.value === 'exterior' ? '000000' : root.querySelector('#sinan-ibge-res').value,
@@ -1524,9 +1524,14 @@ root.querySelector('#pfDataImpressao').textContent = formatDate(today) + ' · ' 
 const blocks = root.querySelector('#pfBlocks');
 blocks.replaceChildren();
 
-function addField(block, labelText, opcional) {
+function addField(block, labelText, opcional, origem) {
   const field = document.createElement('div');
   field.className = 'pf-field';
+  if (usarProtocolo) {
+    const grupo = origem.closest('.visat-sequencia')?.querySelector(':scope > .visat-sequencia-titulo');
+    if (grupo) field.dataset.grupo = grupo.textContent.trim();
+    if (origem.control?.tagName === 'TEXTAREA') field.dataset.narrativa = 'true';
+  }
   field.toggleAttribute('data-visat-opcional', opcional);
   const label = document.createElement('h4');
   label.textContent = labelText;
@@ -1574,7 +1579,7 @@ root.querySelectorAll('.screen[data-screen], [data-visat-secao-complementar]').f
     if (!following) return;
 
     if (following.matches('[data-chips]')) {
-      const field = addField(block, labelText, opcional);
+      const field = addField(block, labelText, opcional, fieldLabel);
       const choices = Array.from(following.querySelectorAll('.chip')).map((chip) => ({
         value: chip.dataset.value,
         label: chip.textContent.trim()
@@ -1591,7 +1596,7 @@ root.querySelectorAll('.screen[data-screen], [data-visat-secao-complementar]').f
     if (following.matches('.unit-row')) {
       const quantity = following.querySelector('[data-key]');
       const unit = following.querySelector('select[data-key]');
-      const field = addField(block, labelText, opcional);
+      const field = addField(block, labelText, opcional, fieldLabel);
       addAnswer(field, quantity.value ? quantidadeComUnidade(quantity.value, unit.value) : '');
       return;
     }
@@ -1599,7 +1604,7 @@ root.querySelectorAll('.screen[data-screen], [data-visat-secao-complementar]').f
     if (fieldLabel instanceof HTMLLabelElement && fieldLabel.htmlFor) {
       const control = root.querySelector(`#${fieldLabel.htmlFor}`);
       if (!control || (control.matches(seletorDocumentos) && control.closest('[hidden]'))) return;
-      const field = addField(block, labelText, opcional);
+      const field = addField(block, labelText, opcional, fieldLabel);
       if (control instanceof HTMLSelectElement) {
         const selected = control.value
           ? Array.from(control.selectedOptions).map((option) => option.textContent.trim())
