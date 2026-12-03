@@ -129,6 +129,32 @@ function protoReservarNumero_(aba, dados, props) {
   return dia+mes+ano+dados.ibgeResidencia+String(proximo).padStart(2,'0');
 }
 
+function protoHashPdf_(bytes) {
+  const resumo = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
+  return resumo.map(b => (b & 255).toString(16).padStart(2,'0')).join('');
+}
+
+// O gerador cria um único objeto de texto compartilhado pelas páginas. Alterar
+// somente a reserva de largura fixa mantém os comprimentos e o índice do PDF.
+function protoPosicaoNumero_(bytes) {
+  const prefixo = '%VISAT-PROTOCOLO-V1\n(';
+  const molde = prefixo + ' '.repeat(20) + ') Tj\nET';
+  let posicao = -1;
+  for (let i=bytes.indexOf(37); i>=0; i=bytes.indexOf(37,i+1)) {
+    if (bytes[i+1] !== 86 || !prefixo.split('').every((c,j)=>bytes[i+j]===c.charCodeAt(0))) continue;
+    if (posicao !== -1 || !molde.split('').every((c,j)=>bytes[i+j]===c.charCodeAt(0))) throw Error('Cabeçalho de protocolo inválido');
+    posicao = i+prefixo.length;
+  }
+  return posicao;
+}
+
+function protoNumerarAnexo_(dados, numero) {
+  if (dados.posicaoNumero < 0) return;
+  if (!/^\d{16,20}$/.test(numero)) throw Error('Número incompatível com o PDF');
+  for (let i=0; i<numero.length; i++) dados.bytes[dados.posicaoNumero+i] = numero.charCodeAt(i);
+  dados.hash = protoHashPdf_(dados.bytes);
+}
+
 function protoValidar_(d) {
   const email = typeof d.email === 'string' ? d.email.trim() : '';
   const confirmacao = typeof d.confirmacaoEmail === 'string' ? d.confirmacaoEmail.trim() : '';
@@ -140,15 +166,16 @@ function protoValidar_(d) {
       typeof d.pdf !== 'string' || d.pdf.length > 12*1024*1024 || !d.pdf.startsWith('JVBERi0')) throw Error('Dados inválidos');
   const bytes = Utilities.base64Decode(d.pdf);
   if (bytes.length < 10 || bytes.slice(0,5).map(n => String.fromCharCode(n)).join('') !== '%PDF-') throw Error('PDF inválido');
-  const resumo = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
-  const hash = resumo.map(b => (b & 255).toString(16).padStart(2,'0')).join('');
+  const posicaoNumero = protoPosicaoNumero_(bytes);
+  if (d.formatoPdf !== undefined && (d.formatoPdf !== 'visat-protocolo-v1' || posicaoNumero < 0)) throw Error('Modelo de PDF inválido');
+  const hash = protoHashPdf_(bytes);
   // Abas antigas ainda podem repetir a entrega de uma ficha já registrada pelo hash.
   const temFormatoNovo = d.dataNotificacao !== undefined || d.ibgeResidencia !== undefined || d.residenciaExterior !== undefined;
   if (temFormatoNovo && (!protoDataNotificacaoValida_(d.dataNotificacao) ||
       d.dataNotificacao > protoData_(new Date(),'yyyy-MM-dd') || typeof d.ibgeResidencia !== 'string' ||
       typeof d.residenciaExterior !== 'boolean' || !(d.residenciaExterior ? d.ibgeResidencia === '000000' :
         /^[1-5]\d{5}$/.test(d.ibgeResidencia)))) throw Error('Data ou IBGE de residência inválido');
-  return {dataNotificacao:d.dataNotificacao, ibgeResidencia:d.ibgeResidencia, tipo:d.tipo, unidade:d.unidade.trim(), cnes:d.cnes, email:email, bytes:bytes, hash:hash};
+  return {dataNotificacao:d.dataNotificacao, ibgeResidencia:d.ibgeResidencia, tipo:d.tipo, unidade:d.unidade.trim(), cnes:d.cnes, email:email, bytes:bytes, hash:hash, posicaoNumero:posicaoNumero};
 }
 
 function protoCelula_(valor) {
@@ -195,11 +222,35 @@ function doPostProtocolo(e) {
   }
 }
 
+// A coluna G identifica os bytes efetivamente anexados. A nota técnica também
+// guarda o hash anterior à numeração, para reencontrar o protocolo numa repetição.
+function protoLinhaDaFicha_(aba, total, dados) {
+  if (total <= 1) return 0;
+  const hashes = aba.getRange(2,7,total-1,1);
+  if (dados.posicaoNumero < 0) {
+    const celula = hashes.createTextFinder(dados.hash).matchEntireCell(true).findNext();
+    return celula ? celula.getRow() : 0;
+  }
+  const notas = hashes.getNotes();
+  for (let i=0; i<notas.length; i++) {
+    const nota = notas[i][0];
+    if (!nota || !nota.includes(dados.hash)) continue;
+    const estado = JSON.parse(nota);
+    if (estado.hashOrigem !== dados.hash) continue;
+    const linha = i+2;
+    const numero = aba.getRange(linha,1).getDisplayValue();
+    if (!numero) continue; // A planilha pode conservar a nota de uma linha limpa.
+    if (estado.protocolo !== numero) throw Error('Identidade do registro divergente');
+    return linha;
+  }
+  return 0;
+}
+
 function protoObterRegistro_(aba, dados, props) {
   const total = aba.getLastRow();
-  const existente = total > 1 && aba.getRange(2,7,total-1,1).createTextFinder(dados.hash).matchEntireCell(true).findNext();
-  if (existente) {
-    const linha = existente.getRow();
+  const anterior = protoLinhaDaFicha_(aba,total,dados);
+  if (anterior) {
+    const linha = anterior;
     const numero = aba.getRange(linha,1).getDisplayValue();
     if (dados.dataNotificacao && !numero.startsWith('VISAT-')) {
       const prefixo = dados.dataNotificacao.split('-').reverse().join('') + dados.ibgeResidencia;
@@ -207,18 +258,24 @@ function protoObterRegistro_(aba, dados, props) {
     }
     const [tipo,unidade,cnes,email] = aba.getRange(linha,3,1,4).getDisplayValues()[0];
     if (protoEndereco_(email) !== protoEndereco_(dados.email) || tipo !== dados.tipo || cnes !== dados.cnes || unidade !== dados.unidade) throw Error('Divergência no reenvio');
+    protoNumerarAnexo_(dados,numero);
+    if (dados.hash !== aba.getRange(linha,7).getDisplayValue()) throw Error('Hash do anexo divergente');
     return linha;
   }
   if (!dados.dataNotificacao) throw Error('Atualize a ficha da réplica');
   const agora = new Date();
   const numero = protoReservarNumero_(aba, dados, props);
+  const hashOrigem = dados.hash;
+  protoNumerarAnexo_(dados,numero);
   const linha = total+1;
   if (linha > aba.getMaxRows()) aba.insertRowsAfter(aba.getMaxRows(), 100);
   const registro = [numero,agora,dados.tipo,protoCelula_(dados.unidade),dados.cnes,protoCelula_(dados.email),dados.hash,'Recebida','','',agora,''];
   // Limpar valores no Sheets preserva notas. Inicializar a nova identidade antes de gravar a linha.
   aba.getRange(linha,1).setNumberFormat('@');
   aba.getRange(linha,1).setNote('');
-  protoGuardarNota_(aba.getRange(linha,7), {protocolo:numero, hash:dados.hash});
+  const estado = {protocolo:numero, hash:dados.hash};
+  if (dados.posicaoNumero >= 0) estado.hashOrigem = hashOrigem;
+  protoGuardarNota_(aba.getRange(linha,7), estado);
   aba.getRange(linha,1,1,registro.length).setValues([registro]);
   SpreadsheetApp.flush();
   return linha;

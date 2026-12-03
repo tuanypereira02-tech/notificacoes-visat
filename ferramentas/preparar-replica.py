@@ -312,8 +312,8 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     html = replace_once(html, "</head>",
         f'<link rel="stylesheet" href="css/teste/protocolo-replica.css">\n'
         '<script src="js/vendor/fontkit-1.1.1.min.js" defer></script>\n'
-        '<script src="js/teste/pdf-protocolo.js?v=20261203-ficha" defer></script>\n'
-        f'<script src="js/teste/protocolo-replica.js?v=20261203-ficha" data-envio-protocolo="{escape(endpoint, quote=True)}" defer></script>\n</head>',
+        '<script src="js/teste/pdf-protocolo.js?v=20261203-protocolo-branco" defer></script>\n'
+        f'<script src="js/teste/protocolo-replica.js?v=20261203-protocolo-branco" data-envio-protocolo="{escape(endpoint, quote=True)}" defer></script>\n</head>',
         "protocolo da réplica")
     html = replace_once(html, "<title>", "<title>RÉPLICA PARA TESTES · ", "título")
     banner = ('<aside class="visat-aviso-replica" role="note"><strong>RÉPLICA PARA TESTES</strong>'

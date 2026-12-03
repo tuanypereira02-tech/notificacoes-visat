@@ -191,7 +191,7 @@
   }
 
   async function gerar(area, tipo, cid) {
-    const { PDFDocument, rgb } = window.PDFLib;
+    const { PDFDocument, StandardFonts, rgb, pushGraphicsState, popGraphicsState, translate, drawObject } = window.PDFLib;
     const pdf = await PDFDocument.create({updateMetadata:false});
     pdf.registerFontkit(window.fontkit);
     const [regular, bold] = await carregarFontes();
@@ -201,14 +201,27 @@
     const titulo = 'NOTIFICAÇÃO INDIVIDUAL – ' + tipo + ' (CID-10 ' + cid + ')';
     pdf.setTitle(titulo);
     pdf.setAuthor('VISAT/SMS Florianópolis');
-    const largura = 595.28, altura = 841.89, margem = 37, vao = 19;
+    const largura = 595.28, altura = 841.89, margem = 33, vao = 16;
     const folha = largura - 2*margem, coluna = (folha-vao)/2;
-    const azul = rgb(.086,.208,.290), tinta = rgb(.094,.176,.231), cinza = rgb(.22,.32,.38);
-    const fundo = rgb(.918,.941,.953), laranja = rgb(.71,.42,.157);
-    const espaco = 6.6, passoRotulo = 10.8, passoValor = 12.5, limiteRodape = 46;
+    const azul = rgb(21/255,47/255,70/255), tinta = rgb(.145,.204,.247), cinza = rgb(.25,.33,.41);
+    const fundo = rgb(.918,.941,.953), laranja = rgb(.70,.36,.14), branco = rgb(1,1,1);
+    const espaco = 4.3, passoRotulo = 11.8, passoValor = 12, limiteRodape = 47;
     const data = area.querySelector('#pfDataImpressao')?.textContent.trim() || '';
-    const linhasTitulo = quebrar(titulo, negrito, 15.3, folha);
-    let pagina, y;
+    const nomesAgravo = {
+      'LER/DORT':'Lesões por esforços repetitivos (LER) e distúrbios osteomusculares relacionados ao trabalho (DORT)',
+      'PAIR — Perda auditiva induzida por ruído':'Perda auditiva relacionada ao trabalho (PAIR)',
+      'Pneumoconioses':'Pneumoconioses relacionadas ao trabalho'
+    };
+    const linhasTitulo = quebrar(((nomesAgravo[tipo] || tipo)+' (CID-10 '+cid+')').toUpperCase(),negrito,13,folha);
+    // Um único objeto PDF, desenhado em todas as páginas. O servidor preenche os
+    // 20 bytes reservados antes de calcular o hash do anexo e enviá-lo à equipe.
+    const fonteNumero = await pdf.embedFont(StandardFonts.HelveticaBold);
+    const objetoNumero = pdf.context.register(pdf.context.stream(
+      'BT /Numero 16.5 Tf 1 1 1 rg 0 0 Td\n%VISAT-PROTOCOLO-V1\n(                    ) Tj\nET',
+      {Type:'XObject', Subtype:'Form', BBox:[0,-5,195,20], Resources:{Font:{Numero:fonteNumero.ref}}}
+    ));
+    const larguraNumero = fonteNumero.widthOfTextAtSize('0'.repeat(20),16.5);
+    let pagina, y, numeroSecao = 0, continuacao = false;
 
     function texto(valor, x, pos, tam, fonte, cor) {
       if (valor) pagina.drawText(valor, {x, y:pos, size:tam, font:fonte, color:cor});
@@ -221,28 +234,37 @@
     }
     function novaPagina() {
       pagina = pdf.addPage([largura, altura]);
-      texto('VISAT  |  Vigilância em Saúde do Trabalhador', margem, altura-30, 9.2, negrito, azul);
-      direita('SMS Florianópolis', altura-30, 9, normal, cinza);
-      y = altura-54;
-      for (const trecho of linhasTitulo) { texto(trecho,margem,y,15.3,negrito,azul); y-=18; }
-      linha(y+7,laranja,1);
-      y-=2;
+      pagina.drawRectangle({x:margem,y:altura-64,width:folha,height:41,color:azul});
+      texto('VISAT · Vigilância em Saúde do Trabalhador',margem+11,altura-40,10.6,negrito,branco);
+      texto('Secretaria Municipal de Saúde · Prefeitura de Florianópolis',margem+11,altura-54,8.1,normal,branco);
+      const xNumero = largura-margem-11-larguraNumero;
+      texto('PROTOCOLO DE NOTIFICAÇÃO',xNumero,altura-36.8,9.5,negrito,branco);
+      const nomeObjeto = pagina.node.newXObject('ProtocoloVISAT', objetoNumero);
+      pagina.pushOperators(pushGraphicsState(),translate(xNumero,altura-56.2),drawObject(nomeObjeto),popGraphicsState());
+      texto('NOTIFICAÇÃO INDIVIDUAL',margem,altura-82,9,negrito,laranja);
+      y = altura-100;
+      for (const trecho of linhasTitulo) { texto(trecho,margem,y,13,negrito,azul); y-=15.9; }
+      texto('Notificação compulsória · Ficha enviada exclusivamente ao e-mail institucional da VISAT',margem,y+3,8,normal,cinza);
+      y-=7;
     }
     function faixa(secao) {
-      pagina.drawRectangle({x:margem,y:y-17,width:folha,height:17,color:fundo});
-      texto(secao,margem+7,y-12,10.4,negrito,azul);
+      pagina.drawRectangle({x:margem,y:y-17.6,width:folha,height:17.6,color:fundo});
+      pagina.drawRectangle({x:margem,y:y-17.6,width:2.5,height:17.6,color:laranja});
+      texto(String(numeroSecao).padStart(2,'0'),margem+9,y-12.5,9.3,negrito,laranja);
+      texto(secao.toUpperCase()+(continuacao ? ' (CONTINUAÇÃO)' : ''),margem+29,y-12.5,10,negrito,azul);
+      continuacao = true;
       y-=21;
     }
     function prepararCampo(campo, larguraCampo) {
       return {
-        nomes:quebrar(campo.rotulo, negrito, 9.6, larguraCampo-3),
-        valores:quebrar(campo.valor, normal, 10.1, larguraCampo-3)
+        nomes:quebrar(campo.rotulo.toUpperCase(), normal, 9.35, larguraCampo-3),
+        valores:quebrar(campo.valor, normal, 9.05, larguraCampo-3)
       };
     }
     function prepararLinhas(secao, campos) {
       let ordem = posicoes.get(secao);
       const nome = campos.find(c => c.chave === nomeEmpresa);
-      if (secao === nomeEmpresa && nome && normal.widthOfTextAtSize(nome.valor,10.1)>coluna-3) {
+      if (secao === nomeEmpresa && nome && normal.widthOfTextAtSize(nome.valor,9.05)>coluna-3) {
         ordem = new Map(ordemEmpresaExtensa.map((campo,i)=>[campo,i]));
       }
       if (ordem) campos.sort((a,b)=>(ordem.get(a.chave) ?? Infinity)-(ordem.get(b.chave) ?? Infinity));
@@ -250,7 +272,9 @@
       let par = [];
       for (const campo of campos) {
         const extensa = campo.longo || /^(?:CID(?:-10)? (?:da causa|(?:da )?lesão)|Descriç[ãa]o)/i.test(campo.rotulo) ||
-          normal.widthOfTextAtSize(campo.valor,10.1)>coluna-3 || campo.valor.includes('\n');
+          normal.widthOfTextAtSize(campo.rotulo.toUpperCase(),9.35)>coluna-3 ||
+          /outros trabalhadores com a mesma doença/i.test(campo.rotulo) ||
+          normal.widthOfTextAtSize(campo.valor,9.05)>coluna-3 || campo.valor.includes('\n');
         if (extensa) {
           if (par.length) linhas.push(par);
           linhas.push([prepararCampo(campo,folha-3)]);
@@ -263,7 +287,7 @@
       if (par.length) linhas.push(par);
       return linhas;
     }
-    function alturaNomes(campos) { return Math.max(...campos.map(c=>c.nomes.length))*passoRotulo+1.6; }
+    function alturaNomes(campos) { return Math.max(...campos.map(c=>c.nomes.length))*passoRotulo; }
     function alturaLinha(campos) {
       return alturaNomes(campos) + Math.max(...campos.map(c=>c.valores.length))*passoValor;
     }
@@ -280,9 +304,9 @@
         campos.forEach((campo,i) => {
           if (inicio >= campo.valores.length) return;
           const x = i ? margem+coluna+vao : margem+3;
-          campo.nomes.forEach((nome,j)=>texto(nome,x,y-8.8-j*passoRotulo,9.6,negrito,azul));
+          campo.nomes.forEach((nome,j)=>texto(nome,x,y-8.3-j*passoRotulo,9.35,normal,azul));
           for (let j=inicio;j<Math.min(fim,campo.valores.length);j++) {
-            texto(campo.valores[j],x,y-alturaRotulo-9.8-(j-inicio)*passoValor,10.1,normal,tinta);
+            texto(campo.valores[j],x,y-alturaRotulo-8.3-(j-inicio)*passoValor,9.05,normal,tinta);
           }
         });
         y-=alturaRotulo+(fim-inicio)*passoValor+espaco;
@@ -292,6 +316,8 @@
     }
     novaPagina();
     for (const [secao, campos] of lerSecoes(area,tipo)) {
+      numeroSecao++;
+      continuacao = false;
       const linhas = prepararLinhas(secao,campos);
       const primeira = alturaLinha(linhas[0]);
       const inicio = primeira <= 600 ? primeira : alturaNomes(linhas[0])+passoValor;
@@ -314,5 +340,5 @@
     return pdf.save();
   }
 
-  window.VisatPdfProtocolo = Object.freeze({gerar});
+  window.VisatPdfProtocolo = Object.freeze({gerar, formato:'visat-protocolo-v1'});
 })();

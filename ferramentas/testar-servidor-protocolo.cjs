@@ -25,6 +25,7 @@ class Aba {
     return {
       getSheet:()=>aba, getRow:()=>l, getColumn:()=>c, getLastColumn:()=>c+w-1, getLastRow:()=>l+h-1,
       getNumRows:()=>h,getNumColumns:()=>w,getNote:()=>notas.get(id),
+      getNotes:()=>Array.from({length:h},(_,i)=>[notas.get(aba.nome+'/'+(l+i)+'/'+c)||'']),
       setNumberFormat:f=>assert.equal(f,'@'), setNote:v=>notas.set(id,v),getValue:()=>linha()[c-1],getDisplayValue:()=>dataExibida(linha()[c-1]),
       setValue:v=>{ linha()[c-1]=v; },
       getValues:()=>Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>this.valores[l-1+i]?.[c-1+j])),
@@ -181,3 +182,20 @@ for (const email of ['sem-arroba', 'a@-invalido.org', 'a@duplo..org', 'a@teste.o
 assert.equal(enviados.length,quantidade);
 console.log('OK — cinco formatos de e-mail para o comprovante, quatro inválidos recusados, destinatário da VISAT conferido.');
 console.log('OK — 3 fichas fictícias, série anual, dígito, trava, hash, reenvio após falha, PDF só para a VISAT, comprovante e histórico. Serviços Google simulados.');
+
+// O anexo final, a planilha e o comprovante compartilham o protocolo mesmo após falha no recibo.
+const molde = '%PDF-1.7\n%VISAT-PROTOCOLO-V1\n('+' '.repeat(20)+') Tj\nET\n%%EOF';
+const numerada = {...notificar(), formatoPdf:'visat-protocolo-v1', pdf:Buffer.from(molde).toString('base64')};
+const inicioNumerada = enviados.length;
+falhaNoRecibo = true;
+assert.equal(enviar(numerada).ok,false);
+const entregaNumerada = enviar(numerada);
+assert.equal(entregaNumerada.ok,true);
+assert.equal(enviar(numerada).protocolo,entregaNumerada.protocolo);
+assert.equal(enviados.length,inicioNumerada+2);
+const bytesNumerados = Buffer.from(enviados[inicioNumerada].anexos[0].bytes);
+assert.equal(bytesNumerados.toString(),molde.replace(' '.repeat(20),entregaNumerada.protocolo.padEnd(20)));
+assert.equal(controle.valores.at(-1)[6],crypto.createHash('sha256').update(bytesNumerados).digest('hex'));
+assert.equal(enviar({...numerada,pdf:a.pdf}).ok,false);
+assert.equal(enviar({...numerada,email:autor+'x',confirmacaoEmail:autor+'x'}).ok,false);
+console.log('OK — cabeçalho com o número reservado, hash do anexo numerado e reenvio sem duplicar.');
