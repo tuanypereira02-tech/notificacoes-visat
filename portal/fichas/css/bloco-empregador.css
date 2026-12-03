@@ -67,3 +67,13 @@
 .visat-uf-atual { position: absolute; right: .65rem; top: 2em; color: #465d6e; pointer-events: none; }
 
 [data-bloco-empregador] input[aria-invalid=true] { outline: 2px solid #9e361b; outline-offset: 1px; }
+
+.acidente-inline .visat-empregador-linha-principal {
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+}
+.acidente-inline .visat-empregador-linha-principal input { width: 100%; min-width: 0; }
+.visat-empregador-adicionais { display: flex; flex-wrap: wrap; gap: .75rem 1rem; margin-top: .75rem; }
+.visat-empregador-adicionais > div { min-width: 0; }
+@media (max-width: 1100px) {
+  .acidente-inline .visat-empregador-linha-principal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
