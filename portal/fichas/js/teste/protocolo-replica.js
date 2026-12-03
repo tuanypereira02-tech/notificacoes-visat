@@ -23,7 +23,7 @@
     return btoa(partes.join(''));
   }
 
-  function abrir({ raiz, areaPdf, tipo, unidade, cnes, concluir, voltar }) {
+  function abrir({ raiz, areaPdf, tipo, nomePdf, unidade, cnes, concluir, voltar }) {
     if (document.querySelector('.protocolo-revisao[open]')) return;
     const dialogo = document.createElement('dialog');
     dialogo.className = 'protocolo-revisao';
@@ -33,11 +33,13 @@
         <h2 id="protocolo-titulo" tabindex="-1">Revisar notificação</h2>
         <p class="protocolo-tipo"></p>
         <section class="protocolo-respostas" aria-label="Dados da ficha para conferência"></section>
+        <p>A ficha completa em PDF será enviada à VISAT (saudetrab.sms.pmf@gmail.com).</p>
+        <button type="button" class="protocolo-baixar" disabled>Baixar PDF da ficha completa</button>
         <fieldset><legend>Recebimento do protocolo</legend>
-          <label>E-mail para receber o protocolo<input name="email" required maxlength="254" type="email" autocomplete="off" spellcheck="false"></label>
+          <label>E-mail do profissional ou da unidade notificadora<input name="email" required maxlength="254" type="email" autocomplete="off" spellcheck="false"></label>
           <label>Digite o e-mail novamente<input name="confirmacao" required maxlength="254" type="email" autocomplete="off" spellcheck="false"></label>
         </fieldset>
-        <p class="protocolo-lgpd">Os dados desta ficha são enviados somente à VISAT/SMS Florianópolis, para fins de vigilância em saúde (notificação compulsória – Lei nº 6.259/1975 e LGPD, art. 7º, II, e art. 11, II, b). O notificador recebe apenas o número do protocolo.</p>
+        <p class="protocolo-lgpd">Os dados desta ficha são enviados somente à VISAT/SMS Florianópolis, para fins de vigilância em saúde (notificação compulsória – Lei nº 6.259/1975 e LGPD, art. 7º, II, e art. 11, II, b). O endereço informado recebe um comprovante por e-mail com o número do protocolo, sem a ficha em anexo.</p>
         <p class="protocolo-estado" role="status" aria-live="polite"></p>
         <div class="protocolo-acoes"><button type="button" class="protocolo-secundario">Corrigir</button>
         <button type="submit">Confirmar envio</button></div>
@@ -46,7 +48,8 @@
     const email = form.elements.email;
     const confirmacao = form.elements.confirmacao;
     const confirmar = form.querySelector('[type=submit]');
-    const corrigir = form.querySelector('[type=button]');
+    const corrigir = form.querySelector('.protocolo-secundario');
+    const baixar = form.querySelector('.protocolo-baixar');
     const status = form.querySelector('[role=status]');
     form.querySelector('.protocolo-tipo').textContent = tipo;
     const respostas = form.querySelector('.protocolo-respostas');
@@ -70,8 +73,8 @@
     let enviando = false;
     let pdf = null;
     const acionador = document.activeElement;
+    confirmar.disabled = true;
     if (!endpoint) {
-      confirmar.disabled = true;
       status.textContent = 'Envio indisponível. A configuração do serviço de protocolos está pendente.';
     }
     function fechar() {
@@ -92,7 +95,7 @@
     dialogo.oncancel = evento => { evento.preventDefault(); corrigirFicha(); };
     form.onsubmit = async evento => {
       evento.preventDefault();
-      if (!endpoint || enviando || !dialogo.open) return;
+      if (!endpoint || !pdf || enviando || !dialogo.open) return;
       const endereco = email.value.trim();
       email.setCustomValidity(/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(endereco)
         ? '' : 'Informe um endereço de e-mail válido.');
@@ -107,7 +110,6 @@
       let dados;
       let motivo = '';
       try {
-        if (!pdf) pdf = await window.VisatEnvio.gerarPdf(areaPdf, 'HOMOLOGAÇÃO — RÉPLICA PARA TESTES');
         const resposta = await fetch(endpoint, {
           method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: controle.signal,
@@ -142,6 +144,15 @@
     document.body.append(dialogo);
     document.documentElement.classList.add('protocolo-aberto');
     dialogo.showModal();
+    baixar.onclick = () => window.VisatEnvio.baixar(pdf, nomePdf);
+    window.VisatEnvio.gerarPdf(areaPdf, 'HOMOLOGAÇÃO — RÉPLICA PARA TESTES').then(bytes => {
+      if (!dialogo.open) return;
+      pdf = bytes;
+      baixar.disabled = false;
+      confirmar.disabled = !endpoint;
+    }).catch(() => {
+      status.textContent = 'Não foi possível gerar a ficha em PDF. Clique em Corrigir e abra a revisão novamente.';
+    });
     form.querySelector('h2').focus();
   }
 

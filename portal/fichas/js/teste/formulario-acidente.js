@@ -813,9 +813,8 @@ if (usarProtocolo) {
   });
   const rodape = root.querySelector('#form-status');
   if (rodape) rodape.textContent = 'Réplica para testes · Use somente dados fictícios.';
-} else {
-  btnContinuar.before(btnPdfConferencia);
 }
+btnContinuar.before(btnPdfConferencia);
 const bottomBar = root.querySelector('#bottomBar');
 const progSegs = root.querySelectorAll('.progress-seg');
 const campoEvento = root.querySelector('[data-key="' + config.event + '"]');
@@ -1470,7 +1469,7 @@ function showScreen(n) {
     }
     buildPrint();
     window.VisatProtocolo.abrir({
-      raiz: root, areaPdf: root.querySelector('#printArea'), tipo: agravoDaFicha(),
+      raiz: root, areaPdf: root.querySelector('#printArea'), tipo: agravoDaFicha(), nomePdf: nomePdfFinal(),
       unidade: root.querySelector('#sinan-unid').value, cnes: root.querySelector('#sinan-cod-unid').value,
       voltar: onVoltar, concluir() {
         state.values = {};
