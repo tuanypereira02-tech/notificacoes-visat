@@ -45,7 +45,7 @@
     ['como-notificar.html', 'como-notificar', 'Como notificar', 'notificação ficha sinan celk cievs formulário'],
     ['acidentes.html', 'acidentes-de-trabalho', 'Acidentes de trabalho', 'acidente material biológico perfurocortante pep pack cat óbito'],
     ['doencas.html', 'doencas-do-trabalho', 'Doenças do trabalho', 'doença câncer dermatose voz ler dort pair pneumoconiose transtorno mental'],
-    ['denuncias.html', 'denúncias', 'Denúncias', 'denúncia risco lixo esgoto alimentos zoonoses'],
+    ['denuncias.html', 'denúncias', 'Denúncias', 'denúncia saúde trabalhador risco ambiente trabalho'],
     ['inspecoes.html', 'inspecoes', 'Inspeções', 'inspeção fiscalização risco ambiente'],
     ['legislacao.html', 'legislacao', 'Legislação', 'lei norma portaria protocolo'],
     ['materiais.html', 'materiais-e-cursos', 'Materiais e cursos', 'material curso capacitação guia'],

@@ -93,6 +93,24 @@ para testar. O painel de dados/indicadores continua na publicação própria.
 
 ## Atualização cotidiana
 
+### Identidade visual do rascunho
+
+O conteúdo tem fundo branco. Menu e rodapé usam o azul dos títulos do portal
+(`--portal-titulo: #003063`), uma escolha visual do projeto, sem substituir os
+arquivos originais da marca da Prefeitura. No Google Sites, aplicar a mesma cor
+à navegação nativa pelo editor de tema; o CSS das incorporações não a modifica.
+
+O logo VISAT aparece na abertura, com largura máxima de 270 px em telas largas e
+200 px em telas estreitas, mantendo a proporção original. A imagem da Ponte
+Hercílio Luz permanece no rodapé, junto aos serviços e links institucionais.
+O crédito é “Desenvolvido por Tuany Pereira VISAT”.
+
+Denúncias oferece somente **SAÚDE DO TRABALHADOR** para copiar. Os outros assuntos
+e a justificativa para mantê-los foram retirados. A pesquisa do portal também
+usa os termos de saúde do trabalhador para essa página.
+
+### Preparação e envio
+
 No início do trabalho, com a cópia local limpa:
 
     git switch main
@@ -113,6 +131,15 @@ tem mudanças ainda não conciliadas e só prepara arquivos já rastreados. Novo
 arquivos exigem adição explícita após conferência.
 
 Para conferir sem enviar:
+
+Depois de editar qualquer arquivo de `portal/`, atualizar o manifesto; alterações
+em `site-visat/` também exigem regenerar a cópia das fichas antes. A publicação
+do Posit recusa um `portal/versao.json` que não corresponda ao conteúdo:
+
+    python3 ferramentas/preparar-replica.py
+    python3 ferramentas/verificar-portal.py --atualizar-versao
+
+Em seguida, executar as verificações:
 
     python3 ferramentas/preparar-replica.py --check
     python3 ferramentas/verificar-portal.py
