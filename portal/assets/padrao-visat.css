@@ -25,6 +25,19 @@ html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa form {
 }
 
 /* As páginas incorporadas trazem regras locais antigas com !important. */
+@layer identidade-portal {
+  .replica-conteudo .vx-item { min-height: 56px !important; gap: 16px !important; }
+  .replica-conteudo .vx-item > span { font-size: 16px !important; font-weight: 600 !important; line-height: 1.4 !important; }
+  .replica-conteudo .vx-item button { min-height: 44px !important; font-size: 15px !important; }
+  .replica-conteudo .vx-botao {
+    min-height: 44px !important;
+    background: var(--portal-titulo) !important;
+    border-color: var(--portal-titulo) !important;
+    color: #fff !important;
+  }
+  .replica-conteudo .vx-botao:hover { background: #07497e !important; }
+}
+
 @layer superficies-portal {
   html.visat-replica-nativa, .visat-replica-nativa body,
   .replica-conteudo, .replica-conteudo main, .visat-top-logos,
