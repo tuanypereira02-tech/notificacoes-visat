@@ -1,0 +1,64 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  color: #163954;
+  font: 400 16px/1.5 Roboto, Arial, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+footer { background: #fff; border-top: 1px solid #d4e1e9; }
+.rodape-conteudo {
+  width: min(100%, 76rem);
+  margin: 0 auto;
+  padding: 24px clamp(14px, 3.4vw, 42px) 14px;
+  display: grid;
+  grid-template-columns: minmax(210px, 1.4fr) minmax(135px, .85fr) minmax(150px, 1fr);
+  gap: 16px clamp(18px, 4vw, 54px);
+  align-items: start;
+}
+.identificacao strong, h2 {
+  display: block;
+  margin: 0 0 4px;
+  color: #003063;
+  font: 750 1rem/1.35 "Montserrat VISAT", Arial, sans-serif;
+}
+.identificacao p { margin: 0; color: #425869; font-size: .88rem; }
+.foto-rodape {
+  display: block;
+  margin-top: 12px;
+  width: min(100%, 280px);
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+  object-position: center 58%;
+}
+ul { list-style: none; margin: 0; padding: 0; }
+a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: #145579;
+  font-size: .93rem;
+  text-decoration: underline;
+  text-decoration-color: #97b7c8;
+  text-underline-offset: .2em;
+}
+a:hover, a:focus-visible { color: #003063; text-decoration-color: currentColor; }
+a:focus-visible { outline: 2px solid #007198; outline-offset: 2px; border-radius: 2px; }
+.credito {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #465d70;
+  font-size: .83rem;
+}
+@media (max-width: 620px) {
+  .rodape-conteudo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+  .identificacao { grid-column: 1 / -1; }
+  .foto-rodape { width: 100%; height: 72px; }
+  a { min-height: 44px; }
+}
+@media (max-width: 320px) {
+  .rodape-conteudo { grid-template-columns: minmax(0, 1fr); }
+}
+@media print { :host { display: none; } }

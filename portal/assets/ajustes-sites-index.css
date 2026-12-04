@@ -28,12 +28,12 @@
   gap: clamp(20px, 3.5vw, 48px);
   margin-block: 18px 30px;
 }
-.visat-inicio .apresentacao img {
+.visat-inicio .apresentacao .logo-apresentacao {
   display: block;
-  width: 100%;
-  height: clamp(140px, 16vw, 206px);
-  object-fit: cover;
-  border-radius: 18px;
+  justify-self: center;
+  width: min(100%, 360px);
+  height: auto;
+  object-fit: contain;
 }
 .visat-inicio .apresentacao p { margin: 12px 0 0; color: #40576a; font-size: 1.04rem; }
 .visat-inicio .atalhos-iniciais {
@@ -86,7 +86,7 @@
 }
 @media (max-width: 580px) {
   .visat-inicio .apresentacao { grid-template-columns: 1fr; gap: 14px; margin-block: 14px 22px; }
-  .visat-inicio .apresentacao img { height: clamp(92px, 27vw, 142px); border-radius: 12px; }
+  .visat-inicio .apresentacao .logo-apresentacao { width: min(68%, 235px); margin-block: 4px; }
   .visat-inicio .atalhos-iniciais { grid-template-columns: 1fr; gap: 10px; }
   .visat-inicio .atalho-inicial { grid-template-columns: 24px minmax(0, 1fr) 10px; padding: 14px; gap: 4px 12px; }
   .visat-inicio .icone-atalho { grid-row: 1 / 3; align-self: start; }

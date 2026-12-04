@@ -25,7 +25,7 @@ import uuid
 ROOT = Path(__file__).resolve().parent.parent
 FILES = (
     "consulta-sites.html", "formularios-inline-teste.html",
-    "assets/moldura-visat.css", "assets/pagina-visat.css", "assets/ponte.png",
+    "assets/moldura-visat.css", "assets/pagina-visat.css", "assets/rodape-portal.css", "assets/ponte.png",
     "assets/identidade-portal.css", "assets/fontes/Montserrat-latin.woff2", "assets/fontes/LICENCA-Montserrat.txt",
     "assets/portal-search.css", "assets/portal-search.js", "assets/rotulos-de-duracao.js",
     "css/teste/compacto-homologacao.css", "css/teste/ficha.css",
@@ -345,6 +345,8 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     formulario = re.sub(r'^.*btnPdfConferencia.*\n', '', formulario, flags=re.M)
     bundle[nome] = formulario.encode()
     html = bundle["consulta-sites.html"].decode()
+    # Na cópia em portal/fichas, as páginas do rodapé ficam na pasta irmã conteudo.
+    html = html.replace('href="../portal/conteudo/', 'href="../conteudo/')
     # Mantém as APIs cadastrais, remove todos os destinos de envio da CSP.
     html = re.sub(r"https://(?:script\.google\.com|(?:apps-script\.)?script\.googleusercontent\.com|apps-script\.googleusercontent\.com)/?[^\s;\"]*\s*", "", html)
     csp = re.search(r'<meta\s+http-equiv="Content-Security-Policy"[^>]*>', html, re.I)
