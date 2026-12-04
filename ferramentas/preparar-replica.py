@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILES = (
     "consulta-sites.html", "formularios-inline-teste.html",
     "assets/moldura-visat.css", "assets/pagina-visat.css", "assets/ponte.png",
+    "assets/identidade-portal.css", "assets/fontes/Montserrat-latin.woff2", "assets/fontes/LICENCA-Montserrat.txt",
     "assets/portal-search.css", "assets/portal-search.js", "assets/rotulos-de-duracao.js",
     "css/teste/compacto-homologacao.css", "css/teste/ficha.css",
     "css/teste/localizador-empregador.css", "css/teste/modelo-final.css",
@@ -294,10 +295,11 @@ def agrupar_recursos(html: str, bundle: dict[str, bytes], endpoint: str) -> str:
     cabeca, corpo = html.split("</head>", 1)
     css = re.compile(r'<link rel="stylesheet" href="([^"?]+)(?:\?[^"]*)?">')
     folhas = css.findall(cabeca)
-    # Os estilos das fichas não referenciam arquivos relativos. O CSS da moldura
-    # pertence a uma shadow root e continua no seu escopo original.
+    # Recursos relativos continuam válidos quando a folha e o pacote estão em assets/.
     for nome in folhas:
-        if re.search(rb"url\(|@import", bundle[nome], re.I):
+        if re.search(rb"@import", bundle[nome], re.I) or (
+            PurePosixPath(nome).parent != PurePosixPath("assets") and re.search(rb"url\(", bundle[nome], re.I)
+        ):
             raise ReplicaError(f"Revise a resolução de URLs antes de agrupar a folha {nome}.")
     nome_css = "assets/estilos-ficha.css"
     bundle[nome_css] = b"\n".join(bundle[nome] for nome in folhas)

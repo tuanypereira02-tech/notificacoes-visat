@@ -1,3 +1,102 @@
+@font-face {
+  font-family: "Montserrat VISAT";
+  src: url("fontes/Montserrat-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --portal-titulo: #003063;
+  --portal-icone: #007d9c;
+  --portal-borda: #c6d6e0;
+  --portal-fonte: "Montserrat VISAT", Arial, sans-serif;
+}
+
+/* O Sites incorpora páginas com folhas de estilo próprias. Esta camada
+   uniformiza a navegação e os títulos sem redefinir os controles das fichas. */
+@layer identidade-portal {
+  .replica-conteudo main h1, .visat-fichas main .introducao h1 {
+    font: 800 clamp(1.55rem, 2.7vw, 2.15rem)/1.17 var(--portal-fonte) !important;
+    letter-spacing: -.027em !important;
+    text-transform: uppercase !important;
+    color: var(--portal-titulo) !important;
+    overflow-wrap: break-word;
+  }
+  .replica-conteudo main h2, .visat-fichas main > :is(section, aside) > h2 {
+    font: 750 clamp(1.13rem, 1.7vw, 1.38rem)/1.3 var(--portal-fonte) !important;
+    color: var(--portal-titulo) !important;
+    letter-spacing: -.018em !important;
+  }
+  .replica-conteudo details:not(.pack-item) {
+    border: 1px solid var(--portal-borda) !important;
+    border-radius: 14px !important;
+  }
+  .replica-conteudo details:not(.pack-item) > summary {
+    border-radius: 13px !important;
+    color: var(--portal-titulo) !important;
+    font: 700 clamp(1rem, 1.65vw, 1.15rem)/1.4 var(--portal-fonte) !important;
+  }
+  .replica-conteudo details:not(.pack-item)[open] > summary {
+    border-radius: 13px 13px 0 0 !important;
+  }
+  :is(.visat-pesquisa, .visat-portal-search) form {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid #829aad;
+    border-radius: 32px;
+    background: white;
+    box-shadow: 0 3px 12px rgba(0, 48, 99, .07);
+  }
+  :is(.visat-pesquisa, .visat-portal-search) form:focus-within {
+    border-color: #006b92;
+    box-shadow: 0 0 0 2px #92cede;
+  }
+  :is(.visat-pesquisa, .visat-portal-search) input[type=search] {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px 8px 16px !important;
+    border: 0 !important;
+    border-radius: 24px !important;
+    background: white !important;
+    color: var(--portal-titulo) !important;
+    font: 550 1rem/1.3 var(--portal-fonte) !important;
+  }
+  :is(.visat-pesquisa, .visat-portal-search) input::placeholder { color: #52677a; opacity: 1; }
+  :is(.visat-pesquisa, .visat-portal-search) button {
+    min-height: 44px;
+    padding-inline: clamp(12px, 2vw, 22px) !important;
+    background: var(--portal-titulo) !important;
+    border: 0 !important;
+    border-radius: 24px !important;
+    color: white !important;
+    font: 700 .875rem/1.2 var(--portal-fonte) !important;
+    cursor: pointer;
+  }
+  :is(.visat-pesquisa, .visat-portal-search) button:hover { background: #07497e !important; }
+  :is(.visat-pesquisa, .visat-portal-search) :focus-visible { outline: 2px solid #007198 !important; outline-offset: 1px; }
+  :is(.visat-pesquisa, .visat-portal-search) ul:not([hidden]) {
+    box-sizing: border-box;
+    border: 1px solid var(--portal-borda);
+    border-radius: 12px;
+    padding: 4px 12px;
+  }
+  :is(.visat-pesquisa, .visat-portal-search) li + li { border-top: 1px solid #deeaef; }
+}
+
+@media (max-width: 480px) {
+  @layer identidade-portal {
+    :is(.visat-pesquisa, .visat-portal-search) input[type=search] {
+      padding-inline: 10px 4px !important;
+      font-size: 1rem !important;
+    }
+  }
+}
+
 :root {
   color-scheme: light;
   --cor-texto: #173452;

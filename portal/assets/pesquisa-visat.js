@@ -21,7 +21,7 @@
     input.type = 'search';
     input.name = 'q';
     input.maxLength = 120;
-    input.placeholder = 'Pesquisar no portal VISAT';
+    input.placeholder = 'Pesquisar no portal';
     input.autocomplete = 'off';
     input.setAttribute('aria-label', 'Pesquisar no portal VISAT');
     input.setAttribute('aria-controls', 'visat-pesquisa-resultados');
