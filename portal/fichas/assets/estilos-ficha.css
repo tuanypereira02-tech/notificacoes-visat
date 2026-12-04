@@ -2288,7 +2288,27 @@ html.visat-fichas #nota-fluxo-ve a:hover { color:#9B4F00; }
 html.visat-fichas body > footer.rodape { height:0!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; overflow:hidden; }
 html.visat-fichas body > main#principal { padding-bottom:24px!important; }
 
+@layer superficies-fichas {
+  html.visat-fichas, .visat-fichas body, .visat-fichas main,
+  .visat-fichas :is(.visat-aviso-replica, .painel, .screen, #busca, #lista-agravos, .opcao, .resultado-mensagem) {
+    background: #fff !important;
+  }
+  .visat-fichas .acidente-inline { --r-fundo: #fff; }
+  .visat-fichas .visat-aviso-replica { border-bottom: 1px solid #dadfe2 !important; }
+  .visat-modelo-final :is(.visat-sequencia-titulo, .screen h3) { border-left: 0 !important; padding-left: 0 !important; }
+  .visat-fichas .opcao:has(input:checked) { outline: 2px solid #195e8c; outline-offset: -2px; }
+}
+
 .visat-portal-search{box-sizing:border-box;width:100%;margin:0;padding:10px clamp(14px,2.35vw,32px);background:#112C45;color:#fff;font:16px/1.5 Roboto,Arial,sans-serif}.visat-portal-search *{box-sizing:border-box}.visat-portal-search form{display:flex;gap:8px;max-width:76rem;margin:0 auto}.visat-portal-search input{flex:1;min-width:0;min-height:42px;padding:8px 12px;border:1px solid #91A5B5;border-radius:6px;background:#112C45;color:#fff;font:inherit}.visat-portal-search input::placeholder{color:#E1E9EF;opacity:1}.visat-portal-search button{min-height:42px;padding:8px 14px;border:1px solid #fff;border-radius:6px;background:#fff;color:#112C45;font:700 15px/1.4 Roboto,Arial,sans-serif;cursor:pointer}.visat-portal-search :focus-visible{outline:3px solid #FFA94D;outline-offset:2px}.visat-portal-search p{max-width:76rem;margin:8px auto 0;font-size:14px}.visat-portal-search ul{max-width:76rem;margin:8px auto 0;padding:0;list-style:none}.visat-portal-search a{display:block;padding:8px 0;color:#fff;font:inherit;text-decoration:underline}.visat-portal-search [hidden]{display:none!important}@media print{.visat-portal-search{display:none!important}}
+.visat-portal-search, .visat-portal-search input, .visat-portal-search button {
+  background: #fff;
+  color: #112c45;
+}
+.visat-portal-search button { border-color: #647c8e; }
+.visat-portal-search input::placeholder { color: #505b65; }
+.visat-portal-search a { color: #195e8c; }
+.visat-portal-search :focus-visible { outline-color: #195e8c; }
+
 .visat-aviso-replica{box-sizing:border-box;padding:12px 18px;background:#fff0df;color:#283747;border-bottom:2px solid #cc6a00;font:16px/1.45 Roboto,Arial,sans-serif}
 .visat-aviso-replica p{margin:4px 0}.visat-aviso-replica a{color:#112c45;font-weight:700}
 @media print{.visat-aviso-replica{display:none}}

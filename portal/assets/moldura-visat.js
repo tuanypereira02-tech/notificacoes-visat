@@ -13,6 +13,34 @@
     if (link.textContent.trim() === 'Plano de melhorias') link.remove();
   }
 
+  const linkPagina = arquivo => Array.from(menu.querySelectorAll('a')).find(
+    link => new URL(link.href).pathname.endsWith('/' + arquivo)
+  );
+  const comoNotificar = linkPagina('como-notificar.html');
+  const acidente = linkPagina('acidentes.html');
+  const doencas = linkPagina('doencas.html');
+  if (comoNotificar && acidente && doencas) {
+    const secao = document.createElement('div');
+    secao.className = 'nav-secao';
+    const filhas = document.createElement('div');
+    filhas.className = 'nav-filhas';
+    filhas.id = 'menu-agravos';
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.setAttribute('aria-controls', filhas.id);
+    botao.setAttribute('aria-label', 'Subpáginas de Como notificar');
+    comoNotificar.before(secao, filhas);
+    secao.append(comoNotificar, botao);
+    acidente.textContent = 'Acidente de trabalho';
+    filhas.append(acidente, doencas);
+    function expandir(aberto) {
+      filhas.hidden = !aberto;
+      botao.setAttribute('aria-expanded', String(aberto));
+    }
+    botao.addEventListener('click', () => expandir(filhas.hidden));
+    expandir(Boolean(filhas.querySelector('[aria-current="page"]')));
+  }
+
   const coluna = document.createElement('div');
   coluna.setAttribute('data-visat-navegacao', '');
   const lado = coluna.attachShadow({ mode: 'open' });

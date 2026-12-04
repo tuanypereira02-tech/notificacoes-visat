@@ -116,3 +116,14 @@ html.visat-fichas #nota-fluxo-ve a { color:#195E8C; text-underline-offset:2px; }
 html.visat-fichas #nota-fluxo-ve a:hover { color:#9B4F00; }
 html.visat-fichas body > footer.rodape { height:0!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; overflow:hidden; }
 html.visat-fichas body > main#principal { padding-bottom:24px!important; }
+
+@layer superficies-fichas {
+  html.visat-fichas, .visat-fichas body, .visat-fichas main,
+  .visat-fichas :is(.visat-aviso-replica, .painel, .screen, #busca, #lista-agravos, .opcao, .resultado-mensagem) {
+    background: #fff !important;
+  }
+  .visat-fichas .acidente-inline { --r-fundo: #fff; }
+  .visat-fichas .visat-aviso-replica { border-bottom: 1px solid #dadfe2 !important; }
+  .visat-modelo-final :is(.visat-sequencia-titulo, .screen h3) { border-left: 0 !important; padding-left: 0 !important; }
+  .visat-fichas .opcao:has(input:checked) { outline: 2px solid #195e8c; outline-offset: -2px; }
+}

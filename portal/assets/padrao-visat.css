@@ -21,3 +21,23 @@ html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa {
 html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa form {
   max-width: calc(76rem - 2 * var(--visat-margem-menu-lateral));
 }
+
+/* As páginas incorporadas trazem regras locais antigas com !important. */
+@layer superficies-portal {
+  html.visat-replica-nativa, .visat-replica-nativa body,
+  .replica-conteudo, .replica-conteudo main, .visat-top-logos,
+  .visat-pesquisa, .replica-conteudo :is(summary, .alert, .vx-destaque, .vx-nota, .icon, .legislacao-nrs-total) {
+    background: #fff !important;
+  }
+
+  .visat-top-logos, .legislacao-nrs-cabecalho { border-bottom: 0 !important; }
+  .replica-conteudo .alert { border-left: 0 !important; }
+  .replica-conteudo :is(.cards > .card, .painel, section),
+  .visat-pesquisa { border-top: 0 !important; }
+  .replica-conteudo .cards > .card { border-top: 1px solid #dadfe2 !important; }
+  .replica-conteudo .card::before { background: transparent !important; }
+
+  .visat-pesquisa { color: #112c45 !important; }
+  .visat-pesquisa button { background: #fff !important; color: #112c45 !important; border: 1px solid #647c8e !important; }
+  .visat-pesquisa a { color: #195e8c !important; }
+}
