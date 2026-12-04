@@ -2293,6 +2293,13 @@ html.visat-fichas body > main#principal { padding-bottom:24px!important; }
   .visat-fichas :is(.visat-aviso-replica, .painel, .screen, #busca, #lista-agravos, .opcao, .resultado-mensagem) {
     background: #fff !important;
   }
+  .visat-fichas :is(.resultado-painel, .resultado-contato, .conceito-agravo),
+  .visat-fichas .acidente-inline :is(.alert, .highlight-box, .calc-box, .pill, .visat-titulo-agravo,
+      .visat-painel-causa, .visat-etiqueta, .visat-indice-ficha, .draft-card-number,
+      .visat-entrega, .visat-loc, .visat-resumo-empresa, [data-visat-homologacao]) {
+    background: #fff !important;
+  }
+  .visat-fichas :is(.visat-painel-causa, .visat-loc) { border-left: 1px solid #d6dee8 !important; }
   .visat-fichas .acidente-inline { --r-fundo: #fff; }
   .visat-fichas .visat-aviso-replica { border-bottom: 1px solid #dadfe2 !important; }
   .visat-modelo-final :is(.visat-sequencia-titulo, .screen h3) { border-left: 0 !important; padding-left: 0 !important; }
