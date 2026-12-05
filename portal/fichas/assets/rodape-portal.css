@@ -2,12 +2,12 @@
   display: block;
   width: 100%;
   min-width: 0;
-  background: var(--portal-titulo, #003063);
+  background: var(--portal-titulo, #0A1F5C);
   color: #fff;
   font: 400 16px/1.5 Roboto, Arial, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
-footer { background: var(--portal-titulo, #003063); }
+footer { background: var(--portal-titulo, #0A1F5C); }
 .rodape-conteudo {
   width: min(100%, 76rem);
   margin: 0 auto;

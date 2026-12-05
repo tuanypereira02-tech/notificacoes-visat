@@ -415,6 +415,12 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     }
     bundle["manifesto-replica.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
     validate_bundle(bundle)
+    # Paleta PMF v2: somente na réplica (folhas, páginas e módulos visuais).
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from cores_pmf import recolorir
+    for nome in list(bundle):
+        if nome.endswith((".css", ".html")) or nome in ("js/teste/formulario-acidente.js", "js/teste/app.js", "assets/portal-search.js"):
+            bundle[nome] = recolorir(bundle[nome].decode()).encode()
     return bundle
 
 

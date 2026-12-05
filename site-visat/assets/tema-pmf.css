@@ -88,3 +88,4 @@ html body #resultado :is(.botao-ligar,.botao-copiar){min-height:44px;padding:0 1
 html body #resultado a{color:#0079B8!important}
 html body #resultado a:is(.botao-celk,.botao-ligar){color:#fff!important}
 html body #resultado a.resultado-telefone,html body #resultado .resultado-telefone a{color:#0A1F5C!important;text-decoration:none!important}
+html body [data-visat-homologacao]{background:#F3F8FC!important;border:1px solid #CFE3F0!important;border-left:4px solid #0079B8!important;color:#0A1F5C!important}

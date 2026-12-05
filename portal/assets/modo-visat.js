@@ -269,8 +269,8 @@
     notice.className = 'visat-navegacao-aviso';
     notice.setAttribute('role', 'alert');
     notice.setAttribute('style', 'position:fixed;z-index:10000;bottom:16px;left:16px;right:16px;' +
-      'max-width:40rem;margin:auto;padding:16px;background:#FFF0DF;color:#112C45;' +
-      'border:1px solid #CC6A00;border-radius:6px;box-shadow:0 2px 12px #112c4533');
+      'max-width:40rem;margin:auto;padding:16px;background:#E6F6FD;color:#0A1F5C;' +
+      'border:1px solid #0079B8;border-radius:6px;box-shadow:0 2px 12px #112c4533');
     var message = document.createElement('p');
     message.textContent = 'O navegador bloqueou a abertura da nova aba. Use o link abaixo para continuar.';
     var link = document.createElement('a');

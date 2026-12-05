@@ -1,10 +1,10 @@
-/* Modelo final das fichas — acabamento visual (paleta do portal VISAT: #112C45 e #CC6A00).
+/* Modelo final das fichas — acabamento visual (paleta do portal VISAT: #0A1F5C e #0079B8).
    Vale só para fichas com a classe .visat-modelo-final (página oficial: 1a; réplica: 10 fichas). */
 .acidente-inline.visat-modelo-final {
-  --r-navy: #112C45;
+  --r-navy: #0A1F5C;
   --r-navy-2: #1d3d5c;
-  --r-laranja: #CC6A00;
-  --r-laranja-claro: #fff4e8;
+  --r-laranja: #0079B8;
+  --r-laranja-claro: #E6F6FD;
   --r-borda: #d6dee8;
   --r-campo: #c9d4e0;
   --r-fundo: #f4f6f9;
@@ -20,7 +20,7 @@
 .acidente-inline.visat-modelo-final .screen {
   border: 1px solid var(--r-borda) !important;
   border-radius: 14px !important;
-  box-shadow: 0 1px 2px rgba(17, 44, 69, .05), 0 6px 18px rgba(17, 44, 69, .05) !important;
+  box-shadow: 0 1px 2px rgba(10,31,92, .05), 0 6px 18px rgba(10,31,92, .05) !important;
   background: #fff !important;
 }
 /* Blocos internos de uma etapa (O acidente, Atendimento médico, A lesão…): separador fino, sem moldura */
@@ -216,10 +216,10 @@ html.visat-em-quadro .acidente-inline.visat-modelo-final .visat-indice-ficha {
   z-index: 6;
   background: rgba(243, 247, 251, .97) !important;
   backdrop-filter: blur(2px);
-  box-shadow: 0 2px 8px rgba(17, 44, 69, .08);
+  box-shadow: 0 2px 8px rgba(10,31,92, .08);
 }
 html.visat-em-quadro .acidente-inline.visat-modelo-final .visat-indice-ficha .btn[aria-current="step"] {
-  background: #112C45 !important;
+  background: #0A1F5C !important;
   color: #fff !important;
 }
 html.visat-em-quadro .acidente-inline.visat-modelo-final .screen h1,
