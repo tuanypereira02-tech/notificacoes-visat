@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "7607ad5460afaf43",
-  "sha256": "7607ad5460afaf43dd4b307534ac7445332332eb97941f3dc7ee24b091d6f47c",
+  "versao": "5e7ef41b3f6314a5",
+  "sha256": "5e7ef41b3f6314a50dc0edf7917b59c9651389ebe6cd8303bcf3e1cb4097e5d1",
   "paginas": [
     "index",
     "como-notificar",
@@ -79,7 +79,7 @@
     "fichas/assets/rodape-portal.css": "a943df3fb1095cba0e518034b32b21c8a91afa15453f2a77f83a593c34e72da2",
     "fichas/assets/rotulos-de-duracao.js": "e34f7e7fd27e7bd6c862456421d377d08e757c84d2343ca8afd70c9257664152",
     "fichas/assets/tema-pmf.css": "1376deaebac5f385e741c2cc1c79827a5be6536da83dcdf321cde0a5c309d701",
-    "fichas/consulta-sites.html": "2bc181cf9f5bda7dd27c76a4e1eeaf6c7aee35740935e971be91aa56256ffc3f",
+    "fichas/consulta-sites.html": "ee6ee43d5889bc97693365202aac2cfa6fd2775316be15273582732672addda6",
     "fichas/css/bloco-empregador.css": "c538b30feee6546689d76c1aafdb04f087bfe236c59e5adaa151a1f6229e756f",
     "fichas/css/teste/compacto-homologacao.css": "11bab06e6130841f5dee6d7b38da3d61e4f0272f3b0626848284800d7f914bc4",
     "fichas/css/teste/ficha.css": "c34e829c74486196a5c781afc869ab2a298b7e969c0867151583915a3b652362",
@@ -126,7 +126,7 @@
     "fichas/js/vendor/LICENCA-fontkit.txt": "cf22b8198f0886a8d4626121579114f23141070e1fceab02ab3c1c361e163440",
     "fichas/js/vendor/fontkit-1.1.1.min.js": "d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6",
     "fichas/js/vendor/pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
-    "fichas/manifesto-replica.json": "79c776c9e620c04b3d8c823c0ba53ee8aaf3c00fa870881167f0b61444576f4b",
+    "fichas/manifesto-replica.json": "cca7cb9a9a792fc42ded6be558326118c5debe8755aca135d350abd2a4385d05",
     "fichas-revisao-9c06dcf21c/notificacao.html": "0c4bceb61413ddda19b75874973cd96fc9bb865dfe61d67c93edc37902395e5d",
     "index.html": "60d0ed371fa687350e29c938d9b7ddab5f3530fe9a2017367a6ae2323af10c4e",
     "inspecoes.html": "467485fa570256ce04beb8d0dd9b1762649d07935318b3ba51fb7e70210d8977",
