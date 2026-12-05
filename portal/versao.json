@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "478009a663d51248",
-  "sha256": "478009a663d51248bdfbfa3c5d23ad523692918cd9c3156f226e012a4e01cc6b",
+  "versao": "f784026a88d4a8f7",
+  "sha256": "f784026a88d4a8f70afbcd3b6beb92c0c281df213e385f2bd0182d58848022e1",
   "paginas": [
     "index",
     "como-notificar",
@@ -24,7 +24,7 @@
     "assets/ajustes-sites-dados.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
     "assets/ajustes-sites-denuncias.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
     "assets/ajustes-sites-doencas.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
-    "assets/ajustes-sites-index.css": "b712b1191237c3dc1287740c4655ce6caaa1c7960ad9c1e3b8c1f57c8c552554",
+    "assets/ajustes-sites-index.css": "007f8609c557aa06e4faa5ae9314efdca9b9e3bbd5defea4afa1258f412e0305",
     "assets/ajustes-sites-inspecoes.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
     "assets/ajustes-sites-legislacao.css": "ba75ff54b9c7f439f1d9444634063994fc6f373e8583db3fe7abc511f1af2265",
     "assets/ajustes-sites-materiais.css": "fe2dc7ddf6a80d0969969c5eceb64fac8198aa094210c721f48ea6804a18dbd0",
@@ -54,7 +54,7 @@
     "conteudo/dados.html": "3c01251a70f22176b94d780dd6f106613a82f1c8fd7a11b2891faa1725c6079d",
     "conteudo/denuncias.html": "9c98afd5b70fce8682669dfe8b2b96503822c4a88c29e24360e43c8f9130f5f5",
     "conteudo/doencas.html": "650d5149bde95b2b3b5a05b40bf57281a3530a639917140674cb5fca8cf48fb7",
-    "conteudo/index.html": "bab71894e31b6fa5fb0a087e52f70eb68e5c84c55b24ad4c6c98bf7fad0755c2",
+    "conteudo/index.html": "4bfe17d28022e51c53ff0e35574763e321ce96019b762061cce7bead88dfc445",
     "conteudo/inspecoes.html": "bbddb63e98985441d732bfcaeaac02aba15e1d42119782a0e20f99a28d29c595",
     "conteudo/legislacao.html": "dff48d7ae99178b078b0d908827400b5b75d74764e4ddaf4eae568b533f6538e",
     "conteudo/materiais.html": "705978f33f3b6c30a3c42e658409f6fdfd77aad7ab0224421239d33eab4f97f6",
