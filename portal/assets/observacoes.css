@@ -136,6 +136,11 @@ html:root:has(.vo-equipe[open],.vo-cartao[open],.visat-resumo-dialog[open]) > bo
 .vo-linha-observacao {gap:.5rem}
 .vo-identificacao {flex:1;min-width:0;overflow-wrap:anywhere}
 .vo-acoes-observacao {gap:.15rem}
+.vo-titulo-observacao {display:flex;align-items:center;gap:.35rem}
+.vo-titulo-observacao strong {min-width:0}
+.vo-equipe .vo-titulo-observacao .vo-selo {width:1.65rem;height:1.65rem;min-width:0;min-height:0;padding:0;border:0}
+.vo-equipe .vo-titulo-observacao button.vo-selo {position:relative}
+.vo-titulo-observacao button.vo-selo::after {content:"";position:absolute;inset:-.4rem}
 .vo-identificacao .vo-meta {margin:.15rem 0 0}
 .vo-corpo article > p {margin:.35rem 0 0}
 .vo-so-leitor {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

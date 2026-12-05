@@ -390,8 +390,10 @@
         selo.title=rotulo;
       }
       const identificacao=el('div',null,'vo-identificacao');
-      identificacao.append(el('strong','Nº '+numeroDe(o)+' · '+nomePagina(o)),el('div',d.nome||'Autoria não informada','vo-meta'));
-      fila.append(selo,identificacao,acoes);
+      const titulo=el('div',null,'vo-titulo-observacao');
+      titulo.append(el('strong','Nº '+numeroDe(o)+' · '+nomePagina(o)),selo);
+      identificacao.append(titulo,el('div',d.nome||'Autoria não informada','vo-meta'));
+      fila.append(identificacao,acoes);
       item.append(fila,el('p',d.texto));
       corpo.append(item);
     }
