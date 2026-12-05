@@ -1013,7 +1013,7 @@ if (el.type === 'date') el.addEventListener('change', persistInputs);
     const problema = valor ? problemaNome(valor) : '';
     const aviso = valor ? avisoNome(valor) : '';
     retorno.textContent = problema ? problema + '.' : aviso;
-    retorno.style.color = problema ? '#B3261E' : '#7d4000';
+    retorno.style.color = problema ? '#B3261E' : '#0A1F5C';
     campoNome.toggleAttribute('aria-invalid', !!problema);
   };
   campoNome.addEventListener('blur', conferirNome);

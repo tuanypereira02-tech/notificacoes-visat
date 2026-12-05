@@ -37,7 +37,7 @@
   width: fit-content;
   padding-block: .45rem;
   cursor: pointer;
-  color: #112c45;
+  color: #0A1F5C;
   font-size: 14px !important;
   font-weight: 600 !important;
 }
@@ -59,9 +59,9 @@
 .visat-vinculo { display: flex; gap: .4rem; }
 .visat-vinculo button, [data-bloco-empregador] [aria-label="Confirmar tipo de documento"] button {
   padding: .4rem .8rem; border: 1px solid #9baab6; border-radius: .35rem;
-  color: #112c45; background: white; cursor: pointer; font: inherit;
+  color: #0A1F5C; background: white; cursor: pointer; font: inherit;
 }
-.visat-vinculo button[aria-pressed=true] { background: #112c45; color: white; }
+.visat-vinculo button[aria-pressed=true] { background: #0A1F5C; color: white; }
 .visat-municipio-uf { position: relative; }
 .visat-municipio-uf input { padding-right: 3rem !important; }
 .visat-uf-atual { position: absolute; right: .65rem; top: 2em; color: #465d6e; pointer-events: none; }

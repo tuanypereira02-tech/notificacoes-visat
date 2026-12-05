@@ -1,7 +1,7 @@
 .form-app {
---accent: #078bc2;
+--accent: #0079B8;
 --accent-contrast: #fff;
---accent-text: #0b315d;
+--accent-text: #0A1F5C;
 --surface: #fff;
 --border: #d8e3ed;
 --radius: 10px;
@@ -346,31 +346,31 @@ color: #000;
 #printArea .pf-sign div { border-top: 1px solid #000; padding-top: 4px; font-size: 9.5pt; }
 }
 
-.form-app .alert { display: grid; gap: 4px; padding: 12px 16px; border: 1px solid #ead9c3; border-radius: 10px; background: #fff4e6; color: #63442b; font-size: 14px; }
+.form-app .alert { display: grid; gap: 4px; padding: 12px 16px; border: 1px solid #CFE3F0; border-radius: 10px; background: #E6F6FD; color: #63442b; font-size: 14px; }
 .form-app .alert p { margin: 0; }
-.form-app .hospital-alert { border-color: #d8e3ed; background: #e8f3f9; color: #173452; }
+.form-app .hospital-alert { border-color: #d8e3ed; background: #e8f3f9; color: #0A1F5C; }
 .form-app .hospital-alert ul { display: grid; gap: 2px; margin: 4px 0 0; padding-left: 20px; list-style: disc; }
 .form-app .hospital-alert ul + p { margin-top: 10px; }
 .form-app [hidden] { display: none !important; }
-.form-app .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 8px 14px; border: 1px solid transparent; border-radius: 8px; background: #078bc2; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.form-app .btn:hover { background: #0675a5; }
-.form-app .btn[data-variant="outline"], .form-app .btn[data-variant="ghost"] { border-color: #d8e3ed; background: #fff; color: #173452; }
+.form-app .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 8px 14px; border: 1px solid transparent; border-radius: 8px; background: #0079B8; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.form-app .btn:hover { background: #0079B8; }
+.form-app .btn[data-variant="outline"], .form-app .btn[data-variant="ghost"] { border-color: #d8e3ed; background: #fff; color: #0A1F5C; }
 .form-app .btn[data-variant="ghost"] { border-color: transparent; }
-.form-app .input { width: 100%; min-height: 36px; padding: 6px 12px; border: 1px solid #bbccdc; border-radius: 8px; background: #fff; color: #173452; font: inherit; font-size: 14px; }
-.form-app .input:focus { outline: 2px solid #078bc2; outline-offset: 1px; }
+.form-app .input { width: 100%; min-height: 36px; padding: 6px 12px; border: 1px solid #bbccdc; border-radius: 8px; background: #fff; color: #0A1F5C; font: inherit; font-size: 14px; }
+.form-app .input:focus { outline: 2px solid #0079B8; outline-offset: 1px; }
 .form-app textarea.input { height: auto; padding: 12px 14px; }
 .form-app .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .form-app .justify-end { justify-content: flex-end; }
 .form-app .top-bar > .shell-container { max-width: 640px; margin: 0 auto; padding: 14px 24px; }
 .form-app .top-bar > .shell-container.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .form-app .top-bar > .shell-container:not(.row) { padding-top: 8px; padding-bottom: 8px; }
-.acidente-inline dialog.dialog { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; padding: 0; border: 1px solid #d8e3ed; border-radius: 14px; background: #fff; color: #173452; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.acidente-inline dialog.dialog { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; padding: 0; border: 1px solid #d8e3ed; border-radius: 14px; background: #fff; color: #0A1F5C; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
 .acidente-inline dialog.dialog::backdrop { background: rgba(0,0,0,.5); }
 .acidente-inline dialog.dialog > div { display: grid; gap: 16px; padding: 24px; }
 .acidente-inline dialog.dialog header { display: grid; gap: 4px; }
 .acidente-inline dialog.dialog header h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .acidente-inline dialog.dialog header p { margin: 0; color: #536b83; font-size: 14px; }
-.form-app .btn-back-consulta { min-height: 32px; padding: 6px 10px; background: #fff; color: #0b315d; border: 1px solid #d8e3ed; font-size: 13px; }
+.form-app .btn-back-consulta { min-height: 32px; padding: 6px 10px; background: #fff; color: #0A1F5C; border: 1px solid #d8e3ed; font-size: 13px; }
 html:has(body.modo-formulario-acidente) {
   height: 100%;
   height: 100dvh;
@@ -439,7 +439,7 @@ body.modo-formulario-acidente .rodape { display: none; }
 /* VISAT — CID-10 qualificado (js/cid-qualificado.js) */
 .visat-cid-lista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; max-height: 320px; overflow: auto; }
 .visat-cid-lista .btn { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; height: auto; padding: 8px 10px; }
-.visat-cid-info { margin-top: 6px; font-size: 13px; color: #112C45; }
+.visat-cid-info { margin-top: 6px; font-size: 13px; color: #0A1F5C; }
 .visat-cid-info:empty { display: none; }
 .visat-cid-info p { margin: 4px 0; }
 .visat-cid-info .visat-cid-titulo { font-weight: 700; }
@@ -447,7 +447,7 @@ body.modo-formulario-acidente .rodape { display: none; }
 .visat-cid-info .visat-cid-ok { color: #1e6b3a; font-weight: 500; }
 .visat-cid-info .visat-cid-erro { color: #B3261E; background: #fdecea; border-left: 4px solid #B3261E; padding: 6px 8px; border-radius: 4px; font-weight: 500; }
 .visat-cid-info details { margin-top: 4px; }
-.visat-cid-info summary { cursor: pointer; color: #195e8c; font-weight: 500; }
+.visat-cid-info summary { cursor: pointer; color: #0079B8; font-weight: 500; }
 .visat-cid-info ul { margin: 4px 0 0; padding-left: 18px; }
 
 /* VISAT — marcação visível da prévia e da homologação no PDF */
@@ -462,8 +462,8 @@ body.modo-formulario-acidente .rodape { display: none; }
 }
 
 /* VISAT — atalhos junto ao rótulo (P13) e estado do código (P14) */
-.visat-atalho { float: right; margin-left: 10px; font-size: 13px; font-weight: 500; color: #195e8c; text-decoration: underline; line-height: 1.6; }
-.visat-atalho:focus-visible { outline: 3px solid #CC6A00; outline-offset: 2px; }
+.visat-atalho { float: right; margin-left: 10px; font-size: 13px; font-weight: 500; color: #0079B8; text-decoration: underline; line-height: 1.6; }
+.visat-atalho:focus-visible { outline: 3px solid #0079B8; outline-offset: 2px; }
 .visat-estado-codigo { display: block; margin-top: 6px; font-size: 13px; color: #505b65; }
 .visat-estado-codigo[data-estado="validado"] { color: #1e6b3a; font-weight: 500; }
 .visat-estado-codigo[data-estado="manual"], .visat-estado-codigo[data-estado="varios"], .visat-estado-codigo[data-estado="indisponivel"] { color: #B3261E; font-weight: 500; }
@@ -471,7 +471,7 @@ body.modo-formulario-acidente .rodape { display: none; }
 
 /* VISAT — ficha corrida: campos opcionais em sequência, sem grupo recolhível */
 .visat-sequencia { display: grid; gap: 16px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #d8e3ed; }
-.visat-sequencia-titulo { margin: 0; font-size: 18px; font-weight: 700; color: #112C45; }
+.visat-sequencia-titulo { margin: 0; font-size: 18px; font-weight: 700; color: #0A1F5C; }
 .visat-sequencia .visat-sequencia { margin-top: 8px; }
 /* VISAT — sinalização abaixo do campo: vermelho na divergência, verde no correto */
 .field-error { color: #B3261E; font-weight: 500; }
@@ -498,18 +498,18 @@ details.visat-sequencia[open] > summary { margin-bottom: 16px; }
 .acidente-inline dialog.visat-janela-email { width: min(620px, calc(100vw - 28px)); }
 .visat-janela-email form { display: grid; gap: 14px; padding: 24px; }
 .visat-janela-email dl, .visat-janela-email dd { margin: 0; }
-.visat-janela-email dl > div { padding: .45rem 0; border-bottom: 1px solid #DEDCD7; overflow-wrap: anywhere; }
-.visat-janela-email dt, .visat-janela-email dt label, .visat-janela-email form > label { font-weight: 700; font-size: inherit; color: #112C45; }
-.visat-janela-email .input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px 12px; font-size: 16px; border: 1px solid #c9d3dd; border-radius: 8px; background: #fff; color: #112C45; }
+.visat-janela-email dl > div { padding: .45rem 0; border-bottom: 1px solid #CFE3F0; overflow-wrap: anywhere; }
+.visat-janela-email dt, .visat-janela-email dt label, .visat-janela-email form > label { font-weight: 700; font-size: inherit; color: #0A1F5C; }
+.visat-janela-email .input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px 12px; font-size: 16px; border: 1px solid #c9d3dd; border-radius: 8px; background: #fff; color: #0A1F5C; }
 .visat-janela-email textarea { resize: vertical; font: inherit; }
-.visat-janela-email .input:focus { outline: 2px solid #CC6A00; outline-offset: 1px; }
+.visat-janela-email .input:focus { outline: 2px solid #0079B8; outline-offset: 1px; }
 .visat-janela-email [aria-invalid="true"] { border-color: #b42318; }
-.visat-janela-email [data-email-anexo] { display: inline-block; padding: 4px 10px; border: 1px solid #d8e3ed; border-radius: 8px; background: #f6f8fa; color: #112C45; text-decoration: none; }
+.visat-janela-email [data-email-anexo] { display: inline-block; padding: 4px 10px; border: 1px solid #d8e3ed; border-radius: 8px; background: #f6f8fa; color: #0A1F5C; text-decoration: none; }
 .visat-janela-email [role="status"]:empty, .acidente-inline [data-visat-retorno-envio]:empty { display: none; }
 .visat-janela-email .visat-email-acoes { display: flex; gap: .65rem; flex-wrap: wrap; justify-content: flex-end; }
-.visat-janela-email .visat-email-acoes .btn { min-height: 44px; padding: 10px 22px; font-size: 15px; font-weight: 600; border-radius: 8px; border: 1px solid #112C45; cursor: pointer; }
-.visat-janela-email [data-email-cancelar] { background: #fff; color: #112C45; }
-.visat-janela-email [data-email-enviar] { background: #112C45; color: #fff; }
+.visat-janela-email .visat-email-acoes .btn { min-height: 44px; padding: 10px 22px; font-size: 15px; font-weight: 600; border-radius: 8px; border: 1px solid #0A1F5C; cursor: pointer; }
+.visat-janela-email [data-email-cancelar] { background: #fff; color: #0A1F5C; }
+.visat-janela-email [data-email-enviar] { background: #0A1F5C; color: #fff; }
 .visat-janela-email [data-email-enviar]:disabled { opacity: .6; cursor: progress; }
 
 /* Busca da empresa pelo nome (js/autopreenchimento.js) */
