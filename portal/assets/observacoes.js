@@ -286,7 +286,7 @@
     const numeroDigitado=painelEquipe.querySelector('[data-foco=numero]')?.value || '';
     const principais=lista.filter(o=>principalDe(o)===o);
     const abertas=principais.filter(o=>!resolvidas.has(classificarObservacao(o)));
-    const colegas=new Map();
+    const colegas=new Map(nomesColegas.map(nome=>[nome,{total:0,abertas:0}]));
     for (const o of lista) {
       const nome=dadosPublicos(o).nome || 'Não informado';
       if (!colegas.has(nome)) colegas.set(nome,{total:0,abertas:0});
