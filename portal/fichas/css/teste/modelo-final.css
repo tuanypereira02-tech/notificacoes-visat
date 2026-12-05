@@ -1125,3 +1125,16 @@ html[data-visat-visual] #resultado .resultado-conteudo { padding-top: 1rem; }
     }
   }
 }
+/* Cabeçalho no mesmo tom do menu do Google Sites (#0A1F5C, cor sólida) e alinhado ao conteúdo. */
+@media screen {
+  html[data-visat-visual] .nv-topo {
+    background: #0A1F5C !important;
+    padding-inline: max(4vw, 16px, calc((100% - 1240px) / 2 + max(4vw, 16px))) !important;
+  }
+  html[data-visat-visual] :is(#principal #h-perfil, #principal #h-resultado, .visat-indice-titulo) { background: #0A1F5C !important; }
+}
+@layer identidade-portal {
+  @media screen {
+    html[data-visat-visual] #principal :is(#h-perfil, #h-resultado) { background: #0A1F5C !important; }
+  }
+}
