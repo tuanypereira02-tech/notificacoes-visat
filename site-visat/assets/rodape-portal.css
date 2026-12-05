@@ -115,8 +115,6 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
 .credito-caixa li:last-child::after { content: "."; }
 .credito-concepcao { margin-top: 2px !important; }
 .credito-caixa li + li { margin-left: .3em; }
-.credito-caixa li:nth-child(4) { margin-left: 0; }
-.credito-caixa li:nth-child(4)::before { content: "\A"; white-space: pre; }
 @media (max-width: 720px) {
   .rodape-conteudo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
   .identificacao { grid-column: 1 / -1; }
