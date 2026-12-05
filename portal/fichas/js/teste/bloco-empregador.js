@@ -281,13 +281,8 @@
     const grupo = document.createElement('div');
     grupo.className = 'visat-par-endereco';
     grupo.setAttribute('role','group');
-    const titulo = document.createElement('span');
-    titulo.id = primeiro.id + '-grupo';
-    titulo.className = 'visat-rotulo-endereco';
-    titulo.textContent = rotulo;
-    for (const campo of [primeiro, segundo]) campo.placeholder = campo.parentElement.querySelector('label').textContent;
-    grupo.setAttribute('aria-labelledby',titulo.id);
-    grupo.append(titulo, primeiro.parentElement, segundo.parentElement);
+    grupo.setAttribute('aria-label', rotulo);
+    grupo.append(primeiro.parentElement, segundo.parentElement);
     destino.append(grupo);
   }
 
@@ -762,10 +757,10 @@
     doc.parentElement.classList.add('visat-documento-armazenado');
     entradaDocumento(grade, doc, 'CNPJ ou CPF');
     const cnae = atividade(area, grade, complementos, principal, doc, rotulosFicha ? 'Atividade Econômica (CNAE)' : 'CNAE');
-    const adicionais = document.createElement('div');
-    adicionais.className = 'visat-empregador-adicionais';
-    complementos.after(adicionais);
     if (!principal) {
+      const adicionais = document.createElement('div');
+      adicionais.className = 'visat-empregador-adicionais';
+      complementos.after(adicionais);
       const secundario = criarCampo(area, complementos, 'cnaeSecundario', 'Atividades secundárias do CNPJ', []);
       secundario.options[0].text = 'Usar se a atividade da pessoa for outra';
       secundario.disabled = true;
@@ -789,12 +784,12 @@
         doc.addEventListener('visat:cadastro-empregador', () => { info.parentElement.hidden = !info.value; });
       }
     }
-    if (principal) return adicionais;
+    if (principal) return;
     endereco(area, grade, 'Emp', 'da empresa',
       complementos, rotulosFicha ? 'Município/UF local de trabalho' : 'Município – UF');
     const tel = criarCampo(area, complementos, 'telEmp','Telefone da empresa');
     tel.type = 'tel';
-    return adicionais;
+    return complementos;
   }
 
   function montar(area, grupo) {
