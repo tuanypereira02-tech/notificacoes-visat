@@ -3440,3 +3440,26 @@ html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !importan
     flex-wrap: wrap;
   }
 }
+
+
+/* Blocos da ficha: rótulos íntegros, menu sem rolagem própria. */
+@media screen {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app > .visat-indice-ficha:not([hidden]) {
+    flex-direction: column; flex-wrap: nowrap; max-height: none !important; height: auto !important; overflow: visible !important;
+  }
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha > button.btn {
+    white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important; flex-wrap: nowrap;
+    text-align: start; width: 100%; max-width: none; font-size: 13px;
+  }
+}
+@media screen and (min-width:1080px) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+}
+@media screen and (max-width:1079px), screen and (max-height:440px) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app > .visat-indice-ficha:not([hidden]) { position: static; width: 100%; }
+}
+@media screen and (max-width:420px) {
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha > button.btn { font-size: clamp(10px, 3vw, 13px); padding-inline: 6px; gap: 6px; }
+}
