@@ -35,7 +35,7 @@
   }
   const cabecalho=document.querySelector('[data-visat-moldura="cabecalho"]')?.shadowRoot;
   const faixa=cabecalho?.querySelector('.notice');
-  if (!faixa && !document.querySelector('.visat-aviso-replica')) return;
+  if (!faixa && !document.querySelector('.visat-aviso-replica') && !document.documentElement.classList.contains('visat-fichas')) return;
   if (faixa) estilo(cabecalho);
   estilo(document.head);
   const abrir=elemento('button','☷','visat-resumo-abrir');abrir.type='button';

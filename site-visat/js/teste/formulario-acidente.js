@@ -683,7 +683,7 @@ const template = document.getElementById(options.templateId);
 if (!template) throw new Error('Modelo do formulario nao encontrado.');
 container.replaceChildren(template.content.cloneNode(true));
 const root = container.querySelector('.acidente-inline');
-root.toggleAttribute('data-visat-acidente-replica', document.documentElement.dataset.envioProtocolo === 'replica'
+root.toggleAttribute('data-visat-acidente-replica', document.documentElement.hasAttribute('data-visat-visual')
   && options.templateId === 'form-acidente-template' && !options.obito);
 const usarProtocolo = document.documentElement.dataset.envioProtocolo === 'replica' || document.documentElement.dataset.envioProtocolo === 'oficial';
 root.querySelectorAll('[data-key="refEmp"], [data-key="refRes"]').forEach(campo => campo.parentElement.remove());
@@ -734,13 +734,7 @@ if (root.querySelector('[data-key="dataFechamento"]') && !state.values.dataFecha
 }
 
 const area = root.querySelector('#mainArea');
-if (VISAT_HOMOLOGACAO) {
-  const faixa = document.createElement('p');
-  faixa.className = 'highlight-box';
-  faixa.dataset.visatHomologacao = '1';
-  faixa.textContent = usarProtocolo ? 'Ambiente de homologação. Use somente dados fictícios.' : 'Ambiente de homologação: use somente dados fictícios. O PDF e o e-mail saem marcados como HOMOLOGAÇÃO.';
-  root.querySelector('#mainArea')?.before(faixa);
-}
+// Faixa de homologação retirada da tela (05/12/2026); o PDF de teste continua marcado.
 const counter = root.querySelector('#stepCounter');
 const btnVoltar = root.querySelector('#btnVoltar');
 const btnContinuar = root.querySelector('#btnContinuar');
@@ -755,8 +749,6 @@ if (usarProtocolo) {
   root.querySelectorAll('.hospital-alert p').forEach(p => {
     if (/PDF|baixar|baix[e]/i.test(p.textContent)) p.textContent = 'Ao concluir, revise a ficha e confirme o envio para receber o protocolo.';
   });
-  const rodape = root.querySelector('#form-status');
-  if (rodape) rodape.textContent = 'Réplica para testes · Use somente dados fictícios.';
 }
 if (!usarProtocolo) btnContinuar.before(btnPdfConferencia);
 const bottomBar = root.querySelector('#bottomBar');
@@ -1015,7 +1007,7 @@ if (el.type === 'date') el.addEventListener('change', persistInputs);
     const problema = valor ? problemaNome(valor) : '';
     const aviso = valor ? avisoNome(valor) : '';
     retorno.textContent = problema ? problema + '.' : aviso;
-    retorno.style.color = problema ? '#B3261E' : '#7d4000';
+    retorno.style.color = problema ? '#B3261E' : '#0A1F5C';
     campoNome.toggleAttribute('aria-invalid', !!problema);
   };
   campoNome.addEventListener('blur', conferirNome);
@@ -1829,7 +1821,7 @@ window.aplicarLayoutRascunho(root);
 indiceFicha = document.createElement('nav');
 indiceFicha.className = 'visat-indice-ficha';
 indiceFicha.setAttribute('aria-label', 'Seções da ficha');
-const indiceLateralReplica = document.documentElement.dataset.envioProtocolo === 'replica';
+const indiceLateralReplica = document.documentElement.hasAttribute('data-visat-visual');
 if (indiceLateralReplica) {
   indiceFicha.setAttribute('aria-label', 'Blocos da ficha');
   const cabecalhoIndice = document.createElement('strong');
@@ -1858,7 +1850,7 @@ function adicionarAtalho(rotulo, destino) {
 }
 getScreens().slice(0, TOTAL).forEach((tela, indice) => {
   const titulo = tela.querySelector('h1');
-  if (titulo) adicionarAtalho(nomesSecoes[indice] || titulo.textContent.trim(), titulo);
+  if (titulo) adicionarAtalho(indiceLateralReplica ? titulo.textContent.trim() : (nomesSecoes[indice] || titulo.textContent.trim()), titulo);
 });
 adicionarAtalho('Conclusão', btnContinuar);
 if (indiceLateralReplica) indiceFicha.querySelector('button')?.setAttribute('aria-current', 'location');

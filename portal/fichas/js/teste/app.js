@@ -153,10 +153,27 @@
   };
 
   // Catálogo exclusivo da VISAT (?escopo=visat): numeração própria 1 a 10; o código da lista geral (1.a…) fica como referência.
+  // Lista da VISAT (05/12/2026): ordem e nomes definidos pela equipe; a definição continua a do catálogo.
+  const AGRAVOS_VISAT = [
+    ['1-a-acidente-de-trabalho', 'Acidente de trabalho'],
+    ['1-j-obito-por-acidente-de-trabalho', 'Óbito relacionado ao trabalho'],
+    ['1-b-acidente-de-trabalho-com-exposicao-a-material-biologico', 'Acidente de trabalho com exposição a material biológico'],
+    ['1-f-lesoes-por-esforcos-repetitivos-dort', 'LER/DORT – lesões e distúrbios osteomusculares'],
+    ['1-g-perda-auditiva-relacionada-ao-trabalho', 'PAIR – perda auditiva induzida por ruído'],
+    ['1-i-transtornos-mentais-relacionados-ao-trabalho', 'Transtorno mental relacionado ao trabalho'],
+    ['1-d-dermatose-ocupacionais', 'Dermatose ocupacional'],
+    ['1-h-pneumoconioses-relacionadas-ao-trabalho', 'Pneumoconiose'],
+    ['1-c-cancer-relacionado-ao-trabalho', 'Câncer relacionado ao trabalho'],
+    ['1-e-disturbio-de-voz-relacionado-ao-trabalho', 'Distúrbio de voz relacionado ao trabalho']
+  ];
+  const posicaoVisat = (id) => AGRAVOS_VISAT.findIndex(([chave]) => chave === id);
+
   function rotuloAgravo(agravo) {
     if (!agravo) return '';
     if (!escopoVisat) return agravo.nome;
     if (agravo.id === grupoVisatId) return agravo.nome.replace(/^\s*\d+\.\s*/, '');
+    const posicao = posicaoVisat(agravo.id);
+    if (posicao >= 0) return AGRAVOS_VISAT[posicao][1];
     const codigo = codigoDoAgravo(agravo.nome);
     if (agravo.grupoId !== grupoVisatId || !codigo || !codigo.includes('.')) return agravo.nome;
     const numero = codigo.charCodeAt(codigo.length - 1) - 96;
@@ -177,17 +194,17 @@
     if (idExato || partes) {
       let codigo = partes && (partes[2] ? partes[1] + '.' + partes[2] : partes[1]);
       // No catálogo da VISAT, "3" corresponde ao 3º agravo da lista (1.c na lista geral).
-      if (escopoVisat && partes && !partes[2] && Number(partes[1]) >= 1 && Number(partes[1]) <= 26) {
-        codigo = '1.' + String.fromCharCode(96 + Number(partes[1]));
-      }
-      const agravo = idExato || agravos.find((item) => codigoDoAgravo(item.nome) === codigo);
+      const visatPorNumero = escopoVisat && partes && !partes[2] && AGRAVOS_VISAT[Number(partes[1]) - 1];
+      const agravo = idExato || (visatPorNumero ? agravos.find((item) => item.id === visatPorNumero[0])
+        : agravos.find((item) => codigoDoAgravo(item.nome) === codigo));
       if (!agravo) return [];
       return agravo.selecionavel === false ? agravo.subitens : [agravo];
     }
 
     return selecionaveis.filter((agravo) => {
       const sinonimos = termosDeBuscaVisat[codigoDoAgravo(agravo.nome)] || [];
-      return [agravo.nome, ...sinonimos].some((texto) => normalizar(texto).includes(termo));
+      const nomeVisat = escopoVisat ? AGRAVOS_VISAT[posicaoVisat(agravo.id)]?.[1] : '';
+      return [agravo.nome, nomeVisat || '', ...sinonimos].some((texto) => normalizar(texto).includes(termo));
     });
   }
 
@@ -342,7 +359,7 @@
 
   function adicionarOpcaoAgravo(item, botao, agravo) {
     item.appendChild(botao);
-    if (document.documentElement.dataset.envioProtocolo !== 'replica' || !agravo.conceito) {
+    if (!document.documentElement.hasAttribute('data-visat-visual') || !agravo.conceito) {
       configurarConceito(botao, agravo.conceito);
       return;
     }
@@ -370,7 +387,8 @@
         ...grupo,
         subitens: (grupo.subitens || [])
           .filter((sub) => idsEncontrados.has(sub.id))
-          .sort((a, b) => numeroDoAgravo(a.nome) - numeroDoAgravo(b.nome))
+          .sort((a, b) => (escopoVisat ? posicaoVisat(a.id) - posicaoVisat(b.id) : 0)
+            || numeroDoAgravo(a.nome) - numeroDoAgravo(b.nome) || String(a.nome).localeCompare(String(b.nome), 'pt-BR'))
       }))
       .filter((grupo) => grupo.subitens.length > 0);
 
@@ -420,6 +438,7 @@
 
       const titulo = document.createElement('div');
       titulo.className = 'grupo-agravo-titulo';
+      if (escopoVisat && bloco.grupo.id === grupoVisatId) titulo.hidden = true;
       titulo.textContent = rotuloAgravo(bloco.grupo);
       titulo.tabIndex = 0;
       configurarConceito(titulo, bloco.grupo.conceito);
@@ -444,6 +463,14 @@
       lista.appendChild(liGrupo);
     });
 
+    if (escopoVisat) {
+      const fontes = document.createElement('li');
+      fontes.className = 'fontes-agravos';
+      fontes.textContent = 'Fontes: Lista Nacional de Notificação Compulsória vigente (Ministério da Saúde); '
+        + 'Lista de Doenças Relacionadas ao Trabalho – LDRT (Portaria GM/MS nº 5.674/2024); fichas de notificação do SINAN.';
+      lista.appendChild(fontes);
+    }
+
     const totalSelecionavel = estado.agravos.filter((a) => a.selecionavel !== false).length;
     const descricao = totalExibidos === 1 ? 'agravo exibido' : 'agravos exibidos';
     status.textContent = `${totalExibidos} ${descricao} de ${totalSelecionavel}.`;
@@ -451,7 +478,7 @@
 
   function renderizarPerfis() {
     const container = $('#perfis');
-    const replica = document.documentElement.dataset.envioProtocolo === 'replica';
+    const replica = document.documentElement.hasAttribute('data-visat-visual');
     if (replica) {
       $('#h-perfil').textContent = 'Quem está notificando?';
       container.parentElement.setAttribute('aria-labelledby', 'h-perfil');
@@ -651,10 +678,11 @@
     if (perfil.id === 'nao_municipal' && agravo.grupoId === grupoVisatId) {
       const painel = document.createElement('section');
       painel.className = 'resultado-painel';
-      const replica = document.documentElement.dataset.envioProtocolo === 'replica';
+      const replica = document.documentElement.hasAttribute('data-visat-visual');
+      const envioReplica = document.documentElement.dataset.envioProtocolo === 'replica';
       if (!replica) painel.appendChild(criarLinha('p', `Direcionamento para ${rotuloAgravo(agravo)}`, 'resultado-painel-titulo'));
       const instrucao = criarLinha('p', '', 'resultado-painel-texto');
-      if (replica) {
+      if (envioReplica) {
         instrucao.textContent = 'O preenchimento é feito na ficha digital. Ao final, os dados são revisados e o envio é confirmado para emissão do protocolo.';
       } else if (window.VisatProtocolo) {
         instrucao.textContent = 'Preencha a ficha com dados fictícios. Ao concluir, revise os dados e confirme o envio para receber o protocolo.';
@@ -819,6 +847,14 @@
     }
     return formulariosExtraProntos;
   }
+
+  document.querySelector('.nv-retornar')?.addEventListener('click', (evento) => {
+    const sairDaFicha = document.body.classList.contains('modo-formulario-acidente')
+      && document.querySelector('#resultado [data-voltar-consulta]');
+    if (!sairDaFicha) return;
+    evento.preventDefault();
+    sairDaFicha.click();
+  });
 
   async function iniciar() {
     renderizarPerfis();

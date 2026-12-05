@@ -10,10 +10,10 @@
    Fontes: texto 14 px (16 px no celular), título 22 px em caixa alta, subtítulos 18 px.
    Cabeçalho e rodapé iguais aos da página Início. */
 :root{
-  --marinho:#112C45; --azul:#195E8C; --azul-hover:#124D75;
-  --laranja:#CC6A00; --laranja-suave:#FFF0DF; --laranja-texto:#7D4000;
-  --texto:#283747; --texto-suave:#505B65; --borda:#DEDCD7;
-  --fundo:#FAF8F5; --exterior:#F2F0ED; --branco:#FFFFFF;
+  --marinho:#0A1F5C; --azul:#0079B8; --azul-hover:#124D75;
+  --laranja:#0079B8; --laranja-suave:#E6F6FD; --laranja-texto:#0A1F5C;
+  --texto:#283747; --texto-suave:#505B65; --borda:#CFE3F0;
+  --fundo:#FFFFFF; --exterior:#F3F8FC; --branco:#FFFFFF;
   --margem:28px;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -43,7 +43,7 @@ p{margin:0 0 10px;max-width:80ch}
 .bridge-photo{position:relative;overflow:hidden;aspect-ratio:5.8;min-height:211px}
 .bridge-photo img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center 65%}
 .bridge-footer::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(5,23,36,.94),rgba(5,23,36,.79) 38%,rgba(5,23,36,.35) 68%,transparent 100%)}
-.bridge-contact{position:absolute;z-index:2;inset:clamp(16px,2vw,28px) auto auto clamp(16px,2.5vw,36px);max-width:calc(100% - 30px);color:#fff;font-size:14px;line-height:1.4;text-shadow:0 1px 2px #071522,0 0 5px #071522}
+.bridge-contact{position:absolute;z-index:2;inset:clamp(16px,2vw,28px) auto auto clamp(16px,2.5vw,36px);max-width:calc(100% - 30px);color:#fff;font-size:14px;line-height:1.4;text-shadow:0 1px 2px #071640,0 0 5px #071640}
 .bridge-contact p{margin:0 0 4px}
 .bridge-identity{display:flex;flex-direction:column;gap:2px}
 .bridge-identity strong{font-size:22px}
@@ -86,7 +86,8 @@ p{margin:0 0 10px;max-width:80ch}
 @container (max-width:560px){.equipe-contato{grid-template-columns:1fr;gap:18px}}
 </style>
 <link rel="stylesheet" href="../assets/pagina-visat.css"><script data-so-replica-src="../assets/moldura-visat.js"></script><script data-so-replica-src="../assets/observacoes.js"></script><link rel="stylesheet" href="../assets/padrao-visat.css"><script defer src="../assets/pesquisa-visat.js"></script><meta name="robots" content="noindex,nofollow"></head>
-<body><div data-visat-moldura="cabecalho"><template shadowrootmode="open"><link rel="stylesheet" href="../assets/moldura-visat.css"><header><p class="notice">RÉPLICA PARA TESTES — NÃO É O SITE OFICIAL</p><div class="bar"><div class="bar-inner"><button class="nav-toggle" type="button" aria-controls="menu" aria-expanded="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu</button><a class="site-link" aria-label="VISAT, início" href="index.html">VISAT</a></div><nav hidden id="menu" class="nav" aria-label="Menu do portal"><a href="index.html">Início</a><a href="como-notificar.html">Como notificar</a><a href="acidentes.html">Acidentes de trabalho</a><a href="doencas.html">Doenças do trabalho</a><a href="denuncias.html">Denúncias</a><a href="inspecoes.html">Inspeções</a><a href="legislacao.html">Legislação</a><a href="materiais.html">Materiais e cursos</a><a href="contatos.html" aria-current="page">Contatos</a><a href="dados.html">Dados e indicadores</a><a href="conheca.html">Conheça a VISAT</a></nav></div></header><nav class="crumb" aria-label="Você está em"><a href="index.html">Início</a><span aria-hidden="true">›</span><span aria-current="page">Contatos</span></nav></template></div><div class="replica-conteudo">
+<body><div data-visat-moldura="cabecalho"><template shadowrootmode="open"><link rel="stylesheet" href="../assets/moldura-visat.css">
+<link rel="stylesheet" href="../fichas/assets/tema-pmf.css"><header><p class="notice">RÉPLICA PARA TESTES — NÃO É O SITE OFICIAL</p><div class="bar"><div class="bar-inner"><button class="nav-toggle" type="button" aria-controls="menu" aria-expanded="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu</button><a class="site-link" aria-label="VISAT, início" href="index.html">VISAT</a></div><nav hidden id="menu" class="nav" aria-label="Menu do portal"><a href="index.html">Início</a><a href="como-notificar.html">Como notificar</a><a href="acidentes.html">Acidentes de trabalho</a><a href="doencas.html">Doenças do trabalho</a><a href="denuncias.html">Denúncias</a><a href="inspecoes.html">Inspeções</a><a href="legislacao.html">Legislação</a><a href="materiais.html">Materiais e cursos</a><a href="contatos.html" aria-current="page">Contatos</a><a href="dados.html">Dados e indicadores</a><a href="conheca.html">Conheça a VISAT</a></nav></div></header><nav class="crumb" aria-label="Você está em"><a href="index.html">Início</a><span aria-hidden="true">›</span><span aria-current="page">Contatos</span></nav></template></div><div class="replica-conteudo">
 <div class="portal">
 <main>
 <section class="secao topo" aria-labelledby="titulo">

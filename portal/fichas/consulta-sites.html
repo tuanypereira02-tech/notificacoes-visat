@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" class="visat-replica-nativa visat-fichas visat-teste-compacto">
+<html lang="pt-BR" data-visat-visual class="visat-replica-nativa visat-fichas visat-teste-compacto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,19 +20,24 @@
 
 
 
-<link rel="stylesheet" href="assets/estilos-ficha.css?v=194aa74c7aa5">
-<script src="js/teste/inicio-ficha.js?v=4e0ce2229066" data-envio-protocolo="https://script.google.com/macros/s/AKfycbyT7I18rzRqG0kdet4uyyZ1KMXqMfRX5vXrw6r0YCpuBC1YVx2VX9wsMHmNnbq8-6C3_Q/exec" defer></script>
+<link rel="stylesheet" href="assets/estilos-ficha.css?v=5d8a02a9928b">
+<script src="js/teste/inicio-ficha.js?v=77202a04f9a7" data-envio-protocolo="https://script.google.com/macros/s/AKfycbyT7I18rzRqG0kdet4uyyZ1KMXqMfRX5vXrw6r0YCpuBC1YVx2VX9wsMHmNnbq8-6C3_Q/exec" defer></script>
 </head>
 <body>
-<aside class="visat-aviso-replica" role="note"><strong>RÉPLICA PARA TESTES</strong><p>Esta réplica não envia fichas por e-mail. Use somente dados fictícios; o PDF é de homologação.</p><a href="../conteudo/index.html">← Voltar ao portal de testes</a></aside><p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>
+<p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>
 
   <a class="pular" href="#principal">Pular para o conteúdo</a>
+
+  <header class="nv-topo">
+    <div class="nv-topo-texto"><b>Notifica VISAT – Ficha Digital</b><small>Vigilância em Saúde do Trabalhador · SMS Florianópolis</small></div>
+    <a class="nv-retornar" href="../conteudo/index.html">← Retornar à página inicial</a>
+  </header>
 
   <main id="principal" class="wrap">
     <div class="introducao">
       <p class="sobretitulo">Consulta de direcionamento</p>
-      <h1>Notificações compulsórias</h1>
-      <p>Encontre um agravo e selecione seu perfil para consultar o direcionamento disponível.</p>
+      <h1>Qual agravo será notificado?</h1>
+      <p>Selecione o agravo na lista abaixo.</p>
     </div>
 
     <section aria-labelledby="h-agravo">
@@ -81,8 +86,7 @@
   <template id="identificacao-acidente-replica">
     <header class="visat-cabecalho-acidente" data-visat-titulo-agravo>
       <h2 data-agravo></h2>
-      <p>Ficha de investigação · CID-10 agravo: <strong data-cid></strong></p>
-      <p>Tipo notificação: <strong data-tipo></strong></p>
+      <p>Ficha de investigação individual · CID-10 agravo: <strong data-cid></strong></p>
     </header>
   </template>
   <template id="form-sinan-comum-template">
@@ -332,7 +336,7 @@
   </div>
   </div>
 
-  <footer class="app-footer" id="form-status" role="status">Réplica para testes · PDF de homologação · Envio desativado</footer>
+  <footer class="app-footer" id="form-status" role="status"></footer>
   </div>
 
   <div class="print-only" id="printArea">
@@ -650,7 +654,7 @@
   </div>
   </div>
 
-  <footer class="app-footer" id="form-status" role="status">Réplica para testes · PDF de homologação · Envio desativado</footer>
+  <footer class="app-footer" id="form-status" role="status"></footer>
   </div>
 
   <div class="print-only" id="printArea">
@@ -1154,7 +1158,7 @@
 <button type="button" class="btn" id="btnContinuar">Seguinte</button>
 </div>
 </div>
-<footer class="app-footer" id="form-status" role="status">Réplica para testes · PDF de homologação · Envio desativado</footer>
+<footer class="app-footer" id="form-status" role="status"></footer>
 </div>
 <div class="print-only" id="printArea">
 <div class="pf-head"><p class="pf-title">FICHA DE NOTIFICAÇÃO — ACIDENTE DE TRABALHO COM EXPOSIÇÃO A MATERIAL BIOLÓGICO</p></div>
@@ -1449,7 +1453,7 @@
 <button type="button" class="btn" id="btnContinuar">Seguinte</button>
 </div>
 </div>
-<footer class="app-footer" id="form-status" role="status">Réplica para testes · PDF de homologação · Envio desativado</footer>
+<footer class="app-footer" id="form-status" role="status"></footer>
 </div>
 <div class="print-only" id="printArea">
 <div class="pf-head"><p class="pf-title">FICHA DE NOTIFICAÇÃO — CÂNCER RELACIONADO AO TRABALHO</p></div>

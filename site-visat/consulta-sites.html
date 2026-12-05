@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" class="visat-replica-nativa visat-fichas visat-teste-compacto">
+<html lang="pt-BR" data-visat-visual class="visat-replica-nativa visat-fichas visat-teste-compacto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,11 +19,16 @@
 
   <a class="pular" href="#principal">Pular para o conteúdo</a>
 
+  <header class="nv-topo">
+    <div class="nv-topo-texto"><b>Notifica VISAT – Ficha Digital</b><small>Vigilância em Saúde do Trabalhador · SMS Florianópolis</small></div>
+    <a class="nv-retornar" href="../portal/conteudo/index.html">← Retornar à página inicial</a>
+  </header>
+
   <main id="principal" class="wrap">
     <div class="introducao">
       <p class="sobretitulo">Consulta de direcionamento</p>
-      <h1>Notificações compulsórias</h1>
-      <p>Encontre um agravo e selecione seu perfil para consultar o direcionamento disponível.</p>
+      <h1>Qual agravo será notificado?</h1>
+      <p>Selecione o agravo na lista abaixo.</p>
     </div>
 
     <section aria-labelledby="h-agravo">
@@ -72,8 +77,7 @@
   <template id="identificacao-acidente-replica">
     <header class="visat-cabecalho-acidente" data-visat-titulo-agravo>
       <h2 data-agravo></h2>
-      <p>Ficha de investigação · CID-10 agravo: <strong data-cid></strong></p>
-      <p>Tipo notificação: <strong data-tipo></strong></p>
+      <p>Ficha de investigação individual · CID-10 agravo: <strong data-cid></strong></p>
     </header>
   </template>
   <template id="form-sinan-comum-template">

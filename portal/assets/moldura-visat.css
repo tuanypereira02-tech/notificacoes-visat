@@ -1,6 +1,6 @@
 /* Moldura da réplica. O Google Sites mantém sua navegação nativa. */
 :host {
-  --menu-azul: var(--portal-titulo, #003063);
+  --menu-azul: var(--portal-titulo, #0A1F5C);
   display: block;
   width: 100%;
   min-width: 0;
@@ -105,7 +105,7 @@
   color: #425869;
   font-size: .875rem;
 }
-.crumb a { color: #195e8c; text-underline-offset: .18em; }
+.crumb a { color: #0079B8; text-underline-offset: .18em; }
 .nav-toggle:focus-visible, .crumb a:focus-visible { outline: 2px solid #007198; outline-offset: 3px; }
 @media (min-width: 800px) { .bar { display: none; } }
 @media (max-width: 799px) {

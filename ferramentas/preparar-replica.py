@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILES = (
     "consulta-sites.html", "formularios-inline-teste.html",
     "assets/moldura-visat.css", "assets/pagina-visat.css", "assets/rodape-portal.css", "assets/ponte.png",
-    "assets/identidade-portal.css", "assets/fontes/Montserrat-latin.woff2", "assets/fontes/LICENCA-Montserrat.txt",
+    "assets/identidade-portal.css", "assets/tema-pmf.css", "assets/fontes/Montserrat-latin.woff2", "assets/fontes/LICENCA-Montserrat.txt",
     "assets/portal-search.css", "assets/portal-search.js", "assets/rotulos-de-duracao.js",
     "css/teste/compacto-homologacao.css", "css/teste/ficha.css",
     "css/teste/localizador-empregador.css", "css/teste/modelo-final.css",
@@ -206,7 +206,7 @@ def test_only_copy(text: str) -> str:
         "Os dados ficam neste navegador. Baixe o PDF e encaminhe para o e-mail indicado.":
             "Use dados fictícios. O PDF é de homologação e não deve ser encaminhado como notificação.",
         "Os dados ficam somente neste navegador · O encaminhamento é feito pelo e-mail institucional da VISAT":
-            "Réplica para testes · PDF de homologação · Envio desativado",
+            "",
         "O PDF e o e-mail saem marcados como HOMOLOGAÇÃO.":
             "O PDF sai marcado como HOMOLOGAÇÃO. O envio por e-mail está desativado.",
         "enviarEmail.textContent = 'Enviar por e-mail';":
@@ -380,9 +380,8 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
         f'<script src="js/teste/protocolo-replica.js?v=20261203-protocolo-branco" data-envio-protocolo="{escape(endpoint, quote=True)}" defer></script>\n</head>',
         "protocolo da réplica")
     html = replace_once(html, "<title>", "<title>RÉPLICA PARA TESTES · ", "título")
-    banner = ('<aside class="visat-aviso-replica" role="note"><strong>RÉPLICA PARA TESTES</strong>'
-              f'<p>{escape(MESSAGE)}</p><a href="../conteudo/index.html">← Voltar ao portal de testes</a></aside>')
-    banner += '<p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>'
+    # Faixa "Réplica para testes" retirada da tela (05/12/2026).
+    banner = '<p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>'
     html = replace_once(html, "<body>", "<body>\n" + banner, "início da página")
     # Os modelos e os dois pequenos catálogos viajam na primeira resposta HTML.
     modelos = bundle["formularios-inline-teste.html"].decode()
@@ -424,6 +423,12 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     }
     bundle["manifesto-replica.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
     validate_bundle(bundle)
+    # Paleta PMF v2: somente na réplica (folhas, páginas e módulos visuais).
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from cores_pmf import recolorir
+    for nome in list(bundle):
+        if nome.endswith((".css", ".html")) or nome in ("js/teste/formulario-acidente.js", "js/teste/app.js", "assets/portal-search.js"):
+            bundle[nome] = recolorir(bundle[nome].decode()).encode()
     return bundle
 
 

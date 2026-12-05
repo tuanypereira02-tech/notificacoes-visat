@@ -6,17 +6,8 @@
   if (!['replica', 'oficial'].includes(modo) || !script?.hasAttribute('data-envio-protocolo')) return;
 
   const endpoint = script.dataset.envioProtocolo;
-  const aviso = document.querySelector('.visat-aviso-replica');
-  if (aviso) {
-    if (modo === 'oficial') {
-      document.title = 'Notificação individual | VISAT';
-      aviso.querySelector('strong').textContent = 'VISAT — Rascunho para testes';
-      aviso.querySelector('a').remove();
-    }
-    aviso.querySelector('p').textContent = endpoint
-      ? 'Use somente dados fictícios. A confirmação registra o protocolo e envia os e-mails.'
-      : 'Use somente dados fictícios. A revisão está disponível. O envio aguarda a configuração do serviço de protocolos.';
-  }
+  // Faixa "Rascunho para testes" retirada (05/12/2026).
+  if (modo === 'oficial') document.title = 'Notificação individual | VISAT';
 
   function base64(bytes) {
     const partes = [];

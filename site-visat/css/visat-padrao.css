@@ -1,18 +1,18 @@
 /*
  * visat-padrao.css — Identidade visual do portal VISAT aplicada ao site de notificações
  * Carregado por último: só sobrepõe cores e tipografia, sem alterar estrutura ou campos.
- * Paleta: azul-marinho #112C45 e laranja queimado #CC6A00 (página Início do portal).
+ * Paleta: azul-marinho #0A1F5C e laranja queimado #0079B8 (página Início do portal).
  * Tipografia: Roboto; texto corrido 12 px na tela grande e 16 px no celular;
  * títulos 22 px em caixa alta; subtítulos e títulos de grupos recolhíveis 18 px.
  */
 
 :root {
-  --visat-azul: #112C45;
-  --visat-azul-escuro: #0B1E30;
-  --visat-laranja: #CC6A00;
-  --visat-fundo: #FAF8F5;
-  --visat-fundo-suave: #F4EFE8;
-  --visat-borda: #E3DCD2;
+  --visat-azul: #0A1F5C;
+  --visat-azul-escuro: #071640;
+  --visat-laranja: #0079B8;
+  --visat-fundo: #FFFFFF;
+  --visat-fundo-suave: #F3F8FC;
+  --visat-borda: #CFE3F0;
   --visat-texto-suave: #4A5D70;
 
   --cor-texto: var(--visat-azul);

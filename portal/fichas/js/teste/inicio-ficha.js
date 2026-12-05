@@ -448,17 +448,8 @@
   if (!['replica', 'oficial'].includes(modo) || !script?.hasAttribute('data-envio-protocolo')) return;
 
   const endpoint = script.dataset.envioProtocolo;
-  const aviso = document.querySelector('.visat-aviso-replica');
-  if (aviso) {
-    if (modo === 'oficial') {
-      document.title = 'Notificação individual | VISAT';
-      aviso.querySelector('strong').textContent = 'VISAT — Rascunho para testes';
-      aviso.querySelector('a').remove();
-    }
-    aviso.querySelector('p').textContent = endpoint
-      ? 'Use somente dados fictícios. A confirmação registra o protocolo e envia os e-mails.'
-      : 'Use somente dados fictícios. A revisão está disponível. O envio aguarda a configuração do serviço de protocolos.';
-  }
+  // Faixa "Rascunho para testes" retirada (05/12/2026).
+  if (modo === 'oficial') document.title = 'Notificação individual | VISAT';
 
   function base64(bytes) {
     const partes = [];
@@ -3043,7 +3034,7 @@ const template = document.getElementById(options.templateId);
 if (!template) throw new Error('Modelo do formulario nao encontrado.');
 container.replaceChildren(template.content.cloneNode(true));
 const root = container.querySelector('.acidente-inline');
-root.toggleAttribute('data-visat-acidente-replica', document.documentElement.dataset.envioProtocolo === 'replica'
+root.toggleAttribute('data-visat-acidente-replica', document.documentElement.hasAttribute('data-visat-visual')
   && options.templateId === 'form-acidente-template' && !options.obito);
 const usarProtocolo = document.documentElement.dataset.envioProtocolo === 'replica' || document.documentElement.dataset.envioProtocolo === 'oficial';
 root.querySelectorAll('[data-key="refEmp"], [data-key="refRes"]').forEach(campo => campo.parentElement.remove());
@@ -3094,13 +3085,7 @@ if (root.querySelector('[data-key="dataFechamento"]') && !state.values.dataFecha
 }
 
 const area = root.querySelector('#mainArea');
-if (VISAT_HOMOLOGACAO) {
-  const faixa = document.createElement('p');
-  faixa.className = 'highlight-box';
-  faixa.dataset.visatHomologacao = '1';
-  faixa.textContent = usarProtocolo ? 'Ambiente de homologação. Use somente dados fictícios.' : 'Ambiente de homologação: use somente dados fictícios. O PDF sai marcado como HOMOLOGAÇÃO. O envio por e-mail está desativado.';
-  root.querySelector('#mainArea')?.before(faixa);
-}
+// Faixa de homologação retirada da tela (05/12/2026); o PDF de teste continua marcado.
 const counter = root.querySelector('#stepCounter');
 const btnVoltar = root.querySelector('#btnVoltar');
 const btnContinuar = root.querySelector('#btnContinuar');
@@ -3109,8 +3094,6 @@ if (usarProtocolo) {
   root.querySelectorAll('.hospital-alert p').forEach(p => {
     if (/PDF|baixar|baix[e]/i.test(p.textContent)) p.textContent = 'Ao concluir, revise a ficha e confirme o envio para receber o protocolo.';
   });
-  const rodape = root.querySelector('#form-status');
-  if (rodape) rodape.textContent = 'Réplica para testes · Use somente dados fictícios.';
 }
 const bottomBar = root.querySelector('#bottomBar');
 const progSegs = root.querySelectorAll('.progress-seg');
@@ -3368,7 +3351,7 @@ if (el.type === 'date') el.addEventListener('change', persistInputs);
     const problema = valor ? problemaNome(valor) : '';
     const aviso = valor ? avisoNome(valor) : '';
     retorno.textContent = problema ? problema + '.' : aviso;
-    retorno.style.color = problema ? '#B3261E' : '#7d4000';
+    retorno.style.color = problema ? '#B3261E' : '#0A1F5C';
     campoNome.toggleAttribute('aria-invalid', !!problema);
   };
   campoNome.addEventListener('blur', conferirNome);
@@ -4097,7 +4080,7 @@ window.aplicarLayoutRascunho(root);
 indiceFicha = document.createElement('nav');
 indiceFicha.className = 'visat-indice-ficha';
 indiceFicha.setAttribute('aria-label', 'Seções da ficha');
-const indiceLateralReplica = document.documentElement.dataset.envioProtocolo === 'replica';
+const indiceLateralReplica = document.documentElement.hasAttribute('data-visat-visual');
 if (indiceLateralReplica) {
   indiceFicha.setAttribute('aria-label', 'Blocos da ficha');
   const cabecalhoIndice = document.createElement('strong');
@@ -4126,7 +4109,7 @@ function adicionarAtalho(rotulo, destino) {
 }
 getScreens().slice(0, TOTAL).forEach((tela, indice) => {
   const titulo = tela.querySelector('h1');
-  if (titulo) adicionarAtalho(nomesSecoes[indice] || titulo.textContent.trim(), titulo);
+  if (titulo) adicionarAtalho(indiceLateralReplica ? titulo.textContent.trim() : (nomesSecoes[indice] || titulo.textContent.trim()), titulo);
 });
 adicionarAtalho('Conclusão', btnContinuar);
 if (indiceLateralReplica) indiceFicha.querySelector('button')?.setAttribute('aria-current', 'location');
@@ -4297,8 +4280,7 @@ return root;
       const cabecalho = document.getElementById('identificacao-acidente-replica').content.cloneNode(true);
       cabecalho.querySelector('[data-agravo]').textContent = agravo.value;
       cabecalho.querySelector('[data-cid]').textContent = cid.value;
-      cabecalho.querySelector('[data-tipo]').textContent = tipo.value;
-      gerais.querySelector('.field-group').before(cabecalho);
+      gerais.before(cabecalho);
     } else if (gerais && !gerais.querySelector('[data-visat-titulo-agravo]')) {
       const linha = document.createElement('p');
       linha.className = 'visat-titulo-agravo';
@@ -8245,10 +8227,27 @@ return root;
   };
 
   // Catálogo exclusivo da VISAT (?escopo=visat): numeração própria 1 a 10; o código da lista geral (1.a…) fica como referência.
+  // Lista da VISAT (05/12/2026): ordem e nomes definidos pela equipe; a definição continua a do catálogo.
+  const AGRAVOS_VISAT = [
+    ['1-a-acidente-de-trabalho', 'Acidente de trabalho'],
+    ['1-j-obito-por-acidente-de-trabalho', 'Óbito relacionado ao trabalho'],
+    ['1-b-acidente-de-trabalho-com-exposicao-a-material-biologico', 'Acidente de trabalho com exposição a material biológico'],
+    ['1-f-lesoes-por-esforcos-repetitivos-dort', 'LER/DORT – lesões e distúrbios osteomusculares'],
+    ['1-g-perda-auditiva-relacionada-ao-trabalho', 'PAIR – perda auditiva induzida por ruído'],
+    ['1-i-transtornos-mentais-relacionados-ao-trabalho', 'Transtorno mental relacionado ao trabalho'],
+    ['1-d-dermatose-ocupacionais', 'Dermatose ocupacional'],
+    ['1-h-pneumoconioses-relacionadas-ao-trabalho', 'Pneumoconiose'],
+    ['1-c-cancer-relacionado-ao-trabalho', 'Câncer relacionado ao trabalho'],
+    ['1-e-disturbio-de-voz-relacionado-ao-trabalho', 'Distúrbio de voz relacionado ao trabalho']
+  ];
+  const posicaoVisat = (id) => AGRAVOS_VISAT.findIndex(([chave]) => chave === id);
+
   function rotuloAgravo(agravo) {
     if (!agravo) return '';
     if (!escopoVisat) return agravo.nome;
     if (agravo.id === grupoVisatId) return agravo.nome.replace(/^\s*\d+\.\s*/, '');
+    const posicao = posicaoVisat(agravo.id);
+    if (posicao >= 0) return AGRAVOS_VISAT[posicao][1];
     const codigo = codigoDoAgravo(agravo.nome);
     if (agravo.grupoId !== grupoVisatId || !codigo || !codigo.includes('.')) return agravo.nome;
     const numero = codigo.charCodeAt(codigo.length - 1) - 96;
@@ -8269,17 +8268,17 @@ return root;
     if (idExato || partes) {
       let codigo = partes && (partes[2] ? partes[1] + '.' + partes[2] : partes[1]);
       // No catálogo da VISAT, "3" corresponde ao 3º agravo da lista (1.c na lista geral).
-      if (escopoVisat && partes && !partes[2] && Number(partes[1]) >= 1 && Number(partes[1]) <= 26) {
-        codigo = '1.' + String.fromCharCode(96 + Number(partes[1]));
-      }
-      const agravo = idExato || agravos.find((item) => codigoDoAgravo(item.nome) === codigo);
+      const visatPorNumero = escopoVisat && partes && !partes[2] && AGRAVOS_VISAT[Number(partes[1]) - 1];
+      const agravo = idExato || (visatPorNumero ? agravos.find((item) => item.id === visatPorNumero[0])
+        : agravos.find((item) => codigoDoAgravo(item.nome) === codigo));
       if (!agravo) return [];
       return agravo.selecionavel === false ? agravo.subitens : [agravo];
     }
 
     return selecionaveis.filter((agravo) => {
       const sinonimos = termosDeBuscaVisat[codigoDoAgravo(agravo.nome)] || [];
-      return [agravo.nome, ...sinonimos].some((texto) => normalizar(texto).includes(termo));
+      const nomeVisat = escopoVisat ? AGRAVOS_VISAT[posicaoVisat(agravo.id)]?.[1] : '';
+      return [agravo.nome, nomeVisat || '', ...sinonimos].some((texto) => normalizar(texto).includes(termo));
     });
   }
 
@@ -8434,7 +8433,7 @@ return root;
 
   function adicionarOpcaoAgravo(item, botao, agravo) {
     item.appendChild(botao);
-    if (document.documentElement.dataset.envioProtocolo !== 'replica' || !agravo.conceito) {
+    if (!document.documentElement.hasAttribute('data-visat-visual') || !agravo.conceito) {
       configurarConceito(botao, agravo.conceito);
       return;
     }
@@ -8462,7 +8461,8 @@ return root;
         ...grupo,
         subitens: (grupo.subitens || [])
           .filter((sub) => idsEncontrados.has(sub.id))
-          .sort((a, b) => numeroDoAgravo(a.nome) - numeroDoAgravo(b.nome))
+          .sort((a, b) => (escopoVisat ? posicaoVisat(a.id) - posicaoVisat(b.id) : 0)
+            || numeroDoAgravo(a.nome) - numeroDoAgravo(b.nome) || String(a.nome).localeCompare(String(b.nome), 'pt-BR'))
       }))
       .filter((grupo) => grupo.subitens.length > 0);
 
@@ -8512,6 +8512,7 @@ return root;
 
       const titulo = document.createElement('div');
       titulo.className = 'grupo-agravo-titulo';
+      if (escopoVisat && bloco.grupo.id === grupoVisatId) titulo.hidden = true;
       titulo.textContent = rotuloAgravo(bloco.grupo);
       titulo.tabIndex = 0;
       configurarConceito(titulo, bloco.grupo.conceito);
@@ -8536,6 +8537,14 @@ return root;
       lista.appendChild(liGrupo);
     });
 
+    if (escopoVisat) {
+      const fontes = document.createElement('li');
+      fontes.className = 'fontes-agravos';
+      fontes.textContent = 'Fontes: Lista Nacional de Notificação Compulsória vigente (Ministério da Saúde); '
+        + 'Lista de Doenças Relacionadas ao Trabalho – LDRT (Portaria GM/MS nº 5.674/2024); fichas de notificação do SINAN.';
+      lista.appendChild(fontes);
+    }
+
     const totalSelecionavel = estado.agravos.filter((a) => a.selecionavel !== false).length;
     const descricao = totalExibidos === 1 ? 'agravo exibido' : 'agravos exibidos';
     status.textContent = `${totalExibidos} ${descricao} de ${totalSelecionavel}.`;
@@ -8543,7 +8552,7 @@ return root;
 
   function renderizarPerfis() {
     const container = $('#perfis');
-    const replica = document.documentElement.dataset.envioProtocolo === 'replica';
+    const replica = document.documentElement.hasAttribute('data-visat-visual');
     if (replica) {
       $('#h-perfil').textContent = 'Quem está notificando?';
       container.parentElement.setAttribute('aria-labelledby', 'h-perfil');
@@ -8743,10 +8752,11 @@ return root;
     if (perfil.id === 'nao_municipal' && agravo.grupoId === grupoVisatId) {
       const painel = document.createElement('section');
       painel.className = 'resultado-painel';
-      const replica = document.documentElement.dataset.envioProtocolo === 'replica';
+      const replica = document.documentElement.hasAttribute('data-visat-visual');
+      const envioReplica = document.documentElement.dataset.envioProtocolo === 'replica';
       if (!replica) painel.appendChild(criarLinha('p', `Direcionamento para ${rotuloAgravo(agravo)}`, 'resultado-painel-titulo'));
       const instrucao = criarLinha('p', '', 'resultado-painel-texto');
-      if (replica) {
+      if (envioReplica) {
         instrucao.textContent = 'O preenchimento é feito na ficha digital. Ao final, os dados são revisados e o envio é confirmado para emissão do protocolo.';
       } else if (window.VisatProtocolo) {
         instrucao.textContent = 'Preencha a ficha com dados fictícios. Ao concluir, revise os dados e confirme o envio para receber o protocolo.';
@@ -8911,6 +8921,14 @@ return root;
     }
     return formulariosExtraProntos;
   }
+
+  document.querySelector('.nv-retornar')?.addEventListener('click', (evento) => {
+    const sairDaFicha = document.body.classList.contains('modo-formulario-acidente')
+      && document.querySelector('#resultado [data-voltar-consulta]');
+    if (!sairDaFicha) return;
+    evento.preventDefault();
+    sairDaFicha.click();
+  });
 
   async function iniciar() {
     renderizarPerfis();

@@ -1,10 +1,10 @@
-/* Modelo final das fichas — acabamento visual (paleta do portal VISAT: #112C45 e #CC6A00).
+/* Modelo final das fichas — acabamento visual (paleta do portal VISAT: #0A1F5C e #0079B8).
    Vale só para fichas com a classe .visat-modelo-final (página oficial: 1a; réplica: 10 fichas). */
 .acidente-inline.visat-modelo-final {
-  --r-navy: #112C45;
+  --r-navy: #0A1F5C;
   --r-navy-2: #1d3d5c;
-  --r-laranja: #CC6A00;
-  --r-laranja-claro: #fff4e8;
+  --r-laranja: #0079B8;
+  --r-laranja-claro: #E6F6FD;
   --r-borda: #d6dee8;
   --r-campo: #c9d4e0;
   --r-fundo: #f4f6f9;
@@ -20,7 +20,7 @@
 .acidente-inline.visat-modelo-final .screen {
   border: 1px solid var(--r-borda) !important;
   border-radius: 14px !important;
-  box-shadow: 0 1px 2px rgba(17, 44, 69, .05), 0 6px 18px rgba(17, 44, 69, .05) !important;
+  box-shadow: 0 1px 2px rgba(10,31,92, .05), 0 6px 18px rgba(10,31,92, .05) !important;
   background: #fff !important;
 }
 /* Blocos internos de uma etapa (O acidente, Atendimento médico, A lesão…): separador fino, sem moldura */
@@ -216,10 +216,10 @@ html.visat-em-quadro .acidente-inline.visat-modelo-final .visat-indice-ficha {
   z-index: 6;
   background: rgba(243, 247, 251, .97) !important;
   backdrop-filter: blur(2px);
-  box-shadow: 0 2px 8px rgba(17, 44, 69, .08);
+  box-shadow: 0 2px 8px rgba(10,31,92, .08);
 }
 html.visat-em-quadro .acidente-inline.visat-modelo-final .visat-indice-ficha .btn[aria-current="step"] {
-  background: #112C45 !important;
+  background: #0A1F5C !important;
   color: #fff !important;
 }
 html.visat-em-quadro .acidente-inline.visat-modelo-final .screen h1,
@@ -251,7 +251,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
 
 /* Tema de tela da réplica, aplicado à ficha existente. */
 @media screen {
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final {
     --r-navy: #0f2a63;
     --r-navy-2: #1a4683;
     --r-borda: #cfe3f0;
@@ -260,60 +260,60 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     --ficha-replica-superficie: #f7fbfe;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final :is(.top-bar, .screen) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final :is(.top-bar, .screen) {
     border-color: var(--r-borda) !important;
     box-shadow: 0 8px 24px rgb(10 31 92 / 8%);
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .draft-card-head {
     border: 0;
     border-radius: 13px 13px 0 0;
     background: linear-gradient(100deg, var(--r-navy), var(--r-navy-2));
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head :is(.screen-title, .screen-sub) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .draft-card-head :is(.screen-title, .screen-sub) {
     color: #fff !important;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-number {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .draft-card-number {
     color: #fff;
     background: rgb(255 255 255 / 15%);
     border: 1px solid rgb(255 255 255 / 45%);
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .visat-indice-ficha {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .visat-indice-ficha {
     background: var(--ficha-replica-superficie) !important;
     border-color: var(--r-borda) !important;
     border-radius: 12px;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .visat-indice-ficha .btn[aria-current="step"] {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .visat-indice-ficha .btn[aria-current="step"] {
     background: var(--r-navy) !important;
     color: #fff !important;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .screen .input:not([readonly], :disabled) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .screen .input:not([readonly], :disabled) {
     background-color: var(--ficha-replica-superficie);
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .screen .input:not([readonly], :disabled):focus {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .screen .input:not([readonly], :disabled):focus {
     background-color: #fff;
     border-color: var(--ficha-replica-foco) !important;
     box-shadow: 0 0 0 3px rgb(0 121 184 / 20%);
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .screen .input:is(.invalid, [aria-invalid="true"]) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .screen .input:is(.invalid, [aria-invalid="true"]) {
     border-color: #b3261e !important;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final :is(.visat-titulo-agravo, .visat-painel-causa) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final :is(.visat-titulo-agravo, .visat-painel-causa) {
     background: var(--ficha-replica-superficie) !important;
     border-color: var(--r-borda) !important;
     border-left-color: var(--ficha-replica-foco) !important;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final #bottomBar .btn:not([data-variant]),
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final #btnContinuar {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #bottomBar .btn:not([data-variant]),
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #btnContinuar {
     background: linear-gradient(135deg, var(--r-navy), var(--r-navy-2)) !important;
   }
 }
@@ -321,15 +321,17 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
 /* O título compacto mantém precedência sobre a tipografia institucional nesta tela. */
 @layer identidade-portal {
   @media screen {
-    html[data-envio-protocolo="replica"] #principal :is(#h-perfil, #h-resultado) {
+    html[data-visat-visual] #principal :is(#h-perfil, #h-resultado) {
       font: 700 .85rem/1.35 Roboto, Arial, sans-serif !important;
       letter-spacing: .02em !important;
     }
-    html[data-envio-protocolo="replica"] #principal #h-perfil {
+    html[data-visat-visual] #principal #h-perfil {
       font-weight: 500 !important;
-      color: #374151 !important;
+      font-size: .72rem !important;
+      letter-spacing: .08em !important;
+      color: #4A5D70 !important;
     }
-    html[data-envio-protocolo="replica"] #principal #h-resultado {
+    html[data-visat-visual] #principal #h-resultado {
       color: #fff !important;
     }
   }
@@ -337,7 +339,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
 
 /* Consulta inicial: composição do protótipo sobre os controles existentes. */
 @media screen {
-  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal {
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal {
     --consulta-azul: #0f2a63;
     --consulta-acento: #0079b8;
     --consulta-borda: #d7e0e7;
@@ -349,36 +351,36 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     align-items: start;
   }
 
-  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > section {
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal > section {
     border-color: var(--consulta-borda);
     border-radius: 14px;
     box-shadow: 0 8px 24px rgb(10 31 92 / 8%);
   }
 
-  html[data-envio-protocolo="replica"] #principal > section:is([aria-labelledby="h-agravo"], [aria-labelledby="h-perfil"]) {
+  html[data-visat-visual] #principal > section:is([aria-labelledby="h-agravo"], [aria-labelledby="h-perfil"]) {
     padding: 0;
     background: transparent;
     border: 0;
     box-shadow: none;
   }
 
-  html[data-envio-protocolo="replica"] #principal :is(#h-agravo, #h-perfil) {
+  html[data-visat-visual] #principal :is(#h-agravo, #h-perfil) {
     margin: 0 0 .55rem;
     color: var(--consulta-azul);
   }
 
-  html[data-envio-protocolo="replica"] #principal #h-perfil {
+  html[data-visat-visual] #principal #h-perfil {
     text-transform: uppercase;
   }
 
-  html[data-envio-protocolo="replica"] #principal #h-perfil + fieldset { margin: 0; }
+  html[data-visat-visual] #principal #h-perfil + fieldset { margin: 0; }
 
-  html[data-envio-protocolo="replica"] #principal :is(#h-agravo, #h-resultado) .etapa,
-  html[data-envio-protocolo="replica"] #principal > [aria-labelledby="h-perfil"] legend {
+  html[data-visat-visual] #principal :is(#h-agravo, #h-resultado) .etapa,
+  html[data-visat-visual] #principal > [aria-labelledby="h-perfil"] legend {
     display: none;
   }
 
-  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal #h-resultado {
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal #h-resultado {
     display: block;
     padding: .8rem 1rem;
     background: linear-gradient(100deg, var(--consulta-azul), #1a4683);
@@ -386,34 +388,34 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     text-transform: uppercase;
   }
 
-  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal #h-resultado::after {
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal #h-resultado::after {
     content: none;
   }
 
-  html[data-envio-protocolo="replica"] #principal #perfis .opcao {
+  html[data-visat-visual] #principal #perfis .opcao {
     background: #fff;
     border-color: var(--consulta-borda);
   }
 
-  html[data-envio-protocolo="replica"] #principal #perfis .opcao:has(input:checked) {
+  html[data-visat-visual] #principal #perfis .opcao:has(input:checked) {
     background: var(--consulta-superficie);
     border-color: var(--consulta-acento);
     box-shadow: inset 4px 0 0 var(--consulta-acento);
   }
 
-  html[data-envio-protocolo="replica"] #principal #lista-agravos {
+  html[data-visat-visual] #principal #lista-agravos {
     background: #fff;
     border-color: var(--consulta-borda);
     border-radius: 10px;
   }
 
-  html[data-envio-protocolo="replica"] #principal #lista-agravos .item-agravo[aria-pressed="true"] {
+  html[data-visat-visual] #principal #lista-agravos .item-agravo[aria-pressed="true"] {
     color: var(--consulta-azul) !important;
   }
 }
 
 @media screen and (min-width: 900px) {
-  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal {
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal {
     grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
     grid-template-areas:
       "intro intro"
@@ -423,15 +425,15 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     grid-template-rows: auto auto 1fr auto;
   }
 
-  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > .introducao { grid-area: intro; }
-  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > [aria-labelledby="h-agravo"] { grid-area: agravo; }
-  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > [aria-labelledby="h-perfil"] { grid-area: perfil; }
-  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > [aria-labelledby="h-resultado"] { grid-area: resultado; }
-  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > #nota-fluxo-ve { grid-area: sinan; }
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal > .introducao { grid-area: intro; }
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal > [aria-labelledby="h-agravo"] { grid-area: agravo; }
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal > [aria-labelledby="h-perfil"] { grid-area: perfil; }
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal > [aria-labelledby="h-resultado"] { grid-area: resultado; }
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal > #nota-fluxo-ve { grid-area: sinan; }
 }
 
 @media screen {
-  html[data-envio-protocolo="replica"] #principal #lista-agravos {
+  html[data-visat-visual] #principal #lista-agravos {
     max-height: none;
     overflow: visible;
     padding: 0;
@@ -439,33 +441,33 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     border-radius: 0;
   }
 
-  html[data-envio-protocolo="replica"] #lista-agravos li:has(> .item-agravo[aria-pressed="true"]) {
+  html[data-visat-visual] #lista-agravos li:has(> .item-agravo[aria-pressed="true"]) {
     background: #f0f7fc;
     box-shadow: inset 4px 0 0 var(--consulta-acento);
   }
 
-  html[data-envio-protocolo="replica"] #principal #lista-agravos .item-agravo[aria-pressed="true"] {
+  html[data-visat-visual] #principal #lista-agravos .item-agravo[aria-pressed="true"] {
     background: transparent !important;
     box-shadow: none;
   }
 
-  html[data-envio-protocolo="replica"] .sublista-agravos {
+  html[data-visat-visual] .sublista-agravos {
     margin: 0;
     padding: 0;
   }
 
-  html[data-envio-protocolo="replica"] .grupo-agravo-titulo {
+  html[data-visat-visual] .grupo-agravo-titulo {
     padding: .45rem .75rem;
     color: var(--cor-texto-suave);
   }
 
-  html[data-envio-protocolo="replica"] .definicao-agravo {
+  html[data-visat-visual] .definicao-agravo {
     padding: 0 .75rem .65rem;
     color: var(--cor-texto-suave);
     font-size: .9rem;
   }
 
-  html[data-envio-protocolo="replica"] .definicao-agravo summary {
+  html[data-visat-visual] .definicao-agravo summary {
     width: fit-content;
     padding-block: .25rem;
     color: #06658e !important;
@@ -473,9 +475,9 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     cursor: pointer;
   }
 
-  html[data-envio-protocolo="replica"] .definicao-agravo p { margin: .25rem 0 0; }
+  html[data-visat-visual] .definicao-agravo p { margin: .25rem 0 0; }
 
-  html[data-envio-protocolo="replica"] #perfis .opcao {
+  html[data-visat-visual] #perfis .opcao {
     position: relative;
     display: grid;
     grid-template-columns: 2.5rem minmax(0, 1fr) 1.25rem;
@@ -486,12 +488,12 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     box-shadow: 0 2px 4px rgb(15 42 99 / 5%);
   }
 
-  html[data-envio-protocolo="replica"] #perfis .opcao:has(input:focus-visible) {
+  html[data-visat-visual] #perfis .opcao:has(input:focus-visible) {
     outline: 3px solid var(--consulta-acento);
     outline-offset: 3px;
   }
 
-  html[data-envio-protocolo="replica"] #perfis .opcao input {
+  html[data-visat-visual] #perfis .opcao input {
     position: absolute;
     inset: 50% .8rem auto auto;
     width: 1.25rem;
@@ -501,7 +503,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     opacity: 0;
   }
 
-  html[data-envio-protocolo="replica"] #perfis .opcao-icone {
+  html[data-visat-visual] #perfis .opcao-icone {
     grid-column: 1;
     grid-row: 1;
     width: 2.5rem;
@@ -517,27 +519,27 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     stroke-linejoin: round;
   }
 
-  html[data-envio-protocolo="replica"] #perfis .opcao-texto {
+  html[data-visat-visual] #perfis .opcao-texto {
     grid-column: 2;
     grid-row: 1;
     gap: 0;
   }
 
-  html[data-envio-protocolo="replica"] #perfis .opcao-titulo {
+  html[data-visat-visual] #perfis .opcao-titulo {
     color: #132953;
     font-size: .94rem;
     font-weight: 500;
     line-height: 1.35;
   }
 
-  html[data-envio-protocolo="replica"] #perfis .opcao-descricao {
+  html[data-visat-visual] #perfis .opcao-descricao {
     color: #505c65;
     font-size: .82rem;
     font-weight: 400;
     line-height: 1.3;
   }
 
-  html[data-envio-protocolo="replica"] #perfis .opcao-indicador {
+  html[data-visat-visual] #perfis .opcao-indicador {
     grid-column: 3;
     grid-row: 1;
     display: grid;
@@ -548,17 +550,17 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     border-radius: 50%;
   }
 
-  html[data-envio-protocolo="replica"] #perfis input:checked ~ .opcao-icone {
+  html[data-visat-visual] #perfis input:checked ~ .opcao-icone {
     color: white;
     background: var(--consulta-azul);
   }
 
-  html[data-envio-protocolo="replica"] #perfis input:checked ~ .opcao-indicador {
+  html[data-visat-visual] #perfis input:checked ~ .opcao-indicador {
     border-color: var(--consulta-acento);
     background: var(--consulta-acento);
   }
 
-  html[data-envio-protocolo="replica"] #perfis input:checked ~ .opcao-indicador::after {
+  html[data-visat-visual] #perfis input:checked ~ .opcao-indicador::after {
     content: "";
     width: .57rem;
     height: .34rem;
@@ -567,7 +569,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     transform: translateY(-1px) rotate(-45deg);
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-contexto {
+  html[data-visat-visual] #resultado .resultado-contexto {
     grid-template-columns: minmax(0, 1fr);
     gap: .55rem;
     margin: .9rem 1rem;
@@ -576,42 +578,42 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     background: #f6fafc;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-campo {
+  html[data-visat-visual] #resultado .resultado-campo {
     gap: .12rem;
     padding: 0;
     border: 0;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-rotulo {
+  html[data-visat-visual] #resultado .resultado-rotulo {
     color: #52616b;
     font-size: .75rem;
     letter-spacing: .04em;
     text-transform: uppercase;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-valor {
+  html[data-visat-visual] #resultado .resultado-valor {
     color: #152c56;
     font-weight: 500;
     line-height: 1.5;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-conteudo {
+  html[data-visat-visual] #resultado .resultado-conteudo {
     padding: 0 1rem 1rem;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-painel:has([data-form-acidente="abrir"]) {
+  html[data-visat-visual] #resultado .resultado-painel:has([data-form-acidente="abrir"]) {
     padding: 0;
     border: 0;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-painel-texto {
+  html[data-visat-visual] #resultado .resultado-painel-texto {
     margin: 0 0 .65rem;
     color: #293954;
     font-size: .94rem !important;
     line-height: 1.55;
   }
 
-  html[data-envio-protocolo="replica"] #resultado [data-form-acidente="abrir"] {
+  html[data-visat-visual] #resultado [data-form-acidente="abrir"] {
     width: 100%;
     min-height: 46px;
     margin: 0;
@@ -621,26 +623,26 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     font: 500 .94rem/1.4 Roboto, Arial, sans-serif;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais {
+  html[data-visat-visual] #resultado .resultado-hospitais {
     margin-top: 1.5rem;
     padding-top: .85rem;
     border-top: 1px solid var(--consulta-borda);
     color: #253752;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais p {
+  html[data-visat-visual] #resultado .resultado-hospitais p {
     margin: 0 0 .55rem;
     font-size: .85rem !important;
     line-height: 1.55;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais ul {
+  html[data-visat-visual] #resultado .resultado-hospitais ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais li {
+  html[data-visat-visual] #resultado .resultado-hospitais li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
     align-items: baseline;
@@ -651,25 +653,25 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     line-height: 1.45;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais a {
+  html[data-visat-visual] #resultado .resultado-hospitais a {
     color: inherit;
     font-weight: 400;
     text-decoration: none;
     white-space: nowrap;
   }
 
-  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais a:is(:hover, :focus-visible) {
+  html[data-visat-visual] #resultado .resultado-hospitais a:is(:hover, :focus-visible) {
     text-decoration: underline;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .visat-indice-ficha {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .visat-indice-ficha {
     gap: 0;
     padding: 0;
     background: #fff !important;
     overflow: hidden;
   }
 
-  html[data-envio-protocolo="replica"] .visat-indice-titulo {
+  html[data-visat-visual] .visat-indice-titulo {
     flex: 1 0 100%;
     padding: .75rem 1rem;
     background: linear-gradient(100deg, #0f2a63, #1a4683);
@@ -679,7 +681,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     text-transform: uppercase;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline .visat-indice-ficha .btn {
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha .btn {
     display: flex;
     align-items: center;
     gap: .55rem;
@@ -689,7 +691,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     white-space: normal;
   }
 
-  html[data-envio-protocolo="replica"] .visat-indice-ficha .btn::before {
+  html[data-visat-visual] .visat-indice-ficha .btn::before {
     content: "";
     flex: 0 0 .65rem;
     height: .65rem;
@@ -697,30 +699,30 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     border-radius: 50%;
   }
 
-  html[data-envio-protocolo="replica"] .visat-indice-ficha .btn[aria-current="location"] {
+  html[data-visat-visual] .visat-indice-ficha .btn[aria-current="location"] {
     background: #edf6fc;
     font-weight: 700;
   }
 
-  html[data-envio-protocolo="replica"] .visat-indice-ficha .btn[aria-current="location"]::before {
+  html[data-visat-visual] .visat-indice-ficha .btn[aria-current="location"]::before {
     background: #0f2a63;
     border-color: #0f2a63;
   }
 }
 
 @media screen and (min-width: 1080px) {
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) {
     display: grid;
     grid-template-columns: minmax(180px, 210px) minmax(0, 1fr);
     column-gap: 18px;
     align-items: start;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) > * {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) > * {
     grid-column: 1 / -1;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .form-app > .visat-indice-ficha:not([hidden]) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app > .visat-indice-ficha:not([hidden]) {
     grid-column: 1;
     grid-row: 2;
     position: sticky;
@@ -731,28 +733,28 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     overflow: auto;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) > .step-area {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) > .step-area {
     grid-column: 2;
     grid-row: 2;
   }
 
-  html[data-envio-protocolo="replica"] .visat-indice-titulo { flex-basis: auto; }
+  html[data-visat-visual] .visat-indice-titulo { flex-basis: auto; }
 }
 
 /* Cabeçalhos e navegação compactos das fichas na réplica. */
 @media screen {
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .draft-card-head {
     min-height: 44px;
     margin-bottom: 16px;
     padding: .6rem var(--draft-inset);
     border-radius: 12px 12px 0 0;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head .draft-card-number {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .draft-card-head .draft-card-number {
     display: none;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final #mainArea .draft-card-head .screen-title {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .draft-card-head .screen-title {
     margin: 0 !important;
     color: #fff !important;
     font-size: .95rem !important;
@@ -760,33 +762,33 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     text-transform: none !important;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head .screen-sub {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .draft-card-head .screen-sub {
     margin-top: .15rem;
     color: #e5f1fc !important;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .visat-indice-titulo {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .visat-indice-titulo {
     display: flex;
     align-items: center;
     min-height: 44px;
     padding: .6rem .85rem;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline .visat-indice-ficha .btn::before {
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha .btn::before {
     background: transparent;
     border-color: var(--ficha-replica-foco);
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline .visat-indice-ficha .btn[aria-current="location"] {
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha .btn[aria-current="location"] {
     box-shadow: inset 3px 0 0 var(--ficha-replica-foco);
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline .visat-indice-ficha .btn[aria-current="location"]::before {
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha .btn[aria-current="location"]::before {
     background: var(--ficha-replica-foco);
     border-color: var(--ficha-replica-foco);
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .screen select.input:not(:disabled) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .screen select.input:not(:disabled) {
     border-radius: 9px !important;
     font-size: 1rem;
   }
@@ -823,20 +825,162 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     font-size: 13px;
   }
 
-  #mainArea .screen:has(> .visat-cabecalho-acidente) > .draft-card-head {
+  #mainArea .visat-cabecalho-acidente + .screen > .draft-card-head {
     background: #142f63;
   }
 
-  #mainArea .screen:has(> .visat-cabecalho-acidente) {
+  #mainArea .visat-cabecalho-acidente + .screen {
     --r-campo: #d4dfe5;
     --ficha-replica-foco: #172e5a;
   }
 
-  #mainArea .screen:has(> .visat-cabecalho-acidente) .field-label {
+  #mainArea .visat-cabecalho-acidente + .screen .field-label {
     color: #132d60 !important;
   }
 
-  #mainArea .screen:has(> .visat-cabecalho-acidente) [data-visat-obrigatorio]::after {
+  #mainArea .visat-cabecalho-acidente + .screen [data-visat-obrigatorio]::after {
     color: #a42b24;
   }
 }
+
+/* 05/12/2026: site e réplica com o mesmo visual (protótipo "Notifica VISAT – Ficha Digital"). */
+@media screen {
+  /* Barra superior da ficha: o cabeçalho da página assume título e retorno. */
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .top-bar {
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+  }
+
+  /* Índice "Blocos da ficha": itens alinhados à esquerda, com marcador. */
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha .btn,
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha .btn[aria-current],
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .visat-indice-ficha .btn[aria-current="step"] {
+    justify-content: flex-start;
+    width: 100%;
+    padding: .6rem 1rem;
+    border: 0;
+    border-radius: 0;
+    background: #fff !important;
+    box-shadow: none !important;
+    color: #132953 !important;
+    font-weight: 400;
+  }
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha .btn::before {
+    flex: 0 0 .75rem;
+    height: .75rem;
+    border: 0;
+    background: #0f2a63;
+  }
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha .btn[aria-current="location"]::before,
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha .btn[aria-current="step"]::before {
+    border: 2px solid #0079b8;
+    background: radial-gradient(circle, #0079b8 0 32%, #fff 36%);
+  }
+
+  /* Identificação do agravo em cartão próprio, acima de "Dados gerais". */
+  html[data-visat-visual] #mainArea .visat-cabecalho-acidente {
+    margin: 0 0 1rem;
+    padding: 1rem 1.1rem;
+  }
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .draft-card-head .screen-title {
+    text-transform: uppercase !important;
+    letter-spacing: .02em;
+  }
+}
+
+/* Fontes da lista de agravos da VISAT. */
+html[data-visat-visual] #lista-agravos .fontes-agravos {
+  margin: 0;
+  padding: .85rem 1rem 1rem;
+  color: #505c65;
+  font: 400 .78rem/1.5 Roboto, Arial, sans-serif;
+  list-style: none;
+}
+
+/* 05/12/2026: lista dos 10 agravos no modelo da equipe (sem números). */
+@media screen {
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal .introducao .sobretitulo,
+  html[data-visat-visual] #principal #h-agravo,
+  html[data-visat-visual] #principal label[for="busca"],
+  html[data-visat-visual] #principal #busca,
+  html[data-visat-visual] #principal #busca-status {
+    display: none !important;
+  }
+  html[data-visat-visual] #principal .introducao p:not(.sobretitulo) {
+    margin: 0 0 1rem;
+    color: #4A5D70;
+    font-size: .85rem !important;
+  }
+  html[data-visat-visual] #principal #lista-agravos .sublista-agravos > li {
+    border-bottom: 1px solid #e1e8ee;
+  }
+  html[data-visat-visual] #principal #lista-agravos .item-agravo {
+    width: 100%;
+    padding: .9rem .6rem .35rem !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #0A1F5C !important;
+    font: 400 .9rem/1.4 Roboto, Arial, sans-serif !important;
+    text-align: left;
+  }
+  html[data-visat-visual] #principal #lista-agravos .item-agravo[aria-pressed="true"] {
+    font-size: 1rem !important;
+    font-weight: 500 !important;
+  }
+  html[data-visat-visual] #principal #lista-agravos li:has(> .item-agravo[aria-pressed="true"]) {
+    background: #F3F8FC;
+    box-shadow: inset 4px 0 0 #0079B8;
+  }
+  html[data-visat-visual] #principal #lista-agravos .definicao-agravo {
+    padding: 0 .6rem .8rem;
+  }
+  html[data-visat-visual] #principal #lista-agravos .definicao-agravo summary {
+    padding-block: .2rem;
+    color: #0079B8 !important;
+    font: 400 .72rem/1.3 Roboto, Arial, sans-serif !important;
+  }
+}
+
+@layer identidade-portal {
+  html[data-visat-visual] #principal .introducao h1 {
+    margin: 0 0 .35rem !important;
+    color: #0A1F5C !important;
+    font: 700 2.1rem/1.2 Roboto, Arial, sans-serif !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+  }
+}
+
+/* Cabeçalho "Notifica VISAT – Ficha Digital" (consulta e fichas). */
+@media screen {
+  html[data-visat-visual] .nv-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 0 1.5rem;
+    padding: 1rem max(3.5vw, 16px);
+    background: linear-gradient(100deg, #0A1F5C, #1a4683);
+    color: #fff;
+  }
+  html[data-visat-visual] .nv-topo-texto { display: grid; gap: .2rem; }
+  html[data-visat-visual] .nv-topo b { color: #fff; font: 700 1.25rem/1.25 Roboto, Arial, sans-serif; }
+  html[data-visat-visual] .nv-topo small { color: #d5e2ee; font: 400 .8rem/1.3 Roboto, Arial, sans-serif; }
+  html[data-visat-visual] .nv-retornar {
+    flex: none;
+    padding: .6rem 1rem;
+    border: 1px solid rgb(255 255 255 / 55%);
+    border-radius: 6px;
+    color: #fff !important;
+    font: 700 .95rem/1.3 Roboto, Arial, sans-serif;
+    text-decoration: none !important;
+  }
+  html[data-visat-visual] .nv-retornar:is(:hover, :focus-visible) { background: rgb(255 255 255 / 12%); }
+}
+html:not([data-visat-visual]) .nv-topo { display: none; }

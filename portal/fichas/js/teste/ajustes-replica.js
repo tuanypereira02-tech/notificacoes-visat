@@ -133,8 +133,7 @@
       const cabecalho = document.getElementById('identificacao-acidente-replica').content.cloneNode(true);
       cabecalho.querySelector('[data-agravo]').textContent = agravo.value;
       cabecalho.querySelector('[data-cid]').textContent = cid.value;
-      cabecalho.querySelector('[data-tipo]').textContent = tipo.value;
-      gerais.querySelector('.field-group').before(cabecalho);
+      gerais.before(cabecalho);
     } else if (gerais && !gerais.querySelector('[data-visat-titulo-agravo]')) {
       const linha = document.createElement('p');
       linha.className = 'visat-titulo-agravo';
