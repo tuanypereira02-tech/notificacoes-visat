@@ -72,3 +72,19 @@ html body #perfis .opcao:has(input:focus-visible){outline:3px solid #00A8E8;outl
 html body #perfis .opcao-texto{grid-column:2;min-width:0}
 html body #perfis .opcao-titulo{display:block;font-size:15px;line-height:1.3}
 html body #perfis .opcao-descricao{display:block;font-size:13px;margin-top:2px}
+/* Quadro de direcionamento (padrão do protótipo v2) */
+html body #resultado{padding:0!important;overflow:hidden}
+html body #resultado .resultado-contexto{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;background:#F6FAFD!important;border:0!important;border-bottom:1px solid #CFE3F0!important;margin:0!important}
+html body #resultado .resultado-campo{padding:12px 16px!important;border:0!important}
+html body #resultado .resultado-rotulo{display:block;font-size:12px!important;text-transform:uppercase;letter-spacing:.05em;color:#4A5D70!important}
+html body #resultado .resultado-valor{display:block;font-size:15px!important;color:#0A1F5C!important;margin-top:2px}
+html body #resultado .resultado-conteudo{padding:16px!important}
+html body #resultado :is(.resultado-painel,.resultado-contato){border:0!important;border-left:0!important;box-shadow:none!important;padding:0!important;background:none!important}
+html body #resultado :is(.resultado-painel-texto,.resultado-mensagem){font-size:15px!important;line-height:1.5!important;color:#0A1F5C!important}
+html body #resultado .botao-celk{display:flex!important;justify-content:center;align-items:center;width:100%;min-height:46px;margin:12px 0!important;font-weight:700;text-decoration:none!important}
+html body #resultado .resultado-telefone{display:block;font-size:26px!important;font-weight:700!important;letter-spacing:.01em;margin:6px 0 10px!important}
+html body #resultado .resultado-contato-acoes{display:flex;gap:8px;flex-wrap:wrap}
+html body #resultado :is(.botao-ligar,.botao-copiar){min-height:44px;padding:0 16px!important;font-weight:700}
+html body #resultado a{color:#0079B8!important}
+html body #resultado a:is(.botao-celk,.botao-ligar){color:#fff!important}
+html body #resultado a.resultado-telefone,html body #resultado .resultado-telefone a{color:#0A1F5C!important;text-decoration:none!important}
