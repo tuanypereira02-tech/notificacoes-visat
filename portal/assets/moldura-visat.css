@@ -108,21 +108,27 @@
 .crumb a { color: #0079B8; text-underline-offset: .18em; }
 .nav-toggle:focus-visible, .crumb a:focus-visible { outline: 2px solid #007198; outline-offset: 3px; }
 
-.bar { background: var(--menu-azul); }
-.nav-toggle { background: transparent; color: white; padding-inline: 10px; }
+.bar { background: var(--menu-azul); box-shadow: 0 2px 5px #10274020; }
+.nav-toggle { background: transparent; color: white; padding-inline: 12px; }
+.nav-toggle:hover, .nav-toggle[aria-expanded=true] { background: #164a7b; }
+.nav-toggle:focus-visible { outline-color: #92cede; }
 .bar-inner, .nav, .crumb { width: min(100%, 1200px); margin-inline: auto; padding-inline: clamp(16px, 2.4vw, 32px); }
 .nav { padding-bottom: 8px; }
+.nav a { border-radius: 6px; }
 .nav-secao { flex-wrap: wrap; }
 .nav-secao > button { position: static; flex: 0 0 44px; }
 .nav-secao > a { padding-inline-end: 0; }
-.nav-filhas { flex-basis: 100%; background: #163b66; }
+.nav-filhas { flex-basis: 100%; background: #163b66; border-radius: 6px; }
 @media (min-width:1120px) {
   .bar-inner { display: none; }
-  .bar .nav { flex-direction: row; align-items: stretch; justify-content: space-between; min-height: 52px; padding-block: 0; }
-  .nav a { padding: 8px 9px; border-inline-start: 0; border-bottom: 3px solid transparent; font-size: .94rem; }
-  .nav a[aria-current=page] { border-bottom-color: #92cede; }
+  .bar .nav { flex-direction: row; align-items: stretch; justify-content: space-between; gap: 4px; min-height: 52px; padding-block: 4px; }
+  .nav a { padding: 7px clamp(6px, .75vw, 12px); border-inline-start: 0; border-bottom: 2px solid transparent; font-size: .94rem; }
+  .nav a[aria-current=page], .nav-secao:has(.nav-filhas a[aria-current=page]) > a {
+    border-bottom-color: #92cede;
+    background: #164a7b;
+  }
   .nav-secao { flex-wrap: nowrap; }
-  .nav-secao > a { padding-inline-end: 0; height: 100%; }
+  .nav-secao > a { padding-inline-end: 4px; height: 100%; }
   .nav-secao > button { flex-basis: 32px; width: 32px; }
   .nav .nav-filhas { position: absolute; z-index: 12; top: 100%; left: 0; width: 238px; border-radius: 0 0 8px 8px; box-shadow: 0 5px 12px #10274030; }
   .nav .nav-filhas a { padding-inline: 16px; }
