@@ -72,3 +72,11 @@ div:has(> .visat-lista-apoio:not(.visat-loc-sugestoes):not([hidden])) > .visat-l
 .visat-loc-pesquisa-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
 .visat-loc-pesquisa-botoes a { text-decoration: none; }
 .visat-loc-pesquisa-botoes a:focus-visible { outline: 2px solid #0079B8; outline-offset: 2px; }
+
+.visat-loc-pesquisa-externa { margin: 5px 0 8px; }
+.visat-loc-pesquisa-externa p:empty, .visat-loc-pesquisa-externa [hidden] { display: none !important; }
+.visat-loc-pesquisa-externa .visat-loc-pesquisa-botoes { margin-block: 4px; }
+.visat-loc-pesquisa-externa .btn { min-height: 36px; }
+.visat-loc-pesquisa-externa button[aria-disabled=true] { cursor: progress; opacity: .75; }
+.visat-loc-fonte-brasil { font-size: .8rem; }
+@media print { .visat-loc-pesquisa-externa { display: none !important; } }
