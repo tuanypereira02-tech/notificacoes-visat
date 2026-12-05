@@ -242,6 +242,11 @@ window.visatRotulosCurtos = function (raiz) {
 };
 window.aplicarLayoutRascunho = function(root) {
   window.visatRotulosCurtos(root);
+  if (root.hasAttribute('data-visat-acidente-replica')) {
+    const rotuloUnidade = root.querySelector('label[for="sinan-unid"]');
+    rotuloUnidade.dataset.visatRotuloPdf ||= rotuloUnidade.textContent;
+    rotuloUnidade.textContent = 'Serviço notificador';
+  }
   window.visatSemPreenchimento(root);
   // CNAE: descrição longa ("72400 – Atividades de banco de dados...") ocupa meia linha, como os nomes de empresa.
   root.querySelectorAll('[data-key="cnae"], [data-key="cnaePrincipal"], #visat-cnae').forEach(campo => {

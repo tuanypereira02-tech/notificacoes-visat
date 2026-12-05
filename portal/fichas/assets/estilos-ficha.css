@@ -2944,6 +2944,18 @@ html[data-visat-visual] #resultado .resultado-conteudo { padding-top: 1rem; }
   }
 }
 
+@media screen {
+  html[data-visat-visual] .nv-topo b,
+  html[data-visat-visual] .visat-indice-titulo {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: .08em;
+  }
+  html[data-visat-visual] .nv-topo b {
+    text-transform: uppercase;
+  }
+}
+
 /* Densidade da ficha em homologação. Os campos seguem a ordem e a visibilidade do modelo. */
 .visat-teste-compacto .acidente-inline.visat-modelo-final {
   --r-gap-y: 11px;
