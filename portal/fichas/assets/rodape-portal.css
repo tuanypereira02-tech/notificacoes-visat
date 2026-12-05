@@ -52,12 +52,64 @@ a:hover, a:focus-visible { color: #fff; text-decoration-color: currentColor; tex
 a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius: 2px; }
 .credito {
   grid-column: 1 / -1;
+  position: relative;
+  justify-self: end;
   margin: 0;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, .24);
   color: #e0ebf4;
   font-size: .83rem;
 }
+.credito-botao {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.15rem;
+  color: #fff;
+  cursor: pointer;
+}
+.credito-botao:focus-visible { outline: 2px solid #92cede; outline-offset: 2px; border-radius: 50%; }
+.credito-caixa {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  width: min(330px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, .7);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .88);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  color: #1b2a3a;
+  font-size: .8rem;
+  line-height: 1.45;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity .2s, transform .2s, visibility .2s;
+}
+.credito:hover .credito-caixa,
+.credito:focus-within .credito-caixa { opacity: 1; visibility: visible; transform: translateY(0); }
+.credito-caixa p { margin: 0; }
+.credito-titulo {
+  margin-top: 10px !important;
+  color: #0b4f8a;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.credito-caixa .credito-titulo:first-child { margin-top: 0 !important; }
+.credito-caixa ul { margin: 6px 0 0; padding-left: 16px; columns: 2; column-gap: 16px; }
+.credito-caixa li { margin: 0 0 2px; }
+@media (prefers-reduced-motion: reduce) { .credito-caixa { transition: none; } }
 @media (max-width: 720px) {
   .rodape-conteudo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
   .identificacao { grid-column: 1 / -1; }

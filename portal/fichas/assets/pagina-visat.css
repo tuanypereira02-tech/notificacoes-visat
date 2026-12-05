@@ -142,3 +142,81 @@ html.visat-fichas body > main#principal { padding-bottom:24px!important; }
     outline-offset: 2px;
   }
 }
+
+
+/* Google Sites: alinha o título Notifica VISAT ao início do menu. */
+html.visat-fichas body > header.nv-topo {
+  padding-inline: max(16px, calc((100% - 1038px) / 2)) !important;
+  justify-content: flex-start !important;
+}
+html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !important; }
+
+
+/* Conclusão: mantém as ações na coluna do formulário, sem sobrepor o índice lateral. */
+@media screen and (min-width:1080px) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) > .bottom-bar {
+    grid-column: 2 / -1;
+    min-width: 0;
+  }
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) > .bottom-bar .bottom-inner {
+    flex-wrap: wrap;
+  }
+}
+
+
+/* Blocos da ficha: rótulos íntegros, menu sem rolagem própria. */
+@media screen {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app > .visat-indice-ficha:not([hidden]) {
+    flex-direction: column; flex-wrap: nowrap; max-height: none !important; height: auto !important; overflow: visible !important;
+  }
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha > button.btn {
+    white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important; flex-wrap: nowrap;
+    text-align: start; width: 100%; max-width: none; font-size: 13px;
+  }
+}
+@media screen and (min-width:1080px) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+}
+@media screen and (max-width:1079px), screen and (max-height:440px) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app > .visat-indice-ficha:not([hidden]) { position: static; width: 100%; }
+}
+@media screen and (max-width:420px) {
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha > button.btn { font-size: clamp(10px, 3vw, 13px); padding-inline: 6px; gap: 6px; }
+}
+
+
+/* Cabeçalhos de preenchimento: padrão visual único para todos os agravos. */
+@media screen {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .screen > .draft-card-head {
+    background: linear-gradient(100deg, #122e61, #1a437d) !important;
+    border: 0; border-radius: 12px 12px 0 0;
+    min-height: 44px; padding: 10px clamp(16px, 2vw, 26px);
+  }
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .draft-card-head .screen-title {
+    color: #fff !important; font: 700 15px/1.35 Roboto, Arial, sans-serif !important;
+    text-transform: uppercase !important; letter-spacing: .02em !important; margin: 0 !important;
+  }
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .draft-card-head .screen-sub {
+    color: #fff !important; font: 400 12.5px/1.5 Roboto, Arial, sans-serif !important;
+    margin: 3px 0 0 !important; text-transform: none !important;
+  }
+}
+
+
+/* Degradê institucional unificado: blocos e botões de ação. */
+@media screen {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .visat-indice-ficha > .visat-indice-titulo,
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .screen > .draft-card-head,
+  html[data-visat-visual] #principal .botao-celk,
+  html[data-visat-visual] .acidente-inline .bottom-bar .btn:not([data-variant]),
+  html[data-visat-visual] .acidente-inline #btnContinuar,
+  html[data-visat-visual] .acidente-inline .actions-row .btn:not([data-variant]),
+  html[data-visat-visual] .protocolo-acoes button:not(.protocolo-secundario),
+  html[data-visat-visual] .protocolo-recibo button:not(.protocolo-secundario) {
+    background: linear-gradient(100deg, #122e61, #1a437d) !important;
+    color: #fff !important; font-weight: 700;
+  }
+  html[data-visat-visual] #principal .botao-celk { text-align: center; justify-content: center; border-radius: 6px; min-height: 55px; }
+}
