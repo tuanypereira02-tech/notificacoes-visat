@@ -68,7 +68,9 @@ FORBIDDEN = re.compile(
 )
 CPF_IN_NAME = re.compile(r"(?<!\d)\d{3}[. ]?\d{3}[. ]?\d{3}[- ]?\d{2}(?!\d)")
 CONFIG_PROTOCOLO = "data/protocolo-replica.json"
-REDIRECT_PROTOCOLO = "https://script.googleusercontent.com"
+REDIRECT_APPS_SCRIPT = "https://script.googleusercontent.com"
+OBSERVACOES_SCRIPT = "../assets/observacoes.js"
+OBSERVACOES_EXEC = "https://script.google.com/macros/s/AKfycbxuPlbBKq-vBFRcdhX5B3IH2SE1Jv6W-pa_-nnUuk2D4RsyjL4FQzPfUe6mB2qqcEEc/exec"
 PADRAO_EXEC = re.compile(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec")
 
 def endpoint_protocolo(config: bytes) -> str:
@@ -79,6 +81,12 @@ def endpoint_protocolo(config: bytes) -> str:
     if not isinstance(url, str) or (url and not PADRAO_EXEC.fullmatch(url)):
         raise ReplicaError("O endereço do protocolo deve corresponder à implantação /exec do Apps Script.")
     return url
+
+def csp_conexoes(protocolo: str) -> str:
+    destinos = [protocolo] if protocolo else []
+    destinos.extend([REDIRECT_APPS_SCRIPT, OBSERVACOES_EXEC])
+    return "connect-src 'self' " + " ".join(destinos) + " "
+
 
 MESSAGE = "Esta réplica não envia fichas por e-mail. Use somente dados fictícios; o PDF é de homologação."
 BOOTSTRAP = """/* Gerado: modo de teste obrigatório, antes dos demais scripts. */
@@ -225,7 +233,7 @@ class Resources(HTMLParser):
         if tag == "script":
             self.scripts.append(values)
         if tag in {"script", "img", "iframe", "source", "video", "audio", "object", "link"}:
-            value = values.get("src") or values.get("data-imagem-rodape") or values.get("data") or (values.get("href") if tag == "link" else None)
+            value = values.get("src") or values.get("data-so-replica-src") or values.get("data-imagem-rodape") or values.get("data") or (values.get("href") if tag == "link" else None)
             if value:
                 self.refs.append(value)
 
@@ -235,8 +243,8 @@ def assert_local_resource(bundle: dict[str, bytes], origin: str, value: str) -> 
     if parsed.scheme or parsed.netloc or not parsed.path:
         return
     path = PurePosixPath(origin).parent / unquote(parsed.path)
-    # Única exceção: o modo-visat compartilhado do portal (portal/assets), fora da pasta fichas/.
-    if origin == "consulta-sites.html" and parsed.path == "../assets/modo-visat.js":
+    # O modo e o painel de observações usam os mesmos assets das páginas da réplica.
+    if origin == "consulta-sites.html" and value in {"../assets/modo-visat.js", OBSERVACOES_SCRIPT}:
         return
     # Recursos executáveis/mídia nunca devem sair da cópia; links de navegação
     # são verificados pelo portal, não entram nesta lista de recursos.
@@ -251,20 +259,23 @@ def validate_bundle(bundle: dict[str, bytes]) -> None:
             examinar = data
             if endpoint and name == CONFIG_PROTOCOLO:
                 examinar = examinar.replace(endpoint.encode(), b"")
-            if endpoint and name == "consulta-sites.html":
-                # Autoriza somente as ocorrências previstas (connect-src e atributo de configuração).
-                examinar = examinar.replace(
-                    ("connect-src 'self' " + endpoint + " " + REDIRECT_PROTOCOLO + " ").encode(),
-                    b"connect-src 'self' ", 1)
-                examinar = examinar.replace(('data-envio-protocolo="' + endpoint + '"').encode(), b'data-envio-protocolo=""', 1)
+            if name == "consulta-sites.html":
+                examinar = examinar.replace(csp_conexoes(endpoint).encode(), b"connect-src 'self' ", 1)
+                marcador = f'<script data-so-replica-src="{OBSERVACOES_SCRIPT}"></script>'
+                examinar = examinar.replace(marcador.encode(), b"", 1)
+                if endpoint:
+                    examinar = examinar.replace(('data-envio-protocolo="' + endpoint + '"').encode(), b'data-envio-protocolo=""', 1)
             if FORBIDDEN.search(examinar):
                 raise ReplicaError(f"Destino de envio ou recurso interno proibido na réplica: {name}")
         if name.endswith(".html"):
             parser = Resources()
             parser.feed(data.decode())
-            if any(not item.get("src") for item in parser.scripts):
+            scripts = [item for item in parser.scripts if not (
+                name == "consulta-sites.html" and item == {"data-so-replica-src": OBSERVACOES_SCRIPT}
+            )]
+            if any(not item.get("src") for item in scripts):
                 raise ReplicaError(f"Script inline inesperado: {name}")
-            if any(urlsplit(item["src"]).scheme or urlsplit(item["src"]).netloc for item in parser.scripts):
+            if any(urlsplit(item["src"]).scheme or urlsplit(item["src"]).netloc for item in scripts):
                 raise ReplicaError(f"Script externo inesperado: {name}")
             for value in parser.refs:
                 assert_local_resource(bundle, name, value)
@@ -353,8 +364,9 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     if not csp:
         raise ReplicaError("A fonte não contém a política de segurança esperada.")
     endpoint = endpoint_protocolo(sources[CONFIG_PROTOCOLO])
-    if endpoint:
-        html = replace_once(html, "connect-src 'self' ", f"connect-src 'self' {endpoint} {REDIRECT_PROTOCOLO} ", "CSP de protocolo")
+    if OBSERVACOES_EXEC.encode() not in (root / "portal/assets/observacoes.js").read_bytes():
+        raise ReplicaError("A CSP da réplica precisa acompanhar a implantação de observações.")
+    html = replace_once(html, "connect-src 'self' ", csp_conexoes(endpoint), "CSP da réplica")
     csp = re.search(r'<meta\s+http-equiv="Content-Security-Policy"[^>]*>', html, re.I)
     html = html[:csp.end()] + '\n  <script src="assets/replica-fichas.js" defer></script>' + html[csp.end():]
     # Na réplica, a navegação usa o modo-visat da própria cópia (portal/assets) e as rotas locais.
@@ -377,7 +389,8 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     for nome in ("data/agravos.json", "data/direcionamentos.json"):
         dados = json.dumps(json.loads(bundle[nome]), ensure_ascii=False, separators=(",", ":"))
         modelos += f'<template id="{nome}">{escape(dados, quote=False)}</template>\n'
-    html = replace_once(html, "</body>", modelos + "</body>", "modelos de ficha")
+    observacoes = f'<script data-so-replica-src="{OBSERVACOES_SCRIPT}"></script>\n'
+    html = replace_once(html, "</body>", observacoes + modelos + "</body>", "modelos de ficha")
     bundle["assets/replica-fichas.js"] = BOOTSTRAP.encode()
     bundle["assets/replica-fichas.css"] = (REPLICA_CSS + "\n".join(inline_styles)).encode()
     bundle["consulta-sites.html"] = agrupar_recursos(html, bundle, endpoint).encode()

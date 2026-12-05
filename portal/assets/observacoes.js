@@ -35,11 +35,12 @@
   }
   const cabecalho=document.querySelector('[data-visat-moldura="cabecalho"]')?.shadowRoot;
   const faixa=cabecalho?.querySelector('.notice');
-  if (!faixa) return;
-  estilo(cabecalho);estilo(document.head);
+  if (!faixa && !document.querySelector('.visat-aviso-replica')) return;
+  if (faixa) estilo(cabecalho);
+  estilo(document.head);
   const abrir=elemento('button','☷','visat-resumo-abrir');abrir.type='button';
   abrir.title='Lista de observações e ajustes';abrir.setAttribute('aria-label',abrir.title);abrir.setAttribute('aria-haspopup','dialog');
-  faixa.append(abrir);
+  faixa?.append(abrir);
   const dialog=elemento('dialog',null,'visat-resumo-dialog');
   const topo=elemento('div',null,'vr-topo'), linha=elemento('div',null,'vr-titulo');
   const titulo=elemento('h2','Observações e ajustes');titulo.id='visat-titulo-resumo';
@@ -108,7 +109,7 @@
     const obsId = origem?.dataset.obsId;
     const alvo = origem?.isConnected ? origem :
       obsId && document.querySelector('.vo-pin[data-obs-id="' + CSS.escape(obsId) + '"]');
-    (alvo || abrir).focus({preventScroll:true});
+    (alvo || (faixa ? abrir : document.querySelector('.vo-botao')))?.focus({preventScroll:true});
     origem = null;
     casoSelecionado = '';
   });

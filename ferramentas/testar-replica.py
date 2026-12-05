@@ -78,6 +78,23 @@ class ReplicaTests(unittest.TestCase):
             with self.subTest(url=invalido), self.assertRaises(replica.ReplicaError):
                 replica.endpoint_protocolo(json.dumps({"exec": invalido}).encode())
 
+    def test_observacoes_usam_apenas_o_script_e_o_servico_da_replica(self):
+        html = self.bundle["consulta-sites.html"]
+        marcador = f'<script data-so-replica-src="{replica.OBSERVACOES_SCRIPT}"></script>'.encode()
+        self.assertIn(marcador, html)
+        self.assertIn(replica.OBSERVACOES_EXEC.encode(), html)
+        self.assertNotIn(marcador, self.before["consulta-sites.html"])
+        self.assertNotIn(replica.OBSERVACOES_EXEC.encode(), self.before["consulta-sites.html"])
+
+        adulteracoes = (
+            html.replace(marcador, marcador.replace(b"data-so-replica-src", b"src")),
+            html.replace(marcador, b'<script data-so-replica-src="../assets/outro.js"></script>'),
+            html.replace(b"connect-src 'self' ", b"connect-src 'self' https://script.google.com "),
+        )
+        for adulterado in adulteracoes:
+            with self.assertRaises(replica.ReplicaError):
+                replica.validate_bundle({**self.bundle, "consulta-sites.html": adulterado})
+
     def test_company_cpf_is_rejected_without_revealing_it(self):
         row = ["", "EMPRESA 00000000000", "", ""] + [""] * 10
         with self.assertRaises(replica.ReplicaError) as error:
