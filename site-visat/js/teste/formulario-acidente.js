@@ -1827,6 +1827,15 @@ window.aplicarLayoutRascunho(root);
 indiceFicha = document.createElement('nav');
 indiceFicha.className = 'visat-indice-ficha';
 indiceFicha.setAttribute('aria-label', 'Seções da ficha');
+const indiceLateralReplica = document.documentElement.dataset.envioProtocolo === 'replica';
+if (indiceLateralReplica) {
+  indiceFicha.setAttribute('aria-label', 'Blocos da ficha');
+  const cabecalhoIndice = document.createElement('strong');
+  cabecalhoIndice.className = 'visat-indice-titulo';
+  cabecalhoIndice.textContent = 'Blocos da ficha';
+  indiceFicha.append(cabecalhoIndice);
+}
+
 const nomesSecoes = ['Dados gerais', 'Pessoa', 'Residência', 'Trabalho'];
 function adicionarAtalho(rotulo, destino) {
   const atalho = document.createElement('button');
@@ -1835,6 +1844,10 @@ function adicionarAtalho(rotulo, destino) {
   atalho.dataset.variant = 'ghost';
   atalho.textContent = rotulo;
   atalho.addEventListener('click', () => {
+    if (indiceLateralReplica) {
+      indiceFicha.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      atalho.setAttribute('aria-current', 'location');
+    }
     if (!destino.matches('button')) destino.tabIndex = -1;
     destino.focus({ preventScroll: true });
     destino.scrollIntoView({ block: 'start' });
@@ -1846,6 +1859,7 @@ getScreens().slice(0, TOTAL).forEach((tela, indice) => {
   if (titulo) adicionarAtalho(nomesSecoes[indice] || titulo.textContent.trim(), titulo);
 });
 adicionarAtalho('Conclusão', btnContinuar);
+if (indiceLateralReplica) indiceFicha.querySelector('button')?.setAttribute('aria-current', 'location');
 area.before(indiceFicha);
 restoreInputs();
 // A primeira digitação já precisa encontrar os ouvintes da busca, mesmo antes do observador da página.

@@ -322,6 +322,18 @@
     titulo.addEventListener('blur', ocultarConceito);
   }
 
+  function adicionarOpcaoAgravo(item, botao, agravo) {
+    item.appendChild(botao);
+    if (document.documentElement.dataset.envioProtocolo !== 'replica' || !agravo.conceito) {
+      configurarConceito(botao, agravo.conceito);
+      return;
+    }
+    const definicao = document.createElement('details');
+    definicao.className = 'definicao-agravo';
+    definicao.append(criarLinha('summary', 'Definição'), criarLinha('p', agravo.conceito));
+    item.appendChild(definicao);
+  }
+
   function renderizarListaAgravos() {
     const encontrados = buscarAgravos(estado.agravos, estado.termo);
     const idsEncontrados = new Set(encontrados.map((agravo) => agravo.id));
@@ -380,8 +392,7 @@
         botao.dataset.id = bloco.agravo.id;
         botao.textContent = rotuloAgravo(bloco.agravo);
         botao.setAttribute('aria-pressed', String(bloco.agravo.id === estado.agravoId));
-        configurarConceito(botao, bloco.agravo.conceito);
-        li.appendChild(botao);
+        adicionarOpcaoAgravo(li, botao, bloco.agravo);
         lista.appendChild(li);
         return;
       }
@@ -407,8 +418,7 @@
         botao.dataset.id = subitem.id;
         botao.textContent = rotuloAgravo(subitem);
         botao.setAttribute('aria-pressed', String(subitem.id === estado.agravoId));
-        configurarConceito(botao, subitem.conceito);
-        itemLi.appendChild(botao);
+        adicionarOpcaoAgravo(itemLi, botao, subitem);
         subLista.appendChild(itemLi);
       });
 
