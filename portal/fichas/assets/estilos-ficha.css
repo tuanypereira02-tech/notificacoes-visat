@@ -3498,3 +3498,14 @@ html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !importan
   }
   html[data-visat-visual] #principal .botao-celk { text-align: center; justify-content: center; border-radius: 6px; min-height: 55px; }
 }
+
+
+/* Mesma prioridade das regras anteriores: evita divergência de fundo. */
+@media screen {
+  html[data-visat-visual] :is(#principal #h-perfil, #principal #h-resultado, .visat-indice-titulo),
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #bottomBar .btn:not([data-variant]),
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #btnContinuar {
+    background: linear-gradient(100deg, #122e61, #1a437d) !important;
+    color: #fff !important;
+  }
+}
