@@ -322,8 +322,12 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
 @layer identidade-portal {
   @media screen {
     html[data-envio-protocolo="replica"] #principal :is(#h-perfil, #h-resultado) {
-      font: 750 .8rem/1.35 var(--portal-fonte) !important;
-      letter-spacing: .045em !important;
+      font: 700 .85rem/1.35 Roboto, Arial, sans-serif !important;
+      letter-spacing: .02em !important;
+    }
+    html[data-envio-protocolo="replica"] #principal #h-perfil {
+      font-weight: 500 !important;
+      color: #374151 !important;
     }
     html[data-envio-protocolo="replica"] #principal #h-resultado {
       color: #fff !important;
@@ -367,6 +371,8 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     text-transform: uppercase;
   }
 
+  html[data-envio-protocolo="replica"] #principal #h-perfil + fieldset { margin: 0; }
+
   html[data-envio-protocolo="replica"] #principal :is(#h-agravo, #h-resultado) .etapa,
   html[data-envio-protocolo="replica"] #principal > [aria-labelledby="h-perfil"] legend {
     display: none;
@@ -376,6 +382,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     display: block;
     padding: .8rem 1rem;
     background: linear-gradient(100deg, var(--consulta-azul), #1a4683);
+    border: 0;
     text-transform: uppercase;
   }
 
@@ -472,10 +479,10 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     position: relative;
     display: grid;
     grid-template-columns: 2.5rem minmax(0, 1fr) 1.25rem;
-    gap: .65rem;
+    gap: .7rem;
     align-items: center;
-    min-height: 64px;
-    padding: .65rem .8rem;
+    min-height: 72px;
+    padding: 1rem .85rem;
     box-shadow: 0 2px 4px rgb(15 42 99 / 5%);
   }
 
@@ -516,7 +523,19 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     gap: 0;
   }
 
-  html[data-envio-protocolo="replica"] #perfis .opcao-descricao { font-weight: 400; }
+  html[data-envio-protocolo="replica"] #perfis .opcao-titulo {
+    color: #132953;
+    font-size: .94rem;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  html[data-envio-protocolo="replica"] #perfis .opcao-descricao {
+    color: #505c65;
+    font-size: .82rem;
+    font-weight: 400;
+    line-height: 1.3;
+  }
 
   html[data-envio-protocolo="replica"] #perfis .opcao-indicador {
     grid-column: 3;
@@ -525,7 +544,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     place-items: center;
     width: 1.25rem;
     height: 1.25rem;
-    border: 2px solid #a8b9c8;
+    border: 1px solid #c4cdd3;
     border-radius: 50%;
   }
 
@@ -551,22 +570,96 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   html[data-envio-protocolo="replica"] #resultado .resultado-contexto {
     grid-template-columns: minmax(0, 1fr);
     gap: .55rem;
-    margin: .9rem 1.25rem;
+    margin: .9rem 1rem;
     padding: .8rem;
     border-radius: 8px;
-    background: var(--consulta-superficie);
+    background: #f6fafc;
   }
 
   html[data-envio-protocolo="replica"] #resultado .resultado-campo {
+    gap: .12rem;
     padding: 0;
     border: 0;
   }
 
+  html[data-envio-protocolo="replica"] #resultado .resultado-rotulo {
+    color: #52616b;
+    font-size: .75rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  html[data-envio-protocolo="replica"] #resultado .resultado-valor {
+    color: #152c56;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  html[data-envio-protocolo="replica"] #resultado .resultado-conteudo {
+    padding: 0 1rem 1rem;
+  }
+
+  html[data-envio-protocolo="replica"] #resultado .resultado-painel:has([data-form-acidente="abrir"]) {
+    padding: 0;
+    border: 0;
+  }
+
+  html[data-envio-protocolo="replica"] #resultado .resultado-painel-texto {
+    margin: 0 0 .65rem;
+    color: #293954;
+    font-size: .94rem !important;
+    line-height: 1.55;
+  }
+
   html[data-envio-protocolo="replica"] #resultado [data-form-acidente="abrir"] {
     width: 100%;
-    min-height: 44px;
+    min-height: 46px;
+    margin: 0;
+    border-radius: 6px;
     background: linear-gradient(100deg, var(--consulta-azul), #1a4683);
     color: #fff;
+    font: 500 .94rem/1.4 Roboto, Arial, sans-serif;
+  }
+
+  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais {
+    margin-top: 1.5rem;
+    padding-top: .85rem;
+    border-top: 1px solid var(--consulta-borda);
+    color: #253752;
+  }
+
+  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais p {
+    margin: 0 0 .55rem;
+    font-size: .85rem !important;
+    line-height: 1.55;
+  }
+
+  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: baseline;
+    gap: .5rem;
+    padding: .55rem 0;
+    border-bottom: 1px dashed var(--consulta-borda);
+    font-size: .875rem !important;
+    line-height: 1.45;
+  }
+
+  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais a {
+    color: inherit;
+    font-weight: 400;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  html[data-envio-protocolo="replica"] #resultado .resultado-hospitais a:is(:hover, :focus-visible) {
+    text-decoration: underline;
   }
 
   html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .visat-indice-ficha {

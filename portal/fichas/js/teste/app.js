@@ -511,6 +511,36 @@
     return campo;
   }
 
+  function criarAvisoHospitalar(replica) {
+    const hospitais = [
+      ['Hospital Florianópolis', '(48) 3380-8700'],
+      ['Hospital Governador Celso Ramos', '(48) 3664-3600'],
+      ['Hospital Infantil Joana de Gusmão', '(48) 3664-3200'],
+      ['Hospital Nereu Ramos', '(48) 3665-9401'],
+      ['Hospital Universitário', '(48) 3721-2067']
+    ];
+    if (!replica) {
+      const linhas = hospitais.map(([nome, telefone]) => nome + ' – ' + telefone);
+      return criarLinha('p', ['Se você estiver em Hospital com Núcleo de Vigilância Hospitalar, comunique-o imediatamente:', ...linhas].join('\n'), 'resultado-painel-texto');
+    }
+    const aviso = document.createElement('div');
+    aviso.className = 'resultado-hospitais';
+    const texto = document.createElement('p');
+    texto.append(criarLinha('strong', 'Atendimento em hospital com Núcleo de Vigilância Hospitalar:'),
+      ' o núcleo deve ser comunicado imediatamente.');
+    const lista = document.createElement('ul');
+    for (const [nome, telefone] of hospitais) {
+      const item = document.createElement('li');
+      const contato = criarLinha('a', telefone);
+      contato.href = 'tel:+55' + telefone.replace(/\D/g, '');
+      contato.setAttribute('aria-label', 'Ligar para ' + nome + ', ' + telefone);
+      item.append(criarLinha('span', nome), contato);
+      lista.append(item);
+    }
+    aviso.append(texto, lista);
+    return aviso;
+  }
+
   function renderizarResultado() {
     const caixa = $('#resultado');
     caixa.textContent = '';
@@ -621,16 +651,17 @@
     if (perfil.id === 'nao_municipal' && agravo.grupoId === grupoVisatId) {
       const painel = document.createElement('section');
       painel.className = 'resultado-painel';
-      painel.appendChild(criarLinha('p', `Direcionamento para ${rotuloAgravo(agravo)}`, 'resultado-painel-titulo'));
-      const instrucao = document.createElement('p');
-      instrucao.className = 'resultado-painel-texto';
-      instrucao.append(document.createTextNode('Para registrar a notificação, preencha o formulário abaixo. Ao concluir, baixe o arquivo em PDF e encaminhe-o para o e-mail '));
-      const email = document.createElement('a');
-      email.href = 'mailto:saudetrab.sms.pmf@floripa.sc.gov.br';
-      email.textContent = 'saudetrab.sms.pmf@floripa.sc.gov.br';
-      instrucao.append(email, document.createTextNode('.'));
-      if (window.VisatProtocolo) {
+      const replica = document.documentElement.dataset.envioProtocolo === 'replica';
+      if (!replica) painel.appendChild(criarLinha('p', `Direcionamento para ${rotuloAgravo(agravo)}`, 'resultado-painel-titulo'));
+      const instrucao = criarLinha('p', '', 'resultado-painel-texto');
+      if (replica) {
+        instrucao.textContent = 'O preenchimento é feito na ficha digital. Ao final, os dados são revisados e o envio é confirmado para emissão do protocolo.';
+      } else if (window.VisatProtocolo) {
         instrucao.textContent = 'Preencha a ficha com dados fictícios. Ao concluir, revise os dados e confirme o envio para receber o protocolo.';
+      } else {
+        const email = criarLinha('a', 'saudetrab.sms.pmf@floripa.sc.gov.br');
+        email.href = 'mailto:saudetrab.sms.pmf@floripa.sc.gov.br';
+        instrucao.append('Para registrar a notificação, preencha o formulário abaixo. Ao concluir, baixe o arquivo em PDF e encaminhe-o para o e-mail ', email, '.');
       }
       painel.appendChild(instrucao);
       if (formularioInline) {
@@ -641,7 +672,7 @@
         botaoFormulario.textContent = 'Abrir formulário';
         painel.appendChild(botaoFormulario);
         if (agravo.id === '1-a-acidente-de-trabalho') {
-          painel.appendChild(criarLinha('p', 'Se você estiver em Hospital com Núcleo de Vigilância Hospitalar, comunique-o imediatamente:\nHospital Florianópolis – (48) 3380-8700\nHospital Governador Celso Ramos – (48) 3664-3600\nHospital Infantil Joana de Gusmão – (48) 3664-3200\nHospital Nereu Ramos – (48) 3665-9401\nHospital Universitário – (48) 3721-2067', 'resultado-painel-texto'));
+          painel.appendChild(criarAvisoHospitalar(replica));
         }
       }
       conteudo.appendChild(painel);
