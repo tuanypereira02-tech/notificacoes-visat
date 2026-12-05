@@ -54,6 +54,6 @@ html.visat-replica-nativa > body { display:block !important; margin:0; height:au
 
 @media screen and (min-width: 800px) {
   html.visat-replica-nativa[data-modo="replica"] > body.visat-com-menu {
-    grid-template-columns: clamp(192px, 15.1vw, 206px) minmax(0, 1fr);
+    grid-template-columns: clamp(196px, 16vw, 220px) minmax(0, 1fr);
   }
 }
