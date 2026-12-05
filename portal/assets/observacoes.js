@@ -123,7 +123,11 @@
   try {
     localStorage.removeItem('visat-replica-observacoes-cache');
     localStorage.removeItem('visat-replica-observacoes-autor');
-  } catch (e) {} var pagina = location.pathname.replace(/^\/+/, '') || 'index.html'; var titulo = document.title || pagina; var lista = [], estado = 'Carregando…', gravando = false, revisao = 0; function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } } try { lista = JSON.parse(ls(CACHE) || '[]'); } catch (e) { lista = []; } function guardar(l) { lista = l || []; ls(CACHE, JSON.stringify(lista)); desenhar(); } function receber(r) { return r.json().then(function (j) { if (!r.ok || !j.ok || !Array.isArray(j.obs)) throw new Error(j.erro || 'erro'); servidorAtualizado = [2, 3].includes(j.versaoObservacoes); servidorSituacoes = j.versaoObservacoes === 3; return j.obs.map(function (registro) {
+  } catch (e) {} var pagina = location.pathname.replace(/^\/+/, '') || 'index.html'; var titulo = document.title || pagina; var lista = [], estado = 'Carregando…', gravando = false, revisao = 0; function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } } try { lista = JSON.parse(ls(CACHE) || '[]'); } catch (e) { lista = []; } function guardar(l) { lista = l || []; ls(CACHE, JSON.stringify(lista)); desenhar(); } function receber(r) { return r.json().then(function (j) { if (!r.ok || !j.ok || !Array.isArray(j.obs)) {
+        const erro = new Error('Resposta inválida do serviço de observações.');
+        if (j.ok === false && typeof j.erro === 'string') erro.mensagemObservacoes = j.erro;
+        throw erro;
+      } servidorAtualizado = [2, 3].includes(j.versaoObservacoes); servidorSituacoes = j.versaoObservacoes === 3; return j.obs.map(function (registro) {
         var publico = Object.assign({}, registro);
         delete publico.autor;
         return publico;
@@ -385,6 +389,14 @@
   document.addEventListener('visat:abrir-observacoes',()=>abrirPainel());
 
   let acompanharProximaLeitura = false, leituraCompleta = false;
+  function confirmarGravacao(listaAtual, pedido) {
+    const registro = listaAtual.find(o=>String(o.id)===String(pedido.id) && o.pagina===pedido.pagina);
+    if (!registro) return null;
+    if (pedido.acao === 'atualizarSituacao') return registro.situacaoEditora === pedido.situacao ? registro : null;
+    const atual = dadosPublicos(registro), esperado = dadosPublicos(pedido);
+    return atual.nome === esperado.nome && atual.origem === esperado.origem &&
+      atual.texto.replace(/\r\n/g,'\n').trim() === esperado.texto.replace(/\r\n/g,'\n').trim() ? registro : null;
+  }
   function enviar(d, caixa) {
     if (gravando) return;
     gravando = true;
@@ -399,10 +411,12 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(d)
     }).then(receber).then(function (obs) {
-      var registro = obs.find(function (o) { return String(o.id) === String(d.id) && o.pagina === d.pagina; });
+      if (confirmarGravacao(obs,d)) return obs;
+      // O Apps Script pode ler o cache anterior logo após gravar via Sheets API.
+      return fetch(API,{cache:'no-store'}).then(receber);
+    }).then(function (obs) {
+      var registro = confirmarGravacao(obs,d);
       if (!registro) throw new Error('Gravação não confirmada');
-      if (d.acao === 'editar' && registro.texto !== d.texto) throw new Error('Edição não confirmada');
-      if (d.acao === 'atualizarSituacao' && registro.situacaoEditora !== d.situacao) throw new Error('Situação não confirmada');
       gravando = false;
       fecharCaixa();
       guardar(obs);
@@ -415,10 +429,10 @@
         avisarMovimento(estado);
         mostrarNoLocal(principalDe(registro),false);
       }
-    }).catch(function () {
-      aviso.textContent = d.acao === 'atualizarSituacao'
+    }).catch(function (erro) {
+      aviso.textContent = erro.mensagemObservacoes || (d.acao === 'atualizarSituacao'
         ? 'Não foi possível confirmar a situação. Reabra o cartão antes de tentar novamente.'
-        : 'Não foi possível confirmar o salvamento. Seu texto continua aqui. Tente novamente.';
+        : 'Não foi possível confirmar o salvamento. Seu texto continua aqui. Tente novamente.');
       controles.forEach(function (el) { el.disabled = false; });
       gravando = false;
     });
@@ -940,7 +954,7 @@
         if(!comentario){texto.focus();return;}
         const d={id,pagina:obs?.pagina || pagina,sugestaoDe:nome,origem:origem.value,texto:'[Sugestão de: '+nome+' | Origem: '+origem.value+']\n'+comentario};
         if(chave)d.chaveMovimento=chave;
-        if(obs){d.acao='editar';d.esperadoEditado=String(obs.editado||'');if(!chave)d.codigoEdicao=codigoResponsavel;}
+        if(obs){d.acao='editar';d.esperadoEditado=String(obs.editado||'');if(codigoResponsavel)d.codigoEdicao=codigoResponsavel;}
         else {Object.assign(d,{acao:'criar',titulo:document.title,xr:x/largura(),y});}
         enviar(d,caixa);
       };
