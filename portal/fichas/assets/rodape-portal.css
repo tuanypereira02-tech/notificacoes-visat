@@ -54,6 +54,9 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
   grid-column: 1 / -1;
   position: relative;
   justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   margin: 0;
   color: #e0ebf4;
   font-size: .83rem;
@@ -74,42 +77,24 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
 }
 .credito-botao:focus-visible { outline: 2px solid #92cede; outline-offset: 2px; border-radius: 50%; }
 .credito-caixa {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 6px);
-  z-index: 20;
-  width: min(330px, calc(100vw - 32px));
-  padding: 14px 16px;
-  border: 1px solid rgba(255, 255, 255, .7);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, .88);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
-  color: #1b2a3a;
-  font-size: .8rem;
-  line-height: 1.45;
-  text-align: left;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(6px);
-  transition: opacity .2s, transform .2s, visibility .2s;
+  display: none;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 0 0 6px;
+  color: rgba(255, 255, 255, .7);
+  font-size: .7rem;
+  line-height: 1.5;
+  text-align: right;
 }
 .credito:hover .credito-caixa,
-.credito:focus-within .credito-caixa { opacity: 1; visibility: visible; transform: translateY(0); }
+.credito:focus-within .credito-caixa { display: block; }
 .credito-caixa p { margin: 0; }
-.credito-titulo {
-  margin-top: 10px !important;
-  color: #0b4f8a;
-  font-size: .7rem;
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-.credito-caixa .credito-titulo:first-child { margin-top: 0 !important; }
-.credito-caixa ul { margin: 6px 0 0; padding-left: 16px; columns: 2; column-gap: 16px; }
-.credito-caixa li { margin: 0 0 2px; }
-@media (prefers-reduced-motion: reduce) { .credito-caixa { transition: none; } }
+.credito-caixa strong { font-weight: 600; }
+.credito-titulo { font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.credito-sub { display: inline; }
+.credito-sub::after { content: " "; }
+.credito-caixa ul { display: inline; margin: 0; padding: 0; list-style: none; }
+.credito-caixa li { display: inline; }
+.credito-caixa li + li::before { content: " · "; }
 @media (max-width: 720px) {
   .rodape-conteudo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
   .identificacao { grid-column: 1 / -1; }
