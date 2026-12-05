@@ -119,3 +119,19 @@
     .visat-inicio[data-modo="replica"] .atalho-inicial h3 { font-size: .88rem !important; }
   }
 }
+
+.visat-inicio[data-modo="replica"] .apresentacao .apresentacao-credito {
+  margin: .5rem 0 0;
+  padding-inline-start: .55rem;
+  border-inline-start: 3px solid #007da2;
+  color: #40576a;
+  font-size: .72rem;
+  line-height: 1.4;
+}
+.visat-inicio[data-modo="replica"] .apresentacao-credito strong { color: var(--portal-titulo); }
+.visat-inicio[data-modo="replica"] .atalho-inicial {
+  box-shadow: 0 2px 8px rgb(0 48 99 / 5%);
+}
+.visat-inicio[data-modo="replica"] .atalho-inicial:is(:hover, :focus-visible) {
+  box-shadow: 0 3px 12px rgb(0 48 99 / 12%);
+}
