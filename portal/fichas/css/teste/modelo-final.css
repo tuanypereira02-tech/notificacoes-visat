@@ -532,3 +532,53 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
 
   html[data-envio-protocolo="replica"] .visat-indice-titulo { flex-basis: auto; }
 }
+
+/* Cabeçalhos e navegação compactos das fichas na réplica. */
+@media screen {
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head {
+    min-height: 44px;
+    margin-bottom: 16px;
+    padding: .6rem var(--draft-inset);
+    border-radius: 12px 12px 0 0;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head .draft-card-number {
+    display: none;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head .screen-title {
+    font-size: .95rem !important;
+    line-height: 1.35;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head .screen-sub {
+    margin-top: .15rem;
+    color: #e5f1fc !important;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .visat-indice-titulo {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .6rem .85rem;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline .visat-indice-ficha .btn::before {
+    background: #0f2a63;
+    border-color: #0f2a63;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline .visat-indice-ficha .btn[aria-current="location"] {
+    box-shadow: inset 3px 0 0 var(--ficha-replica-foco);
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline .visat-indice-ficha .btn[aria-current="location"]::before {
+    background: var(--ficha-replica-foco);
+    border-color: var(--ficha-replica-foco);
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .screen select.input:not(:disabled) {
+    border-radius: 9px !important;
+    font-size: 1rem;
+  }
+}
