@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILES = (
     "consulta-sites.html", "formularios-inline-teste.html",
     "assets/moldura-visat.css", "assets/pagina-visat.css", "assets/rodape-portal.css", "assets/ponte.png",
-    "assets/identidade-portal.css", "assets/fontes/Montserrat-latin.woff2", "assets/fontes/LICENCA-Montserrat.txt",
+    "assets/identidade-portal.css", "assets/tema-pmf.css", "assets/fontes/Montserrat-latin.woff2", "assets/fontes/LICENCA-Montserrat.txt",
     "assets/portal-search.css", "assets/portal-search.js", "assets/rotulos-de-duracao.js",
     "css/teste/compacto-homologacao.css", "css/teste/ficha.css",
     "css/teste/localizador-empregador.css", "css/teste/modelo-final.css",
@@ -344,6 +344,10 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
         formulario = formulario[:a] + formulario[formulario.index(fim,a):]
     formulario = re.sub(r'^.*btnPdfConferencia.*\n', '', formulario, flags=re.M)
     bundle[nome] = formulario.encode()
+    # Tema PMF v2: aplicado somente à réplica, como última folha da página de consulta.
+    texto = bundle["consulta-sites.html"].decode()
+    cab, resto = texto.split("</head>", 1)
+    bundle["consulta-sites.html"] = (cab + '<link rel="stylesheet" href="assets/tema-pmf.css">\n</head>' + resto).encode()
     html = bundle["consulta-sites.html"].decode()
     # Na cópia em portal/fichas, as páginas do rodapé ficam na pasta irmã conteudo.
     html = html.replace('href="../portal/conteudo/', 'href="../conteudo/')

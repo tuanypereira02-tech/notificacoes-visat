@@ -2415,6 +2415,66 @@ html.visat-fichas body > main#principal { padding-bottom:24px!important; }
 .visat-portal-search a { color: #195e8c; }
 .visat-portal-search :focus-visible { outline-color: #195e8c; }
 
+/* ===== Tema PMF v2 (05/12/2026) — Tuany Flesch Pereira, VISAT/SMS/PMF =====
+   Camada só de aparência: fundo branco, cores do logotipo PMF
+   (azul-marinho #0A1F5C, azul #0079B8, ciano #00A8E8). Não altera rótulos nem fluxo. */
+html body{background:#FFFFFF!important;color:#0A1F5C}
+html body :is(h1,h2,h3,.screen-title){color:#0A1F5C!important}
+html body .replica-conteudo .hero{border-bottom-color:#CFE3F0!important}
+html body .replica-conteudo .cards a.card{border:1px solid #CFE3F0!important;border-top:3px solid #0079B8!important;border-radius:14px!important;box-shadow:0 6px 18px #0A1F5C12!important}
+html body .replica-conteudo .cards a.card .icon{background:#E6F6FD!important;color:#0079B8!important}
+html body .replica-conteudo details:not(.pack-item){border-color:#CFE3F0!important}
+html body a:focus-visible,html body button:focus-visible,html body summary:focus-visible,html body input:focus-visible,html body select:focus-visible{outline:3px solid #00A8E8!important;outline-offset:2px}
+
+/* Como notificar: perfis, lista e direcionamento */
+html body #perfis .opcao{border:1px solid #CFE3F0!important;border-radius:12px!important;background:#fff!important;box-shadow:0 1px 2px #0A1F5C14;transition:box-shadow .18s,border-color .18s}
+html body #perfis .opcao:hover{border-color:#9CCBE6!important;box-shadow:0 6px 16px #0A1F5C1f}
+html body #perfis .opcao:has(input:checked){border-color:#0079B8!important;background:#F6FAFD!important;box-shadow:inset 4px 0 0 #0079B8,0 6px 16px #0A1F5C1a}
+html body #perfis .opcao-titulo{color:#0A1F5C!important;font-weight:700}
+html body #perfis .opcao-descricao{color:#4A5D70!important}
+html body #perfis input{accent-color:#0079B8}
+html body :is(.item-agravo){color:#0A1F5C!important;background:#fff!important;border-color:transparent!important;border-bottom:1px solid #E1ECF3!important;border-radius:0!important}
+html body .item-agravo:hover,html body .item-agravo[aria-pressed=true],html body .item-agravo.ativo,html body .item-agravo[aria-selected=true]{background:#F3F8FC!important;box-shadow:inset 4px 0 0 #0079B8}
+html body .grupo-agravo-titulo{color:#0A1F5C!important}
+
+html body .resultado{border:1px solid #CFE3F0!important;border-radius:14px!important;background:#fff!important;box-shadow:0 8px 24px #0A1F5C14}
+html body :is(.resultado-contato,.resultado-painel){background:#fff!important;border-color:#CFE3F0!important}
+html body .resultado-campo{color:#0A1F5C!important}
+html body .resultado-telefone{color:#0A1F5C!important}
+html body :is(.botao-celk,.botao-ligar){background:linear-gradient(135deg,#0F2A63,#1A4683)!important;color:#fff!important;border:0!important;border-radius:8px!important}
+html body .botao-copiar{background:#fff!important;color:#0A1F5C!important;border:1px solid #CFE3F0!important;border-radius:8px!important}
+
+/* Fichas: campos, marcadores, botões e progresso */
+html body .field-label{color:#0A1F5C!important;font-weight:700!important}
+html body :is(.input,.input-lg,select.input,textarea.input){background:#F7FBFE!important;border:1px solid #CFE3F0!important;border-radius:8px!important;color:#0A1F5C!important}
+html body :is(.input,.input-lg):hover{border-color:#9CCBE6!important}
+html body :is(.input,.input-lg):focus{border-color:#00A8E8!important;background:#fff!important;box-shadow:0 0 0 3px #00A8E833!important;outline:none!important}
+html body :is(.input,.input-lg)[readonly]{background:#EEF4F8!important;color:#4A5D70!important}
+html body .chip{border:1px solid #CFE3F0!important;border-radius:999px!important;background:#fff!important;color:#0A1F5C!important}
+html body .chip:hover{border-color:#9CCBE6!important;background:#F6FAFD!important}
+html body .chip:has(input:checked),html body .chip.selected,html body .chip[aria-pressed=true],html body .chip.active{background:#E6F6FD!important;border-color:#0079B8!important;color:#0A1F5C!important;box-shadow:inset 0 0 0 1px #0079B8}
+html body .progress-seg{background:#E6F6FD!important}
+html body .progress-seg:is(.done,.active,.filled,.on){background:#0079B8!important}
+html body .btn{border-radius:8px!important}
+html body .btn:not(.btn-back-consulta):not(.btn-print):not([data-variant]){background:linear-gradient(135deg,#0F2A63,#1A4683)!important;color:#fff!important;border:0!important}
+html body :is(.btn-back-consulta,.btn-print,.btn[data-variant]){background:#fff!important;color:#0A1F5C!important;border:1px solid #CFE3F0!important}
+html body :is(.highlight-box,.auto-note,.field-help,.hint-line){border-color:#CFE3F0!important;color:#4A5D70!important}
+html body .highlight-box{background:#F6FAFD!important}
+html body .field-error{color:#0A1F5C!important;font-weight:600}
+html body .success-icon{background:#E6F6FD!important;color:#0079B8!important}
+html body .pill{background:#E6F6FD!important;color:#0079B8!important;border:1px solid #0079B8!important}
+/* Tema PMF v2 — tokens (substituem laranja/terra/areia) */
+html:root,html:root body,html body .visat-fichas{--visat-azul-escuro:#0A1F5C!important;--visat-azul:#0A1F5C!important;--visat-borda:#CFE3F0!important;--visat-fundo-suave:#F3F8FC!important;--visat-fundo:#FFFFFF!important;--visat-laranja:#0079B8!important;--laranja:#0079B8!important;--laranja-terra:#0A1F5C!important;--fundo:#FFFFFF!important;--marinho:#0A1F5C!important;--azul:#0079B8!important;--cor-primaria:#0079B8!important;--cor-primaria-escura:#0A1F5C!important;--cor-destaque:#0079B8!important;--cor-borda:#CFE3F0!important;--cor-fundo:#FFFFFF!important;--cor-fundo-suave:#F3F8FC!important;--cor-texto:#0A1F5C!important}
+html body .sobretitulo{color:#0079B8!important}
+html body .etapa{background:#0079B8!important;color:#fff!important;border:0!important;box-shadow:0 3px 8px #0079B833!important}
+html body :is(.lista-agravos,#lista-agravos){border-color:#CFE3F0!important}
+html body .visat-aviso-replica{background:#F3F8FC!important;border-bottom-color:#0079B8!important}
+html body .visat-loc-item:is(:hover,.visat-item-ativo){border-color:#0079B8!important;background:#F6FAFD!important}
+html body :is(.visat-loc-faceta,.visat-loc-mais):hover{border-color:#0079B8!important;color:#0A1F5C!important}
+html.visat-replica-nativa body .cards>.card:first-child{border-color:#0079B8!important}
+html.visat-replica-nativa body .cards>.card:first-child .icon{background:#E6F6FD!important}
+html body :is(.item-agravo.ativo,.item-agravo[aria-pressed="true"],.item-agravo[aria-selected="true"]),html body :is(.item-agravo.ativo,.item-agravo[aria-pressed="true"],.item-agravo[aria-selected="true"]) *{color:#0A1F5C!important;font-weight:700!important}
+
 .visat-aviso-replica{box-sizing:border-box;padding:12px 18px;background:#fff0df;color:#283747;border-bottom:2px solid #cc6a00;font:16px/1.45 Roboto,Arial,sans-serif}
 .visat-aviso-replica p{margin:4px 0}.visat-aviso-replica a{color:#112c45;font-weight:700}
 @media print{.visat-aviso-replica{display:none}}

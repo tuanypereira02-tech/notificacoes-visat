@@ -56,3 +56,4 @@ html body .visat-loc-item:is(:hover,.visat-item-ativo){border-color:#0079B8!impo
 html body :is(.visat-loc-faceta,.visat-loc-mais):hover{border-color:#0079B8!important;color:#0A1F5C!important}
 html.visat-replica-nativa body .cards>.card:first-child{border-color:#0079B8!important}
 html.visat-replica-nativa body .cards>.card:first-child .icon{background:#E6F6FD!important}
+html body :is(.item-agravo.ativo,.item-agravo[aria-pressed="true"],.item-agravo[aria-selected="true"]),html body :is(.item-agravo.ativo,.item-agravo[aria-pressed="true"],.item-agravo[aria-selected="true"]) *{color:#0A1F5C!important;font-weight:700!important}
