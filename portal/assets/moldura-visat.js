@@ -17,6 +17,7 @@
   const acidente = linkPagina('acidentes.html');
   if (acidente) acidente.textContent = 'Acidente de trabalho';
 
+  const amplo = matchMedia('(min-width: 1120px)');
   const extras = ['dados.html', 'conheca.html'].map(linkPagina).filter(Boolean);
   if (extras.length) {
     const secao = document.createElement('div');
@@ -33,7 +34,7 @@
     filhas.append(...extras);
 
     function expandir(aberto) {
-      filhas.hidden = !aberto;
+      filhas.hidden = amplo.matches && !aberto;
       botao.setAttribute('aria-expanded', String(aberto));
     }
 
@@ -42,21 +43,23 @@
       if (!evento.composedPath().includes(secao)) expandir(false);
     });
     secao.addEventListener('keydown', evento => {
-      if (evento.key === 'Escape' && !filhas.hidden) {
+      if (amplo.matches && evento.key === 'Escape' && !filhas.hidden) {
         evento.stopPropagation();
         expandir(false);
         botao.focus();
       }
     });
+    amplo.addEventListener('change', () => expandir(false));
     expandir(false);
   }
-
-  const amplo = matchMedia('(min-width: 1120px)');
   function mostrar(aberto) {
     menu.hidden = !aberto;
     abrir.setAttribute('aria-expanded', String(aberto));
   }
   abrir.addEventListener('click', () => mostrar(menu.hidden));
+  document.addEventListener('click', evento => {
+    if (!amplo.matches && !evento.composedPath().includes(barra)) mostrar(false);
+  });
   menu.addEventListener('keydown', evento => {
     if (!amplo.matches && evento.key === 'Escape') {
       mostrar(false);
