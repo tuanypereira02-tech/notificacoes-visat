@@ -407,7 +407,11 @@ window.aplicarLayoutRascunho = function(root) {
     const evolucao = root.querySelector('[data-chips="evolucao"]');
     if (!cat || !evolucao) return;
     const caixaCat = caixaDe(cat), caixaEvolucao = caixaDe(evolucao);
-    if (caixaCat && caixaEvolucao && !caixaCat.contains(evolucao)) caixaEvolucao.after(caixaCat);
+    if (caixaCat && caixaEvolucao && !caixaCat.contains(evolucao)) {
+      const cias = root.querySelector('[data-key="cias"]')?.parentElement;
+      const aviso = root.querySelector('[data-visat-aviso-cat]');
+      caixaEvolucao.after(...[caixaCat, cias, aviso].filter(Boolean));
+    }
   })();
   // Pesos de largura: campos de texto longo ganham mais espaço na linha.
   [['[data-key="ocupacao"]', 2], ['[data-key="ocupacaoAnterior"]', 2], ['#sinan-nome', 2], ['#sinan-mae', 2], ['#sinan-logr', 2],
@@ -512,7 +516,7 @@ window.aplicarLayoutRascunho = function(root) {
 
 // Reuse original chip events and state while presenting the approved dropdowns.
 // Também em lista: "Há ou houve outros trabalhadores com a mesma doença no local de trabalho?" (rótulo longo, opções curtas).
-const chavesEmLista = new Set(['sexo', 'gestante', 'raca', 'comoOcorreu', 'local', 'tipoRuido', 'regime']);
+const chavesEmLista = new Set(['zona', 'sexo', 'gestante', 'raca', 'comoOcorreu', 'local', 'tipoRuido', 'regime']);
 const resultadosExame = new Set(['sorAntiHIV', 'sorHBsAg', 'sorAntiHBs', 'sorAntiHCV',
   'fonteHBsAg', 'fonteAntiHBc', 'fonteAntiHBs', 'fonteAntiHIV', 'fonteAntiHCV']);
 const respostasPadrao = new Set(['sim', 'não', 'ignorado', 'não se aplica']);

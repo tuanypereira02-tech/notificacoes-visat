@@ -331,6 +331,20 @@
 
   function start() {
     if (!routesOnly) refresh(document);
+    var footer = document.querySelector('[data-visat-moldura="rodape"]');
+    var credit = footer && footer.shadowRoot && footer.shadowRoot.querySelector('p.credito');
+    if (credit) {
+      var details = document.createElement('details');
+      details.className = 'credito';
+      var summary = document.createElement('summary');
+      summary.setAttribute('aria-label', 'Crédito de desenvolvimento');
+      summary.setAttribute('data-autoria', credit.textContent.trim());
+      summary.textContent = 'ⓘ';
+      var name = document.createElement('span');
+      name.textContent = credit.textContent.trim();
+      details.append(summary, name);
+      credit.replaceWith(details);
+    }
     resolveReady(window.VisatPortal);
     document.dispatchEvent(new CustomEvent('visat:ready', { detail: { mode: mode } }));
   }

@@ -4,47 +4,20 @@ html[data-visat-visual] {
   --ficha-titulo: #132d60;
 }
 
-/* Alinhamento do cabeçalho Notifica VISAT, igual ao Google Sites. */
-html.visat-fichas body > header.nv-topo {
-  padding-inline: max(16px, calc((100% - 1038px) / 2)) !important;
-  justify-content: flex-start !important;
-}
-html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !important; }
-
-
-/* Conclusão: mantém as ações na coluna do formulário, sem sobrepor o índice lateral. */
-@media screen and (min-width:1080px) {
-  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) > .bottom-bar {
-    grid-column: 2 / -1;
-    min-width: 0;
-  }
-  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) > .bottom-bar .bottom-inner {
-    flex-wrap: wrap;
-  }
-}
-
-
-/* Blocos da ficha: rótulos íntegros, menu sem rolagem própria. */
 @media screen {
-  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app > .visat-indice-ficha:not([hidden]) {
-    flex-direction: column; flex-wrap: nowrap; max-height: none !important; height: auto !important; overflow: visible !important;
+  html.visat-fichas body > header.nv-topo {
+    flex-wrap: wrap; justify-content: space-between !important;
+    padding: 10px max(16px, calc((100% - 1120px) / 2)) !important;
   }
-  html[data-visat-visual] .acidente-inline .visat-indice-ficha > button.btn {
-    white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important; flex-wrap: nowrap;
-    text-align: start; width: 100%; max-width: none; font-size: 13px;
-  }
-}
-@media screen and (min-width:1080px) {
+  html.visat-fichas .nv-retornar { display: inline-flex !important; }
   html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) {
-    grid-template-columns: 340px minmax(0, 1fr);
+    display: block !important;
   }
-}
-@media screen and (max-width:1079px), screen and (max-height:440px) {
-  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app > .visat-indice-ficha:not([hidden]) { position: static; width: 100%; }
-}
-/* Em telas estreitas o índice abre sob demanda, antes do agravo e dos campos. */
-.visat-indice-alternar { display: none; }
-@media screen and (max-width: 760px) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app > .visat-indice-ficha:not([hidden]) {
+    position: static; display: flex; flex-direction: column; width: 100%; height: auto; max-height: none; overflow: visible;
+    margin: 8px 0 16px; padding: 0;
+  }
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app > .btn-back-consulta { display: inline-flex !important; min-height: 40px; align-items: center; }
   html[data-visat-visual] .acidente-inline.visat-modelo-final .visat-indice-ficha > .visat-indice-titulo,
   html[data-visat-visual] .acidente-inline .visat-indice-ficha > .visat-indice-alternar[aria-expanded="false"] ~ button.btn {
     display: none;
@@ -144,4 +117,12 @@ html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !importan
     outline: 3px solid #0079b8;
     outline-offset: 2px;
   }
+}
+
+@media screen {
+  html[data-visat-visual] .acidente-inline #mainArea .field-label[data-visat-obrigatorio]::after,
+  html[data-visat-visual] .acidente-inline #mainArea :is(.estrela-legenda,.visat-obrigatorio,.req) { color: #b3261e !important; }
+  html[data-visat-visual] .estrela-legenda { background: #fff; border-radius: 3px; padding-inline: 3px; font-weight: bold; }
+  html[data-visat-visual] #principal :is(#h-perfil,#h-resultado) { border-radius: 12px 12px 0 0; }
+  html[data-visat-visual] .acidente-inline .visat-indice-alternar { border-radius: 10px; }
 }

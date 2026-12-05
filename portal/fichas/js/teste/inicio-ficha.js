@@ -1122,7 +1122,11 @@ window.aplicarLayoutRascunho = function(root) {
     const evolucao = root.querySelector('[data-chips="evolucao"]');
     if (!cat || !evolucao) return;
     const caixaCat = caixaDe(cat), caixaEvolucao = caixaDe(evolucao);
-    if (caixaCat && caixaEvolucao && !caixaCat.contains(evolucao)) caixaEvolucao.after(caixaCat);
+    if (caixaCat && caixaEvolucao && !caixaCat.contains(evolucao)) {
+      const cias = root.querySelector('[data-key="cias"]')?.parentElement;
+      const aviso = root.querySelector('[data-visat-aviso-cat]');
+      caixaEvolucao.after(...[caixaCat, cias, aviso].filter(Boolean));
+    }
   })();
   // Pesos de largura: campos de texto longo ganham mais espaço na linha.
   [['[data-key="ocupacao"]', 2], ['[data-key="ocupacaoAnterior"]', 2], ['#sinan-nome', 2], ['#sinan-mae', 2], ['#sinan-logr', 2],
@@ -1227,7 +1231,7 @@ window.aplicarLayoutRascunho = function(root) {
 
 // Reuse original chip events and state while presenting the approved dropdowns.
 // Também em lista: "Há ou houve outros trabalhadores com a mesma doença no local de trabalho?" (rótulo longo, opções curtas).
-const chavesEmLista = new Set(['sexo', 'gestante', 'raca', 'comoOcorreu', 'local', 'tipoRuido', 'regime']);
+const chavesEmLista = new Set(['zona', 'sexo', 'gestante', 'raca', 'comoOcorreu', 'local', 'tipoRuido', 'regime']);
 const resultadosExame = new Set(['sorAntiHIV', 'sorHBsAg', 'sorAntiHBs', 'sorAntiHCV',
   'fonteHBsAg', 'fonteAntiHBc', 'fonteAntiHBs', 'fonteAntiHIV', 'fonteAntiHCV']);
 const respostasPadrao = new Set(['sim', 'não', 'ignorado', 'não se aplica']);
@@ -1695,12 +1699,13 @@ const revisaoVisat = (() => {
       'Tipo de documento', ['CNPJ','CPF','CAEPF']);
     tipo.options[0].remove();
     tipo.options[1].text = 'CPF (empregador pessoa física)';
+    tipo.options[2].text = 'Cadastro do empregador';
     tipo.parentElement.classList.add('visat-dado-interno');
     const doc = criarCampo(area, grade, principal ? 'cnpjPrincipal' : 'cnpj', 'CNPJ');
     const aviso = avisar(doc, 'avisoDocumento');
     function checar() {
       const rotulo = tipo.value || 'CNPJ';
-      const erro = doc.value.trim() && !documentoValido(doc.value, rotulo) ? rotulo + ' inválido. Confira o documento informado.' : '';
+      const erro = doc.value.trim() && !documentoValido(doc.value, rotulo) ? 'Documento inválido. Confira os dígitos.' : '';
       aviso.textContent = erro;
       doc.setAttribute('aria-invalid', String(Boolean(erro)));
       return erro;
@@ -1724,7 +1729,7 @@ const revisaoVisat = (() => {
       doc.dataset.tipoDocumento = tipo.value.toLowerCase();
       doc.placeholder = cpf ? '000.000.000-00' : '00.000.000/0000-00';
       doc.inputMode = cpf ? 'numeric' : 'text';
-      doc.parentElement.querySelector('label').textContent = cpf ? 'CPF do empregador pessoa física' : tipo.value;
+      doc.parentElement.querySelector('label').textContent = cpf ? 'CPF do empregador pessoa física' : tipo.value === 'CAEPF' ? 'Documento do empregador' : tipo.value;
       formatar();
       checar();
     }
@@ -2150,7 +2155,7 @@ const revisaoVisat = (() => {
     busca.dataset.buscaUnificada = '';
     busca.className = 'input input-lg';
     busca.autocomplete = 'off';
-    busca.placeholder = 'CNPJ, CPF ou CAEPF';
+    busca.placeholder = 'CNPJ ou CPF';
     const rotulo = document.createElement('label');
     rotulo.htmlFor = busca.id;
     rotulo.className = 'field-label';
@@ -2190,7 +2195,7 @@ const revisaoVisat = (() => {
       escolhas.hidden = modo !== 'confirmar';
       pendencia = ['invalido','nome'].includes(modo) ? 'Número inválido. Confira os dígitos.' :
         modo === 'incompleto' ? 'Documento incompleto' :
-        modo === 'confirmar' ? 'Confirme o tipo do documento.' : '';
+        modo === 'confirmar' ? 'Este documento é um CNPJ?' : '';
       estado.textContent = pendencia;
       busca.setAttribute('aria-invalid',String(Boolean(pendencia)));
       if (modo === 'CPF' || modo === 'CAEPF' || modo === 'CNPJ') {
@@ -2203,7 +2208,7 @@ const revisaoVisat = (() => {
     for (const t of ['CNPJ','CAEPF']) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = t;
+      b.textContent = t === 'CNPJ' ? 'Sim' : 'Não';
       b.addEventListener('click',()=>tratar(t));
       escolhas.append(b);
     }
@@ -2232,11 +2237,11 @@ const revisaoVisat = (() => {
 
     const rotulosFicha = !principal && area.closest('[data-visat-ficha-digital]');
     const nome = criarCampo(area, grade, principal ? 'empresaPrincipal' : 'empresa',
-      rotulosFicha ? 'Nome Empresa ou Empregador' : 'Nome da empresa ou empregador');
+      rotulosFicha ? 'Nome da empresa ou empregador' : 'Nome da empresa ou empregador');
     nome.placeholder = 'Nome fantasia ou razão social';
     const doc = documento(area, complementos, principal);
     doc.parentElement.classList.add('visat-documento-armazenado');
-    entradaDocumento(grade, doc, rotulosFicha ? 'Registro/ CNPJ ou CPF' : 'CNPJ');
+    entradaDocumento(grade, doc, 'CNPJ ou CPF');
     const cnae = atividade(area, grade, complementos, principal, doc, rotulosFicha ? 'Atividade Econômica (CNAE)' : 'CNAE');
     const adicionais = document.createElement('div');
     adicionais.className = 'visat-empregador-adicionais';
@@ -2265,9 +2270,10 @@ const revisaoVisat = (() => {
         doc.addEventListener('visat:cadastro-empregador', () => { info.parentElement.hidden = !info.value; });
       }
     }
-    endereco(area, grade, principal ? 'Principal' : 'Emp', principal ? 'da empresa principal' : 'da empresa',
+    if (principal) return adicionais;
+    endereco(area, grade, 'Emp', 'da empresa',
       complementos, rotulosFicha ? 'Município/UF local de trabalho' : 'Município – UF');
-    const tel = criarCampo(area, complementos, principal ? 'telPrincipal' : 'telEmp','Telefone da empresa');
+    const tel = criarCampo(area, complementos, 'telEmp','Telefone da empresa');
     tel.type = 'tel';
     return adicionais;
   }
@@ -2278,8 +2284,6 @@ const revisaoVisat = (() => {
     const terceirizada = criarCampo(area, complementos, 'terceirizada','Empregador terceirizado?', ['Sim','Não','Não se aplica','Ignorado']);
     const principal = criarSecao(grupo, 'principal', 'Empresa principal (contratante)', 'terceirizada=Sim');
     empresa(area, principal, true);
-    const pergunta = criarCampo(area, complementos, 'localTrabalhoDiferente',
-      'O local de trabalho é diferente do endereço da empresa? (obra, posto de serviço, filial)', ['Sim','Não']);
     if (area.closest('[data-visat-ficha-digital]')) {
       const codigos = { Sim: 1, 'Não': 2, 'Não se aplica': 3, Ignorado: 9 };
       for (const opcao of terceirizada.options) {
@@ -2288,18 +2292,7 @@ const revisaoVisat = (() => {
     } else {
       botoesVinculo(terceirizada);
     }
-    botoesVinculo(pergunta);
-    const local = criarSecao(grupo, 'local', 'Local efetivo de trabalho', 'localTrabalhoDiferente=Sim');
-    endereco(area, local, 'LocalTrabalho', 'do local efetivo de trabalho');
-    for (const [seletor, grade] of [[terceirizada, principal],[pergunta,local]]) {
-      seletor.addEventListener('change', () => {
-        if (seletor.value !== 'Sim') return;
-        const uf = grade.querySelector('select[data-key^="uf"]');
-        if (uf && !uf.value) { uf.dataset.visatPadrao = '1'; atualizar(uf,'SC'); }
-        const tipo = grade.querySelector('select[data-key^="tipoDocumento"]');
-        if (tipo && !tipo.value) atualizar(tipo,'CNPJ');
-      });
-    }
+
   }
 
   function validar(raiz) {
@@ -2462,7 +2455,12 @@ function aplicarAjustesVisat(root, options) {
   // 3. CAT = Não: orientação com o caminho oficial.
   root.querySelectorAll('[data-chips="cat"]').forEach(grupo => {
     const caixa = grupo.parentElement;
-    if (caixa.nextElementSibling?.matches('[data-visat-aviso-cat]')) return;
+    const cias = criarCampo('cias', 'CIAS emitida? (estatutário da PMF)', 'text', ['Sim', 'Não', 'Não se aplica', 'Ignorado']);
+    cias.dataset.visatOpcional = '';
+    cias.dataset.showIn = 'situacao=Servidor público estatutário|Ignorado';
+    cias.hidden = true;
+    cias.querySelector('select').dataset.summary = 'CIAS emitida (PMF)';
+    caixa.after(cias);
     caixa.after(novoBloco(`<div data-show-when="cat=Não" hidden data-visat-aviso-cat class="highlight-box">
       <p><strong>A CAT ainda pode ser feita.</strong> Se a empresa não registrou, o próprio trabalhador, um familiar, o sindicato, o médico ou uma autoridade pública podem registrar. Nesses casos não há prazo, e o serviço é gratuito.</p>
       <details><summary>Saiba mais</summary><p>A CAT registra o acidente ou a doença do trabalho no INSS. A empresa deve comunicar até o dia útil seguinte (imediatamente em caso de óbito). Na falta da empresa, outras pessoas podem registrar, sem prazo (Lei 8.213/1991, art. 22, § 2º). Canais: Meu INSS (gov.br/meuinss) e telefone 135. Vale para segurados do INSS (empregado, avulso, doméstico); servidor estatutário segue o regime próprio (“Não se aplica”).</p></details>
@@ -4040,7 +4038,7 @@ const tituloSaida = confirmarSaida.querySelector('h2');
 tituloSaida.id = 'visat-titulo-voltar';
 tituloSaida.textContent = 'Descartar o preenchimento?';
 confirmarSaida.setAttribute('aria-labelledby', tituloSaida.id);
-confirmarSaida.querySelector('p').textContent = 'Ao voltar à consulta, os dados desta ficha serão apagados.';
+confirmarSaida.querySelector('p').textContent = 'Ao sair, os dados digitados nesta ficha serão descartados.';
 const continuarPreenchendo = confirmarSaida.querySelector('[data-dialog-close]');
 continuarPreenchendo.textContent = 'Continuar preenchendo';
 continuarPreenchendo.autofocus = true;
@@ -4048,16 +4046,25 @@ continuarPreenchendo.addEventListener('click', () => confirmarSaida.close());
 const descartar = confirmarSaida.querySelector('#btnConfirmaNova');
 descartar.removeAttribute('id');
 descartar.textContent = 'Descartar e voltar';
+let destinoSaida = onVoltar;
 descartar.addEventListener('click', () => {
   confirmarSaida.close();
-  onVoltar();
+  destinoSaida();
 });
 dlg.after(confirmarSaida);
 let valoresIniciais;
-voltarConsulta.addEventListener('click', () => {
+function confirmarDescarte(destino) {
   persistInputs();
-  if (JSON.stringify(state.values) === valoresIniciais) onVoltar();
-  else confirmarSaida.showModal();
+  if (JSON.stringify(state.values) === valoresIniciais) return false;
+  destinoSaida = destino;
+  confirmarSaida.showModal();
+  return true;
+}
+root.addEventListener('visat:antes-de-sair', evento => {
+  if (confirmarDescarte(evento.detail)) evento.preventDefault();
+});
+voltarConsulta.addEventListener('click', () => {
+  if (!confirmarDescarte(onVoltar)) onVoltar();
 });
 root.querySelector('#btnNova').addEventListener('click', () => dlg.showModal());
 root.querySelector('#btnConfirmaNova').addEventListener('click', () => {
@@ -4112,7 +4119,8 @@ getScreens().slice(0, TOTAL).forEach((tela, indice) => {
 });
 adicionarAtalho('Conclusão', btnContinuar);
 if (indiceLateralReplica) indiceFicha.querySelector('.btn')?.setAttribute('aria-current', 'location');
-area.before(indiceFicha);
+voltarConsulta.textContent = '← Voltar à seleção de agravos';
+area.before(voltarConsulta, indiceFicha);
 restoreInputs();
 // A primeira digitação já precisa encontrar os ouvintes da busca, mesmo antes do observador da página.
 window.visatMontarCadastroEmpregador?.(root);
@@ -4755,8 +4763,7 @@ return root;
 
     },
     'form-voz-template'(root) {
-      rotulo(root, 'sintomas', 'Sinais e sintomas vocais', 'Ex.: disfonia, rouquidão, cansaço vocal, dor ao falar, perda de voz');
-      remover(root, 'observacoes');
+      for (const chave of ['sintomas', 'historicoVocal', 'exposicaoVocal', 'observacoes']) remover(root, chave);
     }
   };
 
@@ -4771,12 +4778,21 @@ return root;
     const ajuste = especificos ? AJUSTES[options && options.templateId] : null;
     try {
       if (ajuste) ajuste(root);
-      // Doenças: orientação do texto final.
-      if (options && options.templateId !== 'form-acidente-template' && options.templateId !== 'form-biologico-template') {
-        const d = campo(root, 'descricaoRascunho');
-        if (d) d.placeholder = 'História ocupacional e clínica, exposição, relação com o trabalho e outras informações.';
-      }
       reducoesComuns(root, options);
+      const dicas = {
+        'form-acidente-template': 'Descreva a atividade, o que ocorreu e o objeto ou agente envolvido.',
+        'form-biologico-template': 'Como ocorreu a exposição? Acrescente detalhes do material e do atendimento.',
+        'form-cancer-template': 'Descreva as atividades, os agentes de exposição e a história do caso.',
+        'form-dermatose-template': 'Descreva as lesões, os produtos utilizados e as tarefas relacionadas.',
+        'form-voz-template': 'Descreva a queixa vocal, o uso da voz no trabalho e os tratamentos realizados.',
+        'form-lerdort-template': 'Descreva os sintomas e as tarefas ou movimentos relacionados.',
+        'form-pair-template': 'Descreva a exposição a ruído e as alterações auditivas relatadas.',
+        'form-pneumo-template': 'Descreva a exposição a poeiras e a evolução dos sintomas.',
+        'form-mental-template': 'Descreva a queixa, as condições de trabalho e a evolução do caso.'
+      };
+      const acidente = options?.templateId === 'form-acidente-template';
+      const descricao = campo(root, acidente ? 'atividade' : 'descricaoRascunho');
+      if (descricao) descricao.placeholder = options?.obito ? 'Descreva o acidente, as circunstâncias do óbito e o atendimento recebido.' : dicas[options?.templateId] || '';
       // Layout em grade de 4 colunas: blocos comuns, 1a e, nos demais campos, largura padronizada.
       const inicioSintomas = root.querySelector('[data-key="inicioSintomas"]:not([data-visat-data-referencia])');
       const datas = [['#sinan-data-notif', 1], ['[data-visat-data-referencia]', 1]];
@@ -8232,7 +8248,6 @@ return root;
   // Lista da VISAT (05/12/2026): ordem e nomes definidos pela equipe; a definição continua a do catálogo.
   const AGRAVOS_VISAT = [
     ['1-a-acidente-de-trabalho', 'Acidente de trabalho'],
-    ['1-j-obito-por-acidente-de-trabalho', 'Óbito relacionado ao trabalho'],
     ['1-b-acidente-de-trabalho-com-exposicao-a-material-biologico', 'Acidente de trabalho com exposição a material biológico'],
     ['1-f-lesoes-por-esforcos-repetitivos-dort', 'LER/DORT – lesões e distúrbios osteomusculares'],
     ['1-g-perda-auditiva-relacionada-ao-trabalho', 'PAIR – perda auditiva induzida por ruído'],
@@ -8240,7 +8255,8 @@ return root;
     ['1-d-dermatose-ocupacionais', 'Dermatose ocupacional'],
     ['1-h-pneumoconioses-relacionadas-ao-trabalho', 'Pneumoconiose'],
     ['1-c-cancer-relacionado-ao-trabalho', 'Câncer relacionado ao trabalho'],
-    ['1-e-disturbio-de-voz-relacionado-ao-trabalho', 'Distúrbio de voz relacionado ao trabalho']
+    ['1-e-disturbio-de-voz-relacionado-ao-trabalho', 'Distúrbio de voz relacionado ao trabalho'],
+    ['1-j-obito-por-acidente-de-trabalho', 'Óbito relacionado ao trabalho']
   ];
   const posicaoVisat = (id) => AGRAVOS_VISAT.findIndex(([chave]) => chave === id);
 
@@ -8922,13 +8938,19 @@ return root;
     return formulariosExtraProntos;
   }
 
-  document.querySelector('.nv-retornar')?.addEventListener('click', (evento) => {
-    const sairDaFicha = document.body.classList.contains('modo-formulario-acidente')
-      && document.querySelector('#resultado [data-voltar-consulta]');
-    if (!sairDaFicha) return;
-    evento.preventDefault();
-    sairDaFicha.click();
-  });
+  document.addEventListener('click', evento => {
+    if (evento.defaultPrevented || evento.button || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+    const link = evento.composedPath().find(el => el.matches?.('a[href]'));
+    if (!link || link.target === '_blank' || !link.closest('.nv-topo') && !evento.composedPath().some(el => el.matches?.('[data-visat-moldura="rodape"]'))) return;
+    const ficha = document.querySelector('#resultado .acidente-inline');
+    if (!ficha) return;
+    const sair = () => {
+      if (link.target === '_top') window.open(link.href, '_top');
+      else window.location.assign(link.href);
+    };
+    const consultar = new CustomEvent('visat:antes-de-sair', {cancelable: true, detail: sair});
+    if (!ficha.dispatchEvent(consultar)) evento.preventDefault();
+  }, true);
 
   async function iniciar() {
     renderizarPerfis();

@@ -40,7 +40,7 @@
   cursor: pointer;
 }
 /* A marca aparece na abertura; o link Início permanece no menu. */
-.site-link, .menu-identidade { display: none; }
+.site-link { display: none; }
 .menu-fixo, .bar .nav { background: var(--menu-azul); color: #fff; }
 .nav {
   display: flex;
@@ -48,7 +48,7 @@
   gap: 2px;
   width: 100%;
   margin: 0;
-  padding: var(--visat-menu-topo, 16px) 0 16px;
+  padding: 0;
 }
 .nav[hidden], .nav .nav-filhas[hidden] { display: none; }
 .nav a {
@@ -107,23 +107,24 @@
 }
 .crumb a { color: #0079B8; text-underline-offset: .18em; }
 .nav-toggle:focus-visible, .crumb a:focus-visible { outline: 2px solid #007198; outline-offset: 3px; }
-@media (min-width: 800px) { .bar { display: none; } }
-@media (max-width: 799px) {
-  .bar .nav { padding: 8px 0 12px; }
-  .bar .nav a { padding-inline-start: 24px; }
-  .bar .nav .nav-filhas a { padding-inline-start: 42px; }
+
+.bar { background: var(--menu-azul); }
+.nav-toggle { background: transparent; color: white; padding-inline: 10px; }
+.bar-inner, .nav, .crumb { width: min(100%, 1200px); margin-inline: auto; padding-inline: clamp(16px, 2.4vw, 32px); }
+.nav { padding-bottom: 8px; }
+.nav-secao { flex-wrap: wrap; }
+.nav-secao > button { position: static; flex: 0 0 44px; }
+.nav-secao > a { padding-inline-end: 0; }
+.nav-filhas { flex-basis: 100%; background: #163b66; }
+@media (min-width:1120px) {
+  .bar-inner { display: none; }
+  .bar .nav { flex-direction: row; align-items: stretch; justify-content: space-between; min-height: 52px; padding-block: 0; }
+  .nav a { padding: 8px 9px; border-inline-start: 0; border-bottom: 3px solid transparent; font-size: .94rem; }
+  .nav a[aria-current=page] { border-bottom-color: #92cede; }
+  .nav-secao { flex-wrap: nowrap; }
+  .nav-secao > a { padding-inline-end: 0; height: 100%; }
+  .nav-secao > button { flex-basis: 32px; width: 32px; }
+  .nav .nav-filhas { position: absolute; z-index: 12; top: 100%; left: 0; width: 238px; border-radius: 0 0 8px 8px; box-shadow: 0 5px 12px #10274030; }
+  .nav .nav-filhas a { padding-inline: 16px; }
 }
 @media print { :host { display: none; } }
-
-@media screen and (min-width: 800px) {
-  :host-context(html[data-modo="replica"]) .notice { padding-block: .15rem; }
-  :host-context(html[data-modo="replica"]) .nav a {
-    padding-block: 6px;
-    padding-inline-start: 23px;
-    font-size: .85rem;
-  }
-  :host-context(html[data-modo="replica"]) .nav .nav-filhas a {
-    padding-inline-start: 39px;
-    font-size: .8rem;
-  }
-}

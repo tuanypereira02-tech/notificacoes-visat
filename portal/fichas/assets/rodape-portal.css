@@ -9,12 +9,13 @@
 *, *::before, *::after { box-sizing: border-box; }
 footer { background: var(--portal-titulo, #0A1F5C); }
 .rodape-conteudo {
-  width: min(100%, 76rem);
+  width: min(100%, 1200px);
   margin: 0 auto;
-  padding: 28px clamp(14px, 3.4vw, 42px) 18px;
+  padding: 18px clamp(16px, 2.4vw, 32px) 14px;
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, .85fr) minmax(0, 1fr);
-  gap: 20px clamp(18px, 4vw, 54px);
+  position: relative;
+  gap: 10px clamp(18px, 4vw, 54px);
   align-items: start;
 }
 .rodape-conteudo > * { min-width: 0; overflow-wrap: break-word; }
@@ -27,8 +28,8 @@ footer { background: var(--portal-titulo, #0A1F5C); }
 .identificacao p { margin: 0; color: #e0ebf4; font-size: .9rem; }
 .foto-rodape {
   display: block;
-  margin-top: 16px;
-  width: min(100%, 320px);
+  margin-top: 9px;
+  width: min(100%, 190px);
   height: auto;
   aspect-ratio: 3 / 1;
   border-radius: 8px;
@@ -39,9 +40,9 @@ ul { list-style: none; margin: 0; padding: 0; }
 a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 36px;
   max-width: 100%;
-  padding-block: 8px;
+  padding-block: 5px;
   color: #fff;
   font-size: .93rem;
   text-decoration: underline;
@@ -50,16 +51,18 @@ a {
 }
 a:hover, a:focus-visible { color: #fff; text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius: 2px; }
-.credito {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, .24);
-  color: #e0ebf4;
-  font-size: .83rem;
+.credito { position: absolute; inset-inline-end: clamp(16px, 2.4vw, 32px); bottom: 10px; font-size: .875rem; }
+.credito summary { cursor: pointer; list-style: none; display: grid; place-content: center; width: 36px; height: 36px; color: #d7e4f0; font: 20px/1 Arial,sans-serif; }
+.credito summary::-webkit-details-marker { display: none; }
+.credito summary:focus-visible { outline: 2px solid #92cede; }
+.credito > span, .credito:not([open]) summary:is(:hover,:focus-visible)::after {
+  position: absolute; inset-inline-end: 100%; bottom: 0; white-space: nowrap; background: #fff;
+  color: #142d54; border-radius: 5px; padding: 8px 12px; font: 500 14px/1.4 Roboto,Arial,sans-serif;
 }
+.credito:not([open]) summary:is(:hover,:focus-visible)::after { content: attr(data-autoria); }
 @media (max-width: 720px) {
   .rodape-conteudo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+  .rodape-conteudo { padding-bottom: 46px; }
   .identificacao { grid-column: 1 / -1; }
 }
 @media (max-width: 380px) {

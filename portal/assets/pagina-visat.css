@@ -22,38 +22,6 @@ html.visat-replica-nativa > body { display:block !important; margin:0; height:au
 .visat-replica-nativa .tabela table { width:100%; min-width:0; table-layout:fixed; }
 .visat-replica-nativa .tabela :is(td,th) { overflow-wrap:anywhere; }
 
-/* A coluna do menu participa do mesmo layout que as páginas e as fichas. */
-[data-visat-navegacao] { display: none; }
-@media screen and (min-width: 800px) {
-  html.visat-replica-nativa > body.visat-com-menu {
-    display: grid !important;
-    grid-template-columns: 250px minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto;
-    align-items: start;
-    min-height: 100vh !important;
-    padding-inline: 0 !important;
-  }
-  html.visat-replica-nativa.visat-fichas > body.visat-com-menu {
-    grid-template-rows: auto auto 1fr auto auto;
-  }
-  .visat-com-menu > * { grid-column: 2; min-width: 0; }
-  .visat-com-menu > [data-visat-navegacao] {
-    display: block;
-    width: 100%;
-    grid-column: 1;
-    grid-row: 1 / -1;
-    align-self: stretch;
-    background: var(--portal-titulo, #0A1F5C);
-  }
-  .visat-com-menu > .replica-conteudo,
-  .visat-com-menu > main#principal {
-    box-sizing: border-box;
-    max-width: 100%;
-  }
-}
-
-@media screen and (min-width: 800px) {
-  html.visat-replica-nativa[data-modo="replica"] > body.visat-com-menu {
-    grid-template-columns: clamp(196px, 16vw, 220px) minmax(0, 1fr);
-  }
+html.visat-replica-nativa .replica-conteudo {
+  width: min(100%, 1200px); padding-inline: clamp(16px, 2.4vw, 32px);
 }

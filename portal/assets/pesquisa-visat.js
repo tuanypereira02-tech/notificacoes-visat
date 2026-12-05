@@ -7,6 +7,7 @@
   }
 
   function initialize() {
+    if (!document.documentElement.matches('.visat-inicio')) return;
     var portal = window.VisatPortal;
     if (!portal || !document.body || document.querySelector('.visat-pesquisa')) return;
     var target = document.querySelector('.replica-conteudo') || document.querySelector('main');
