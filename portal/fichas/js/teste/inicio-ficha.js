@@ -8743,7 +8743,7 @@ return root;
       if (!replica) painel.appendChild(criarLinha('p', `Direcionamento para ${rotuloAgravo(agravo)}`, 'resultado-painel-titulo'));
       const instrucao = criarLinha('p', '', 'resultado-painel-texto');
       if (replica || envioReplica) {
-        instrucao.textContent = 'Preencha a ficha. Ao concluir, revise os dados e confirme o envio para receber o protocolo.';
+        instrucao.textContent = 'Ao concluir, revise os dados e confirme o envio para receber o protocolo.';
       } else if (window.VisatProtocolo) {
         instrucao.textContent = 'Preencha a ficha com dados fictícios. Ao concluir, revise os dados e confirme o envio para receber o protocolo.';
       } else {
@@ -8934,7 +8934,8 @@ return root;
         ? catalogo.filter((agravo) => agravo.id === grupoVisatId || agravo.grupoId === grupoVisatId)
         : catalogo;
       const notaFluxoVe = $('#nota-fluxo-ve');
-      if (notaFluxoVe) notaFluxoVe.hidden = !escopoVisat;
+      // Lista "Fichas do Sinan" retirada desta página (05/12/2026); o lugar dela será definido depois.
+      if (notaFluxoVe) notaFluxoVe.hidden = true;
       estado.direcionamentos = direcionamentos && typeof direcionamentos === 'object' ? direcionamentos : {};
       renderizarListaAgravos();
       // Ficha em página própria do Google Sites (rolagem única): ?ficha=1a abre direto o formulário,
