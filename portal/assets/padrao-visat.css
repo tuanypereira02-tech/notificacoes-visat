@@ -59,7 +59,7 @@ html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa form {
 
 @media screen and (min-width: 800px) {
   html[data-modo="replica"] .visat-pesquisa { padding-block: 4px; }
-  html[data-modo="replica"] .replica-conteudo { padding-block: 16px 20px !important; }
+  html[data-modo="replica"] .replica-conteudo { padding-block: 12px 18px !important; }
   @layer identidade-portal {
     html[data-modo="replica"] .visat-pesquisa input[type="search"] { font-size: .85rem !important; }
     html[data-modo="replica"] .visat-pesquisa button { font-size: .78rem !important; }
