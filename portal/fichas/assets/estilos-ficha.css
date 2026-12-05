@@ -2480,6 +2480,55 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   }
 }
 
+/* Identificação da ficha 1a, no mesmo lugar do resumo do agravo. */
+@media screen {
+  #mainArea .visat-cabecalho-acidente {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 14px 16px;
+    border: 1px solid #d5dfe5;
+    border-inline-start: 4px solid #9fc8da;
+    border-radius: 14px;
+    background: white;
+    color: #132d60;
+  }
+
+  #mainArea .visat-cabecalho-acidente h2 {
+    margin: 0;
+    color: inherit !important;
+    font: 700 21px/1.25 Roboto, Arial, sans-serif !important;
+    text-transform: uppercase;
+  }
+
+  #mainArea .visat-cabecalho-acidente p {
+    margin: 0;
+    font: 400 14px/1.4 Roboto, Arial, sans-serif;
+  }
+
+  #mainArea .visat-cabecalho-acidente p:first-of-type {
+    color: #505b65;
+    font-size: 13px;
+  }
+
+  #mainArea .screen:has(> .visat-cabecalho-acidente) > .draft-card-head {
+    background: #142f63;
+  }
+
+  #mainArea .screen:has(> .visat-cabecalho-acidente) {
+    --r-campo: #d4dfe5;
+    --ficha-replica-foco: #172e5a;
+  }
+
+  #mainArea .screen:has(> .visat-cabecalho-acidente) .field-label {
+    color: #132d60 !important;
+  }
+
+  #mainArea .screen:has(> .visat-cabecalho-acidente) [data-visat-obrigatorio]::after {
+    color: #a42b24;
+  }
+}
+
 /* Densidade da ficha em homologação. Os campos seguem a ordem e a visibilidade do modelo. */
 .visat-teste-compacto .acidente-inline.visat-modelo-final {
   --r-gap-y: 11px;

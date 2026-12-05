@@ -4276,7 +4276,15 @@ return root;
     // 1. Linha de título no lugar de tipo, agravo e CID-10 do agravo.
     const tipo = porId('sinan-tipo'), agravo = porId('sinan-agravo'), cid = porId('sinan-cidAgravo');
     const gerais = (agravo || tipo)?.closest('.screen');
-    if (gerais && !gerais.querySelector('[data-visat-titulo-agravo]')) {
+    const cartaoAcidente = document.documentElement.dataset.envioProtocolo === 'replica'
+      && options?.templateId === 'form-acidente-template' && !options.obito;
+    if (cartaoAcidente) {
+      const cabecalho = document.getElementById('identificacao-acidente-replica').content.cloneNode(true);
+      cabecalho.querySelector('[data-agravo]').textContent = agravo.value;
+      cabecalho.querySelector('[data-cid]').textContent = cid.value;
+      cabecalho.querySelector('[data-tipo]').textContent = tipo.value;
+      gerais.querySelector('.field-group').before(cabecalho);
+    } else if (gerais && !gerais.querySelector('[data-visat-titulo-agravo]')) {
       const linha = document.createElement('p');
       linha.className = 'visat-titulo-agravo';
       linha.dataset.visatTituloAgravo = '';
