@@ -123,7 +123,7 @@
   try {
     localStorage.removeItem('visat-replica-observacoes-cache');
     localStorage.removeItem('visat-replica-observacoes-autor');
-  } catch (e) {} var pagina = location.pathname.replace(/^\/+/, '') || 'index.html'; var titulo = document.title || pagina; var lista = [], estado = 'Carregando…', gravando = false, revisao = 0; function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } } try { lista = JSON.parse(ls(CACHE) || '[]'); } catch (e) { lista = []; } function guardar(l) { lista = l || []; ls(CACHE, JSON.stringify(lista)); desenhar(); } function receber(r) { return r.json().then(function (j) { if (!r.ok || !j.ok || !Array.isArray(j.obs)) throw new Error(j.erro || 'erro'); servidorAtualizado = j.versaoObservacoes === 2; return j.obs.map(function (registro) {
+  } catch (e) {} var pagina = location.pathname.replace(/^\/+/, '') || 'index.html'; var titulo = document.title || pagina; var lista = [], estado = 'Carregando…', gravando = false, revisao = 0; function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } } try { lista = JSON.parse(ls(CACHE) || '[]'); } catch (e) { lista = []; } function guardar(l) { lista = l || []; ls(CACHE, JSON.stringify(lista)); desenhar(); } function receber(r) { return r.json().then(function (j) { if (!r.ok || !j.ok || !Array.isArray(j.obs)) throw new Error(j.erro || 'erro'); servidorAtualizado = [2, 3].includes(j.versaoObservacoes); servidorSituacoes = j.versaoObservacoes === 3; return j.obs.map(function (registro) {
         var publico = Object.assign({}, registro);
         delete publico.autor;
         return publico;
@@ -167,7 +167,7 @@
   const nomesPaginas = {'index':'Início','como-notificar':'Como notificar','notificacao':'Como notificar','consulta-sites':'Como notificar','acidentes':'Acidentes de trabalho','doencas':'Doenças relacionadas ao trabalho','denuncias':'Denúncias','inspecoes':'Inspeções','legislacao':'Legislação','materiais':'Materiais e cursos','contatos':'Contatos','dados':'Dados e indicadores','conheca':'Conheça a VISAT'};
   const resolvidas = new Set(['ajuste','conferido','aprovado','concluido','verificado','feito']);
   const origensAbreviadas = {'Réplica':origens[0], 'Entregue impressa':origens[1]};
-  let codigoResponsavel = '', servidorAtualizado = false, contatos, hashAberto = '';
+  let codigoResponsavel = '', servidorAtualizado = false, servidorSituacoes = false, contatos, hashAberto = '';
   let filtroAtual = 'Todas', colegaAtual = '', alteradas = new Set();
   const avisoMudancas = document.createElement('button');
   const painelEquipe = document.createElement('dialog');
@@ -252,6 +252,10 @@
     }).catch(()=>{ contatos=null; return []; });
     return contatos;
   }
+  const situacoesEditora = {
+    revisao:'Em revisão', deferido:'Deferida', parcial:'Parcial', ajuste:'Implementada',
+    feito:'Feito', aprovado:'Aprovado', verificado:'Conferida', pendente:'Precisa de qualificação'
+  };
   function situacao(o) {
     const s = classificarObservacao(o);
     const rotulos = {ajuste:'Implementada',conferido:'Conferida',aprovado:'Aprovada',concluido:'Concluída',verificado:'Conferida',feito:'Realizada',parcial:'Parcial',deferido:'Deferida',pendente:'Precisa de qualificação',revisao:'Em revisão'};
@@ -332,6 +336,12 @@
       const d=dadosPublicos(o),item=el('article'),b=botaoAcao('Ir ao comentário',()=>localizar(o));
       b.dataset.foco='ir-'+numeroDe(o);
       item.append(el('strong','Nº '+numeroDe(o)+' · '+nomePagina(o)),el('div',situacao(principalDe(o))+' · Sugestão de: '+(d.nome||'não informado'),'vo-meta'),el('p',d.texto),b);
+      if (codigoResponsavel) {
+        item.append(botaoAcao('Editar',()=>{painelEquipe.close();abrirCaixa(0,0,o,true);}));
+        if (servidorSituacoes) item.append(botaoAcao('Atualizar situação',()=>{
+          painelEquipe.close();abrirCaixa(0,0,principalDe(o),'situacao');
+        }));
+      }
       corpo.append(item);
     }
     if (!exibidas.length) corpo.append(el('p',estado.includes('conexão') ? estado : 'Nenhuma observação nesta seleção.'));
@@ -364,7 +374,7 @@
       e.preventDefault();if(entrar.disabled)return;entrar.disabled=true;
       const codigo=input.value;input.value='';
       try { const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({acao:'validarResponsavel',codigoEdicao:codigo})});
-        const j=await r.json(); if(!r.ok||!j.ok||j.autorizado!==true||j.versaoObservacoes!==2)throw Error();
+        const j=await r.json(); if(!r.ok||!j.ok||j.autorizado!==true||![2, 3].includes(j.versaoObservacoes))throw Error();
         if(!form.isConnected||!painelEquipe.open)return;
         codigoResponsavel=codigo;montarEquipe();
       } catch {aviso.textContent='O servidor não confirmou o código.';entrar.disabled=false;input.focus();}
@@ -392,14 +402,19 @@
       var registro = obs.find(function (o) { return String(o.id) === String(d.id) && o.pagina === d.pagina; });
       if (!registro) throw new Error('Gravação não confirmada');
       if (d.acao === 'editar' && registro.texto !== d.texto) throw new Error('Edição não confirmada');
+      if (d.acao === 'atualizarSituacao' && registro.situacaoEditora !== d.situacao) throw new Error('Situação não confirmada');
       gravando = false;
       fecharCaixa();
       guardar(obs);
-      estado = 'Observação nº ' + numeroDe(registro) + ' salva – sugestão de ' + dadosPublicos(registro).nome;
+      estado = d.acao === 'atualizarSituacao'
+        ? 'Situação da observação nº ' + numeroDe(registro) + ' atualizada.'
+        : 'Observação nº ' + numeroDe(registro) + ' salva – sugestão de ' + dadosPublicos(registro).nome;
       avisarMovimento(estado);
       mostrarNoLocal(principalDe(registro),false);
     }).catch(function () {
-      aviso.textContent = 'Não foi possível confirmar o salvamento. Seu texto continua aqui. Tente novamente.';
+      aviso.textContent = d.acao === 'atualizarSituacao'
+        ? 'Não foi possível confirmar a situação. Reabra o cartão antes de tentar novamente.'
+        : 'Não foi possível confirmar o salvamento. Seu texto continua aqui. Tente novamente.';
       controles.forEach(function (el) { el.disabled = false; });
       gravando = false;
     });
@@ -713,6 +728,7 @@
   }
 
   function classificarObservacao(obs) {
+    if (Object.hasOwn(situacoesEditora, obs.situacaoEditora)) return obs.situacaoEditora;
     var st = registroObservacao(obs);
     if (['feito','aprovado'].includes(obs.situacao)) return obs.situacao;
     if (obs.situacao === 'revisao' && st.replica !== 'parcial') return 'revisao';
@@ -776,7 +792,7 @@
       pino.textContent = numero;
       pino.id='obs-'+numero;
       var situacao = classificarObservacao(obs);
-      var leitura = registro.resolucao ? (window.visatResumoPublico?.status[situacao]?.[1] || '') + ' · ' + registro.titulo + '\n' + registro.local + '\n' + registro.resolucao : (obs.situacao ? (window.visatResumoPublico?.status[situacao]?.join(' ') || '') + ' · ' : '') + dadosPublicos(obs).texto;
+      var leitura = registro.resolucao ? (window.visatResumoPublico?.status[situacao]?.[1] || '') + ' · ' + registro.titulo + '\n' + registro.local + '\n' + registro.resolucao : ((obs.situacaoEditora || obs.situacao) ? (window.visatResumoPublico?.status[situacao]?.join(' ') || '') + ' · ' : '') + dadosPublicos(obs).texto;
       var data = dataObservacao(obs);
       if (data) leitura = data + ' · ' + leitura;
       var ajuste = rotuloDataDeAjuste(registro);
@@ -823,7 +839,7 @@
     fecharCaixa();esconderLeitura();
     const caixa=el('dialog',null,'vo-cartao');
     caixaAberta=caixa;
-    const titulo=obs ? (editar?'Editar observação nº ':'Observação nº ')+numeroDe(obs) : 'Nova observação';
+    const titulo=obs ? (editar==='situacao'?'Atualizar situação da observação nº ':editar?'Editar observação nº ':'Observação nº ')+numeroDe(obs) : 'Nova observação';
     caixa.setAttribute('aria-label',titulo);
     if(obs) caixa.dataset.obsId=obs.id;
     const header=el('header');
@@ -836,7 +852,24 @@
     });
     const chave=obs ? chaveGuardada(obs.id) : novaChaveMovimento();
     const dados=obs ? dadosPublicos(obs) : {nome:'',origem:'',texto:''};
-    if(obs && !editar) {
+    if (editar === 'situacao') {
+      if (!obs || !codigoResponsavel || !servidorSituacoes) { caixaAberta=null;return; }
+      const form=el('form'), select=el('select'), aviso=el('p',null,'vo-aviso');
+      const salvar=el('button','Salvar situação','vo-primario');salvar.type='submit';
+      for(const [valor,rotulo] of Object.entries(situacoesEditora)) select.add(new Option(rotulo,valor));
+      const atual=classificarObservacao(obs);
+      if (!Object.hasOwn(situacoesEditora,atual)) select.add(new Option(situacao(obs),atual),0);
+      select.value=atual;
+      aviso.setAttribute('role','status');
+      form.append(campo('Situação',select),aviso,salvar);
+      form.onsubmit=e=>{
+        e.preventDefault();
+        if (!Object.hasOwn(situacoesEditora,select.value)) {select.focus();return;}
+        enviar({acao:'atualizarSituacao',id:obs.id,pagina:obs.pagina,situacao:select.value,
+          esperadoEditado:String(obs.editado||''),codigoEdicao:codigoResponsavel},caixa);
+      };
+      caixa.append(form);
+    } else if(obs && !editar) {
       const reg=registroObservacao(obs),corpo=el('div',null,'vo-conteudo'),rodape=el('footer');
       corpo.append(el('div',nomePagina(obs)+' · '+situacao(principalDe(obs)),'vo-situacao'),
         el('p','Sugestão de: '+(dados.nome || 'não informado')),el('p','Origem: '+(dados.origem || 'não informada')),
@@ -858,7 +891,7 @@
         corpo.append(d);
       }
       const historico=el('details');historico.append(el('summary','Ver histórico'));
-      const campos={sugestaoDe:'Nome do colega ajustado',origem:'Origem ajustada',texto:'Texto ajustado'};
+      const campos={sugestaoDe:'Nome do colega ajustado',origem:'Origem ajustada',texto:'Texto ajustado',situacao:'Situação atualizada'};
       for(const h of Array.isArray(obs.historico)?obs.historico:[]) {
         const dt=new Date(h.data);
         if(campos[h.campo]&&!Number.isNaN(dt.getTime()))historico.append(el('p',campos[h.campo]+' em '+dt.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})));
@@ -872,6 +905,7 @@
         catch{const link=el('input');link.readOnly=true;link.value=url.href;link.setAttribute('aria-label','Link da observação');retorno.replaceChildren(link);link.focus();link.select();}
       }));
       if(chave||codigoResponsavel)rodape.append(botaoAcao('Editar',()=>abrirCaixa(x,y,obs,true),'vo-primario'));
+      if(codigoResponsavel && servidorSituacoes) rodape.append(botaoAcao('Atualizar situação',()=>abrirCaixa(x,y,principalDe(obs),'situacao')));
       caixa.append(corpo,rodape,retorno);
     } else {
       if(obs && !chave && !codigoResponsavel){caixaAberta=null;return;}

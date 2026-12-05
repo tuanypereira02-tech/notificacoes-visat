@@ -1,12 +1,14 @@
 // Apps Script V8, projeto EXISTENTE da planilha de observações da réplica.
 // Conservar as funções originais sob os nomes obsAnteriorGet_ e obsAnteriorPost_.
 // Ativar o serviço avançado Google Sheets. Ler observacoes-implantacao.md.
-const OBS_COLUNAS = ['sugestao_de', 'origem_sugestao', 'historico_edicoes', 'numero_global'];
+const OBS_COLUNAS = ['sugestao_de', 'origem_sugestao', 'historico_edicoes', 'numero_global', 'situacao_editora'];
 const OBS_ORIGENS = [
   'Réplica (digitada pela pessoa)', 'Entregue impressa ou à mão',
   'Documento de mapeamento', 'Reunião', 'Mensagem (WhatsApp ou e-mail)'
 ];
 const OBS_CAMPOS = ['sugestaoDe', 'origem', 'texto'];
+const OBS_SITUACOES = ['revisao', 'deferido', 'parcial', 'ajuste', 'feito', 'aprovado', 'verificado', 'pendente'];
+const OBS_VERSAO = 3;
 const OBS_PREFIXO = /^\[Sugestão de: ([^\]|\n]+) \| Origem: ([^\]|\n]+)\]\s*/u;
 
 function obsSaida_(objeto) {
@@ -124,7 +126,7 @@ function obsHistorico_(valor) {
   if (!valor) return [];
   const itens = JSON.parse(String(valor));
   if (!Array.isArray(itens)) throw new Error('Histórico inválido');
-  return itens.filter(e => e && OBS_CAMPOS.includes(e.campo) && typeof e.data === 'string')
+  return itens.filter(e => e && (e.campo === 'situacao' || OBS_CAMPOS.includes(e.campo)) && typeof e.data === 'string')
     .map(e => ({campo:e.campo, data:e.data}));
 }
 function obsData_(valor) {
@@ -141,7 +143,8 @@ function obsPublicas_() {
     const meta = obsMetadados_(r);
     // Somente campos expressamente públicos. "autor" é um campo privado do sistema anterior.
     return {id:String(o.id), pagina:o.pagina, titulo:o.titulo, xr:Number(o.xr), y:Number(o.y),
-      texto:String(r.texto || ''), situacao:o.situacao || '', posicaoManual:!!o.posicaoManual,
+      texto:String(r.texto || ''), situacao:o.situacao || '',
+      situacaoEditora:OBS_SITUACOES.includes(r.situacao_editora) ? r.situacao_editora : '', posicaoManual:!!o.posicaoManual,
       criado:obsData_(r.criado), editado:obsData_(r.editado), numero:Number(r.numero_global),
       sugestaoDe:meta.sugestaoDe, origem:meta.origem, historico:obsHistorico_(r.historico_edicoes)};
   }).sort((a,b) => a.numero - b.numero);
@@ -229,8 +232,26 @@ function obsSalvar_(d) {
   if (valores.historico_edicoes.length > 49000) obsErro_('O histórico atingiu o limite desta célula. A responsável deve arquivá-lo antes de continuar.');
   obsGravar_(aba, t.campos, [{linha:existe.linha, valores:valores}]);
 }
+function obsSalvarSituacao_(d) {
+  obsResponsavel_(d.codigoEdicao);
+  if (!OBS_SITUACOES.includes(d.situacao)) obsErro_('Selecione uma situação válida.');
+  const aba = obsAba_(), tabela = obsTabela_(aba), registro = tabela.indice.get(d.id);
+  if (!registro || registro.obj.pagina !== d.pagina ||
+      !obsLegadas_().some(o => String(o.id) === d.id)) obsErro_('Observação indisponível.');
+  const r = registro.obj;
+  if (r.situacao_editora === d.situacao) return;
+  if (d.esperadoEditado !== obsData_(r.editado))
+    obsErro_('A observação mudou durante a edição. Reabra o cartão para conferir.');
+  const agora = new Date().toISOString();
+  const historico = obsHistorico_(r.historico_edicoes);
+  historico.push({campo:'situacao', data:agora});
+  const historicoEditado = JSON.stringify(historico);
+  if (historicoEditado.length > 49000) obsErro_('O histórico atingiu o limite desta célula.');
+  obsGravar_(aba, tabela.campos, [{linha:registro.linha,
+    valores:{situacao_editora:d.situacao, editado:agora, historico_edicoes:historicoEditado}}]);
+}
 function doGet() {
-  try { return obsSaida_({ok:true, versaoObservacoes:2, obs:obsPublicas_()}); }
+  try { return obsSaida_({ok:true, versaoObservacoes:OBS_VERSAO, obs:obsPublicas_()}); }
   catch (e) { return obsSaida_({ok:false, erro:e.publicoObs ? e.message : 'Falha na leitura das observações.'}); }
 }
 function doPost(e) {
@@ -240,7 +261,7 @@ function doPost(e) {
     const d = JSON.parse(corpo);
     if (d.acao === 'validarResponsavel') {
       obsComTrava_(() => obsResponsavel_(d.codigoEdicao));
-      return obsSaida_({ok:true, autorizado:true, versaoObservacoes:2});
+      return obsSaida_({ok:true, autorizado:true, versaoObservacoes:OBS_VERSAO});
     }
     if (d.acao === 'mover') {
       // A implantação anterior conserva a regra de movimento da equipe. Nenhuma outra ação é delegada.
@@ -254,11 +275,13 @@ function doPost(e) {
         const r = t.indice.get(p.id);
         if (r && obsPossuiChave_(r.obj,p.chaveMovimento)) permitidos.add(p.id);
       }
-      return obsSaida_({ok:true, versaoObservacoes:2, obs:obsPublicas_().filter(o => permitidos.has(o.id))});
+      return obsSaida_({ok:true, versaoObservacoes:OBS_VERSAO, obs:obsPublicas_().filter(o => permitidos.has(o.id))});
+    } else if (d.acao === 'atualizarSituacao') {
+      obsComTrava_(() => obsSalvarSituacao_(d));
     } else if (d.acao === 'criar' || d.acao === 'editar') {
       obsComTrava_(() => obsSalvar_(d));
     } else { obsErro_('Ação indisponível.'); }
-    return obsSaida_({ok:true, versaoObservacoes:2, obs:obsPublicas_()});
+    return obsSaida_({ok:true, versaoObservacoes:OBS_VERSAO, obs:obsPublicas_()});
   } catch (err) {
     return obsSaida_({ok:false, erro:err.publicoObs ? err.message : 'Falha no servidor das observações.'});
   }
