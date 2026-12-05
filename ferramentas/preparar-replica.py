@@ -23,8 +23,9 @@ import uuid
 
 
 ROOT = Path(__file__).resolve().parent.parent
+CSS_FINAL = "assets/ajustes-finais-ficha.css"
 FILES = (
-    "consulta-sites.html", "formularios-inline-teste.html",
+    "consulta-sites.html", "formularios-inline-teste.html", CSS_FINAL,
     "assets/moldura-visat.css", "assets/pagina-visat.css", "assets/rodape-portal.css", "assets/ponte.png",
     "assets/identidade-portal.css", "assets/tema-pmf.css", "assets/fontes/Montserrat-latin.woff2", "assets/fontes/LICENCA-Montserrat.txt", "assets/fontes/Roboto-latin-400.woff2", "assets/fontes/Roboto-latin-500.woff2", "assets/fontes/Roboto-latin-700.woff2", "assets/fontes/LICENCA-Roboto.txt",
     "assets/portal-search.css", "assets/portal-search.js", "assets/rotulos-de-duracao.js",
@@ -306,6 +307,9 @@ def agrupar_recursos(html: str, bundle: dict[str, bytes], endpoint: str) -> str:
     cabeca, corpo = html.split("</head>", 1)
     css = re.compile(r'<link rel="stylesheet" href="([^"?]+)(?:\?[^"]*)?">')
     folhas = css.findall(cabeca)
+    # As regras finais também vêm depois das folhas injetadas para a réplica.
+    folhas.remove(CSS_FINAL)
+    folhas.append(CSS_FINAL)
     # Recursos relativos continuam válidos quando a folha e o pacote estão em assets/.
     for nome in folhas:
         if re.search(rb"@import", bundle[nome], re.I) or (
@@ -324,8 +328,8 @@ def agrupar_recursos(html: str, bundle: dict[str, bytes], endpoint: str) -> str:
     nome_js = "js/teste/inicio-ficha.js"
     bundle[nome_js] = b"\n;\n".join(bundle[nome] for nome in nomes)
     html = scripts.sub(lambda m: "" if m.group(1) in nomes else m.group(0), html)
-    recursos = (f'<link rel="stylesheet" href="{nome_css}?v={sha(bundle[nome_css])[:12]}">\n'
-                f'<script src="{nome_js}?v={sha(bundle[nome_js])[:12]}" '
+    recursos = (f'<link rel="stylesheet" href="{nome_css}?v=VERSAO_CSS_FICHA">\n'
+                f'<script src="{nome_js}?v=VERSAO_JS_FICHA" '
                 f'data-envio-protocolo="{escape(endpoint, quote=True)}" defer></script>\n')
     return replace_once(html, "</head>", recursos + "</head>", "recursos de abertura")
 
@@ -415,6 +419,17 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
         if name.endswith((".html", ".js", ".css")):
             lines = [line.rstrip(" \t\r") for line in data.decode().split("\n")]
             bundle[name] = ("\n".join(lines).rstrip("\n") + "\n").encode()
+    # A URL e os manifestos identificam os bytes finais, já com a paleta da réplica.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from cores_pmf import recolorir
+    for nome in list(bundle):
+        if nome.endswith((".css", ".html")) or nome in ("js/teste/formulario-acidente.js", "js/teste/app.js", "assets/portal-search.js"):
+            bundle[nome] = recolorir(bundle[nome].decode()).encode()
+    html = bundle["consulta-sites.html"].decode()
+    for marcador, arquivo in (("VERSAO_CSS_FICHA", "assets/estilos-ficha.css"),
+                              ("VERSAO_JS_FICHA", "js/teste/inicio-ficha.js")):
+        html = replace_once(html, marcador, sha(bundle[arquivo])[:12], arquivo)
+    bundle["consulta-sites.html"] = html.encode()
     manifest = {
         "formato": 1, "origem": "site-visat/", "modo": "replica-protocolo",
         "fontes_sha256": {f"site-visat/{name}": sha(data) for name, data in sorted(sources.items())},
@@ -423,12 +438,6 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     }
     bundle["manifesto-replica.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
     validate_bundle(bundle)
-    # Paleta PMF v2: somente na réplica (folhas, páginas e módulos visuais).
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from cores_pmf import recolorir
-    for nome in list(bundle):
-        if nome.endswith((".css", ".html")) or nome in ("js/teste/formulario-acidente.js", "js/teste/app.js", "assets/portal-search.js"):
-            bundle[nome] = recolorir(bundle[nome].decode()).encode()
     return bundle
 
 
