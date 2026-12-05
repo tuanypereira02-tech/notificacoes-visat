@@ -72,7 +72,7 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
   min-width: 32px;
   min-height: 32px;
   font-size: .8rem;
-  color: rgba(255, 255, 255, .6);
+  color: #fff;
   cursor: pointer;
 }
 .credito-botao:focus-visible { outline: 1px solid rgba(255, 255, 255, .6); outline-offset: 2px; border-radius: 50%; }
@@ -83,17 +83,23 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
   width: 13px;
   height: 13px;
   box-sizing: border-box;
-  border: 1px solid currentColor;
+  border: 1.2px solid #fff;
   border-radius: 50%;
-  font: 700 9px/1 Georgia, "Times New Roman", serif;
+  font: italic 700 9px/1 Georgia, serif;
+  opacity: .55;
+  transition: opacity .2s;
 }
+.credito:hover .credito-icone,
+.credito:focus-within .credito-icone { opacity: 1; }
 .credito-caixa {
   display: none;
   max-width: min(520px, calc(100vw - 32px));
   padding: 0 0 6px;
-  color: rgba(255, 255, 255, .7);
-  font-size: .7rem;
-  line-height: 1.5;
+  color: #fff;
+  opacity: .9;
+  font-size: 10.5px;
+  line-height: 1.4;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
   text-align: right;
 }
 .credito:hover .credito-caixa,
@@ -114,3 +120,5 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
   .rodape-conteudo { grid-template-columns: minmax(0, 1fr); }
 }
 @media print { :host { display: none; } }
+
+@media (prefers-reduced-motion: reduce) { .credito-icone { transition: none; } }
