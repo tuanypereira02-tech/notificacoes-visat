@@ -415,6 +415,15 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     }
     bundle["manifesto-replica.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
     validate_bundle(bundle)
+    # Textos da página de consulta conforme o protótipo v2 (somente réplica).
+    texto = bundle["consulta-sites.html"].decode()
+    for antigo, novo in (
+        ("<h1>Notificações compulsórias</h1>", "<h1>Qual agravo será notificado?</h1>"),
+        ("<p>Encontre um agravo e selecione seu perfil para consultar o direcionamento disponível.</p>", "<p>Selecione o agravo na lista abaixo.</p>"),
+        ("<legend>Quem está consultando?</legend>", "<legend>Quem está notificando?</legend>"),
+    ):
+        texto = replace_once(texto, antigo, novo, antigo[:30])
+    bundle["consulta-sites.html"] = texto.encode()
     # Paleta PMF v2: somente na réplica (folhas, páginas e módulos visuais).
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from cores_pmf import recolorir

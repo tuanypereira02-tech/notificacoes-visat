@@ -2527,6 +2527,8 @@ html body main#principal #resultado{border:0!important;box-shadow:none!important
 html body main#principal :is(#h-agravo,#h-perfil,#h-resultado),html body main#principal :is(#h-agravo,#h-perfil,#h-resultado) *{color:#fff!important;-webkit-text-fill-color:#fff!important;font-family:Roboto,Arial,sans-serif!important;font-weight:600!important}
 html body main#principal :is(#h-agravo,#h-perfil,#h-resultado)::after,html body main#principal :is(#h-agravo,#h-perfil,#h-resultado)::before{content:none!important;display:none!important}
 html body main#principal #lista-agravos{border:0!important}
+html body main#principal section[aria-labelledby="h-agravo"] #h-agravo{display:none!important}
+html body main#principal section[aria-labelledby="h-agravo"]{padding-top:8px!important}
 
 .visat-aviso-replica{box-sizing:border-box;padding:12px 18px;background:#E6F6FD;color:#283747;border-bottom:2px solid #0079B8;font:16px/1.45 Roboto,Arial,sans-serif}
 .visat-aviso-replica p{margin:4px 0}.visat-aviso-replica a{color:#0A1F5C;font-weight:700}
