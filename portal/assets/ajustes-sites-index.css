@@ -90,3 +90,32 @@
   .visat-inicio .atalho-inicial h3, .visat-inicio .atalho-inicial p { grid-column: 2; }
   .visat-inicio .atalho-inicial::after { grid-column: 3; grid-row: 1 / 3; }
 }
+
+@media screen and (min-width: 800px) {
+  .visat-inicio[data-modo="replica"] { --recuo-inicio: clamp(18px, 2.5vw, 34px); }
+  html.visat-inicio[data-modo="replica"] .replica-conteudo { padding-block: 0 20px !important; }
+  .visat-inicio[data-modo="replica"] .apresentacao {
+    grid-template-columns: minmax(0, 1fr) minmax(132px, 174px);
+    column-gap: 22px;
+    align-items: center;
+    margin-block: 10px 16px;
+  }
+  .visat-inicio[data-modo="replica"] .apresentacao-logos { gap: 8px; }
+  .visat-inicio[data-modo="replica"] .apresentacao-logo-visat { max-width: 154px; }
+  .visat-inicio[data-modo="replica"] .apresentacao p { font-size: .85rem; margin-top: .35rem; }
+  .visat-inicio[data-modo="replica"] .atalhos-iniciais { gap: 10px; }
+  .visat-inicio[data-modo="replica"] .atalho-inicial { padding: 12px; gap: 4px 9px; border-radius: 12px; }
+  .visat-inicio[data-modo="replica"] .icone-atalho svg { width: 21px; height: 21px; }
+  .visat-inicio[data-modo="replica"] .atalho-inicial p { font-size: .8rem; line-height: 1.38; }
+  @layer identidade-portal {
+    .visat-inicio[data-modo="replica"] .apresentacao h1 {
+      max-width: 28ch;
+      font-size: clamp(1.55rem, 2.75vw, 2rem) !important;
+    }
+    .visat-inicio[data-modo="replica"] .acessos-iniciais > h2 {
+      font-size: 1.05rem !important;
+      margin-bottom: 8px !important;
+    }
+    .visat-inicio[data-modo="replica"] .atalho-inicial h3 { font-size: .88rem !important; }
+  }
+}

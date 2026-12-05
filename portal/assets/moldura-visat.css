@@ -114,3 +114,16 @@
   .bar .nav .nav-filhas a { padding-inline-start: 42px; }
 }
 @media print { :host { display: none; } }
+
+@media screen and (min-width: 800px) {
+  :host-context(html[data-modo="replica"]) .notice { padding-block: .15rem; }
+  :host-context(html[data-modo="replica"]) .nav a {
+    padding-block: 6px;
+    padding-inline-start: 23px;
+    font-size: .85rem;
+  }
+  :host-context(html[data-modo="replica"]) .nav .nav-filhas a {
+    padding-inline-start: 39px;
+    font-size: .8rem;
+  }
+}

@@ -56,3 +56,12 @@ html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa form {
   .visat-pesquisa button { background: #fff !important; color: #112c45 !important; border: 1px solid #647c8e !important; }
   .visat-pesquisa a { color: #195e8c !important; }
 }
+
+@media screen and (min-width: 800px) {
+  html[data-modo="replica"] .visat-pesquisa { padding-block: 4px; }
+  html[data-modo="replica"] .replica-conteudo { padding-block: 16px 20px !important; }
+  @layer identidade-portal {
+    html[data-modo="replica"] .visat-pesquisa input[type="search"] { font-size: .85rem !important; }
+    html[data-modo="replica"] .visat-pesquisa button { font-size: .78rem !important; }
+  }
+}
