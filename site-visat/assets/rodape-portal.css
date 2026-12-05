@@ -53,7 +53,7 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
 .credito {
   grid-column: 1 / -1;
   position: relative;
-  justify-self: end;
+  justify-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -93,7 +93,7 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
 .credito:focus-within .credito-icone { opacity: 1; }
 .credito-caixa {
   display: none;
-  max-width: min(520px, calc(100vw - 32px));
+  max-width: 100%;
   padding: 0 0 6px;
   color: #fff;
   opacity: .9;
@@ -105,7 +105,7 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
 .credito:hover .credito-caixa,
 .credito:focus-within .credito-caixa { display: block; }
 .credito-caixa p { margin: 0; }
-.credito-caixa strong { font-weight: 600; }
+.credito-caixa strong { font-weight: 600; white-space: nowrap; }
 .credito-titulo { font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .credito-sub { display: inline; }
 .credito-sub::after { content: " "; }
@@ -113,7 +113,7 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
 .credito-caixa li { display: inline; white-space: nowrap; }
 .credito-caixa li:not(:last-child)::after { content: "; "; white-space: normal; }
 .credito-caixa li:last-child::after { content: "."; }
-.credito-concepcao { margin-top: 2px !important; }
+.credito-concepcao { display: inline; margin: 0 0 0 .4em !important; }
 @media (max-width: 720px) {
   .rodape-conteudo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
   .identificacao { grid-column: 1 / -1; }
