@@ -3,7 +3,7 @@
   "origem": "site-visat/",
   "modo": "replica-protocolo",
   "fontes_sha256": {
-    "site-visat/assets/ajustes-finais-ficha.css": "6155326a286fc32d550d20a5183ab117a3f1ee0c5aca6e016c72389cb61482ad",
+    "site-visat/assets/ajustes-finais-ficha.css": "bd5093e85b05d7e1bf7acf793aece2c178782b6917e647ed74e50872ea77864c",
     "site-visat/assets/fontes/LICENCA-Montserrat.txt": "861d64229728cd65a98d119612c12769582574d1a092f0b63c8b0fd474e7065f",
     "site-visat/assets/fontes/LICENCA-OpenSans.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "site-visat/assets/fontes/LICENCA-Roboto.txt": "84044c09058803d87a241bd28abb4ce30a433d7db9c27a04da3efad6a0ca539c",
@@ -71,8 +71,8 @@
   },
   "arquivos_sha256": {
     "README.md": "3bc69432e8d3cccb1210f2d16e0f7ec678a358c4c6123900ac988ab3a23e41c5",
-    "assets/ajustes-finais-ficha.css": "6155326a286fc32d550d20a5183ab117a3f1ee0c5aca6e016c72389cb61482ad",
-    "assets/estilos-ficha.css": "ad5c048dfabfe6e0be5bfd5d946c440435553b7d8f9b73ba5aa6d99e86178e14",
+    "assets/ajustes-finais-ficha.css": "bd5093e85b05d7e1bf7acf793aece2c178782b6917e647ed74e50872ea77864c",
+    "assets/estilos-ficha.css": "eade37654a3547f9dda1ce6f909f0bb66e980b7a6089b50233ab0e8c36dad75e",
     "assets/fontes/LICENCA-Montserrat.txt": "861d64229728cd65a98d119612c12769582574d1a092f0b63c8b0fd474e7065f",
     "assets/fontes/LICENCA-OpenSans.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "assets/fontes/LICENCA-Roboto.txt": "84044c09058803d87a241bd28abb4ce30a433d7db9c27a04da3efad6a0ca539c",
@@ -93,7 +93,7 @@
     "assets/rodape-portal.css": "64384d521d3af9e15823fa8c4477b8da2c3f29e9347794b53cc0bbe985dcbd8f",
     "assets/rotulos-de-duracao.js": "e34f7e7fd27e7bd6c862456421d377d08e757c84d2343ca8afd70c9257664152",
     "assets/tema-pmf.css": "1376deaebac5f385e741c2cc1c79827a5be6536da83dcdf321cde0a5c309d701",
-    "consulta-sites.html": "17db2c5037eb83d9153bb382045b1461ef28c31c774245293b9cfe93661ffdd5",
+    "consulta-sites.html": "dac2fc19b458eceb9ff1f75c4461bb1597c4c358dae027cee4907a2a502ab2bc",
     "css/bloco-empregador.css": "c538b30feee6546689d76c1aafdb04f087bfe236c59e5adaa151a1f6229e756f",
     "css/teste/compacto-homologacao.css": "11bab06e6130841f5dee6d7b38da3d61e4f0272f3b0626848284800d7f914bc4",
     "css/teste/ficha.css": "c34e829c74486196a5c781afc869ab2a298b7e969c0867151583915a3b652362",

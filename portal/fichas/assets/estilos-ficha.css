@@ -3552,8 +3552,12 @@ html[data-visat-visual] {
 
 @media screen {
   html[data-visat-visual] .acidente-inline #mainArea .field-label[data-visat-obrigatorio]::after,
-  html[data-visat-visual] .acidente-inline #mainArea :is(.estrela-legenda,.visat-obrigatorio,.req) { color: #b3261e !important; }
-  html[data-visat-visual] .estrela-legenda { background: #fff; border-radius: 3px; padding-inline: 3px; font-weight: bold; }
+  html[data-visat-visual] .acidente-inline #mainArea :is(.visat-obrigatorio,.req) { color: #b3261e !important; }
+  html[data-visat-visual] .acidente-inline #mainArea .draft-card-head .estrela-legenda {
+    color: #fff;
+    background: transparent;
+    font-weight: bold;
+  }
   html[data-visat-visual] #principal :is(#h-perfil,#h-resultado) { border-radius: 12px 12px 0 0; }
   html[data-visat-visual] .acidente-inline .visat-indice-alternar { border-radius: 10px; }
 }
