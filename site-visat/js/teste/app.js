@@ -20,6 +20,24 @@
     }
   ];
 
+  const PERFIS_REPLICA = {
+    municipal: {
+      titulo: 'Profissional da rede municipal',
+      descricao: 'Unidades e serviços da SMS Florianópolis',
+      icone: 'M2 8 12 3l10 5H2Zm2 12h16M6 10v7m4-7v7m4-7v7m4-7v7'
+    },
+    nao_municipal: {
+      titulo: 'Profissional externo',
+      descricao: 'Serviço privado, conveniado ou de outro ente',
+      icone: 'M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Zm3-2v4m8-4v4m-4 3v6m-3-3h6'
+    },
+    nao_profissional: {
+      titulo: 'Sem vínculo com serviço de saúde',
+      descricao: 'Trabalhador, empresa ou cidadão',
+      icone: 'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM5 21v-2a7 7 0 0 1 14 0v2'
+    }
+  };
+
   // Total de agravos selecionáveis da versão auditada do catálogo (P01). A interface usa o total calculado da lista;
   // este valor serve apenas à conferência de integridade registrada no console.
   const TOTAL_AUDITADO = 106;
@@ -433,7 +451,13 @@
 
   function renderizarPerfis() {
     const container = $('#perfis');
+    const replica = document.documentElement.dataset.envioProtocolo === 'replica';
+    if (replica) {
+      $('#h-perfil').textContent = 'Quem está notificando?';
+      container.parentElement.setAttribute('aria-labelledby', 'h-perfil');
+    }
     PERFIS.forEach((perfil) => {
+      const visual = replica ? PERFIS_REPLICA[perfil.id] : null;
       const rotulo = document.createElement('label');
       rotulo.className = 'opcao';
       const radio = document.createElement('input');
@@ -445,15 +469,29 @@
       texto.className = 'opcao-texto';
       const titulo = document.createElement('strong');
       titulo.className = 'opcao-titulo';
-      titulo.textContent = perfil.rotulo;
+      titulo.textContent = visual?.titulo ?? perfil.rotulo;
       const descricao = document.createElement('small');
       descricao.className = 'opcao-descricao';
-      descricao.textContent = perfil.descricao;
+      descricao.textContent = visual?.descricao ?? perfil.descricao;
       rotulo.setAttribute('for', radio.id);
       rotulo.appendChild(radio);
       texto.appendChild(titulo);
       texto.appendChild(descricao);
       rotulo.appendChild(texto);
+      if (visual) {
+        const namespace = 'http://www.w3.org/2000/svg';
+        const icone = document.createElementNS(namespace, 'svg');
+        icone.classList.add('opcao-icone');
+        icone.setAttribute('viewBox', '0 0 24 24');
+        icone.setAttribute('aria-hidden', 'true');
+        const desenho = document.createElementNS(namespace, 'path');
+        desenho.setAttribute('d', visual.icone);
+        icone.append(desenho);
+        const indicador = document.createElement('span');
+        indicador.className = 'opcao-indicador';
+        indicador.setAttribute('aria-hidden', 'true');
+        rotulo.append(icone, indicador);
+      }
       container.appendChild(rotulo);
     });
   }

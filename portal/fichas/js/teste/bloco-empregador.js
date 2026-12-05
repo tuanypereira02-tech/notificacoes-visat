@@ -491,10 +491,10 @@
 
   function atividade(area, grade, complementos, principal, doc) {
     const sufixo = principal ? 'Principal' : '';
-    const sub = criarCampo(area, grade, 'cnaeSubclasse'+sufixo, 'Atividade econômica (CNAE)', null, 'Atividade econômica (CNAE 2.3)');
+    const sub = criarCampo(area, grade, 'cnaeSubclasse'+sufixo, 'CNAE', null, 'Atividade econômica (CNAE 2.3)');
     const sinan = criarCampo(area, complementos, 'cnae'+sufixo, 'CNAE da ficha SINAN');
     sinan.parentElement.classList.add('visat-dado-interno');
-    sub.placeholder = 'Código ou palavra da atividade';
+    sub.placeholder = 'Código ou palavra';
     const aviso = avisar(sub,'avisoCnae');
     const correspondencias = document.createElement('div');
     correspondencias.className = 'visat-opcoes-empregador';

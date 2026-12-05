@@ -318,13 +318,30 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   }
 }
 
+/* O título compacto mantém precedência sobre a tipografia institucional nesta tela. */
+@layer identidade-portal {
+  @media screen {
+    html[data-envio-protocolo="replica"] #principal :is(#h-perfil, #h-resultado) {
+      font: 750 .8rem/1.35 var(--portal-fonte) !important;
+      letter-spacing: .045em !important;
+    }
+    html[data-envio-protocolo="replica"] #principal #h-resultado {
+      color: #fff !important;
+    }
+  }
+}
+
 /* Consulta inicial: composição do protótipo sobre os controles existentes. */
 @media screen {
   html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal {
     --consulta-azul: #0f2a63;
     --consulta-acento: #0079b8;
-    --consulta-borda: #cfe3f0;
-    --consulta-superficie: #f6fafd;
+    --consulta-borda: #d7e0e7;
+    --consulta-superficie: #f2f8fc;
+    width: 100%;
+    max-width: 1200px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 1.4rem;
     align-items: start;
   }
 
@@ -335,20 +352,35 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   }
 
   html[data-envio-protocolo="replica"] #principal > section:is([aria-labelledby="h-agravo"], [aria-labelledby="h-perfil"]) {
-    padding-top: 1rem;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
   }
 
   html[data-envio-protocolo="replica"] #principal :is(#h-agravo, #h-perfil) {
+    margin: 0 0 .55rem;
     color: var(--consulta-azul);
   }
 
+  html[data-envio-protocolo="replica"] #principal #h-perfil {
+    text-transform: uppercase;
+  }
+
+  html[data-envio-protocolo="replica"] #principal :is(#h-agravo, #h-resultado) .etapa,
+  html[data-envio-protocolo="replica"] #principal > [aria-labelledby="h-perfil"] legend {
+    display: none;
+  }
+
   html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal #h-resultado {
+    display: block;
+    padding: .8rem 1rem;
     background: linear-gradient(100deg, var(--consulta-azul), #1a4683);
-    color: #fff;
+    text-transform: uppercase;
   }
 
   html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal #h-resultado::after {
-    color: #e1f3ff;
+    content: none;
   }
 
   html[data-envio-protocolo="replica"] #principal #perfis .opcao {
@@ -369,15 +401,13 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   }
 
   html[data-envio-protocolo="replica"] #principal #lista-agravos .item-agravo[aria-pressed="true"] {
-    color: var(--consulta-azul);
-    background: var(--consulta-superficie);
-    box-shadow: inset 4px 0 0 var(--consulta-acento);
+    color: var(--consulta-azul) !important;
   }
 }
 
 @media screen and (min-width: 900px) {
   html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal {
-    grid-template-columns: minmax(0, 1.55fr) minmax(310px, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
     grid-template-areas:
       "intro intro"
       "agravo perfil"
@@ -408,8 +438,18 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   }
 
   html[data-envio-protocolo="replica"] #principal #lista-agravos .item-agravo[aria-pressed="true"] {
-    background: transparent;
+    background: transparent !important;
     box-shadow: none;
+  }
+
+  html[data-envio-protocolo="replica"] .sublista-agravos {
+    margin: 0;
+    padding: 0;
+  }
+
+  html[data-envio-protocolo="replica"] .grupo-agravo-titulo {
+    padding: .45rem .75rem;
+    color: var(--cor-texto-suave);
   }
 
   html[data-envio-protocolo="replica"] .definicao-agravo {
@@ -420,20 +460,93 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
 
   html[data-envio-protocolo="replica"] .definicao-agravo summary {
     width: fit-content;
-    padding-block: .45rem;
-    color: #06658e;
+    padding-block: .25rem;
+    color: #06658e !important;
+    font-size: .85rem !important;
     cursor: pointer;
   }
 
   html[data-envio-protocolo="replica"] .definicao-agravo p { margin: .25rem 0 0; }
 
   html[data-envio-protocolo="replica"] #perfis .opcao {
-    flex-direction: row-reverse;
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) 1.25rem;
+    gap: .65rem;
     align-items: center;
-    justify-content: space-between;
+    min-height: 64px;
+    padding: .65rem .8rem;
+    box-shadow: 0 2px 4px rgb(15 42 99 / 5%);
   }
 
-  html[data-envio-protocolo="replica"] #perfis .opcao input { margin: 0; }
+  html[data-envio-protocolo="replica"] #perfis .opcao:has(input:focus-visible) {
+    outline: 3px solid var(--consulta-acento);
+    outline-offset: 3px;
+  }
+
+  html[data-envio-protocolo="replica"] #perfis .opcao input {
+    position: absolute;
+    inset: 50% .8rem auto auto;
+    width: 1.25rem;
+    height: 1.25rem;
+    transform: translateY(-50%);
+    margin: 0;
+    opacity: 0;
+  }
+
+  html[data-envio-protocolo="replica"] #perfis .opcao-icone {
+    grid-column: 1;
+    grid-row: 1;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: .6rem;
+    border-radius: 10px;
+    color: var(--consulta-azul);
+    background: #eaf2f8;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  html[data-envio-protocolo="replica"] #perfis .opcao-texto {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 0;
+  }
+
+  html[data-envio-protocolo="replica"] #perfis .opcao-descricao { font-weight: 400; }
+
+  html[data-envio-protocolo="replica"] #perfis .opcao-indicador {
+    grid-column: 3;
+    grid-row: 1;
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid #a8b9c8;
+    border-radius: 50%;
+  }
+
+  html[data-envio-protocolo="replica"] #perfis input:checked ~ .opcao-icone {
+    color: white;
+    background: var(--consulta-azul);
+  }
+
+  html[data-envio-protocolo="replica"] #perfis input:checked ~ .opcao-indicador {
+    border-color: var(--consulta-acento);
+    background: var(--consulta-acento);
+  }
+
+  html[data-envio-protocolo="replica"] #perfis input:checked ~ .opcao-indicador::after {
+    content: "";
+    width: .57rem;
+    height: .34rem;
+    border: solid white;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+  }
 
   html[data-envio-protocolo="replica"] #resultado .resultado-contexto {
     grid-template-columns: minmax(0, 1fr);
@@ -478,7 +591,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     align-items: center;
     gap: .55rem;
     min-height: 44px;
-    padding: .55rem .8rem;
+    padding: .45rem .8rem;
     text-align: left;
     white-space: normal;
   }
@@ -567,8 +680,8 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   }
 
   html[data-envio-protocolo="replica"] .acidente-inline .visat-indice-ficha .btn::before {
-    background: #0f2a63;
-    border-color: #0f2a63;
+    background: transparent;
+    border-color: var(--ficha-replica-foco);
   }
 
   html[data-envio-protocolo="replica"] .acidente-inline .visat-indice-ficha .btn[aria-current="location"] {
