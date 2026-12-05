@@ -317,3 +317,78 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     background: linear-gradient(135deg, var(--r-navy), var(--r-navy-2)) !important;
   }
 }
+
+/* Consulta inicial: composição do protótipo sobre os controles existentes. */
+@media screen {
+  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal {
+    --consulta-azul: #0f2a63;
+    --consulta-acento: #0079b8;
+    --consulta-borda: #cfe3f0;
+    --consulta-superficie: #f6fafd;
+    align-items: start;
+  }
+
+  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > section {
+    border-color: var(--consulta-borda);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgb(10 31 92 / 8%);
+  }
+
+  html[data-envio-protocolo="replica"] #principal > section:is([aria-labelledby="h-agravo"], [aria-labelledby="h-perfil"]) {
+    padding-top: 1rem;
+  }
+
+  html[data-envio-protocolo="replica"] #principal :is(#h-agravo, #h-perfil) {
+    color: var(--consulta-azul);
+  }
+
+  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal #h-resultado {
+    background: linear-gradient(100deg, var(--consulta-azul), #1a4683);
+    color: #fff;
+  }
+
+  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal #h-resultado::after {
+    color: #e1f3ff;
+  }
+
+  html[data-envio-protocolo="replica"] #principal #perfis .opcao {
+    background: #fff;
+    border-color: var(--consulta-borda);
+  }
+
+  html[data-envio-protocolo="replica"] #principal #perfis .opcao:has(input:checked) {
+    background: var(--consulta-superficie);
+    border-color: var(--consulta-acento);
+    box-shadow: inset 4px 0 0 var(--consulta-acento);
+  }
+
+  html[data-envio-protocolo="replica"] #principal #lista-agravos {
+    background: #fff;
+    border-color: var(--consulta-borda);
+    border-radius: 10px;
+  }
+
+  html[data-envio-protocolo="replica"] #principal #lista-agravos .item-agravo[aria-pressed="true"] {
+    color: var(--consulta-azul);
+    background: var(--consulta-superficie);
+    box-shadow: inset 4px 0 0 var(--consulta-acento);
+  }
+}
+
+@media screen and (min-width: 900px) {
+  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal {
+    grid-template-columns: minmax(0, 1.55fr) minmax(310px, 1fr);
+    grid-template-areas:
+      "intro intro"
+      "agravo perfil"
+      "agravo resultado"
+      "sinan sinan";
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > .introducao { grid-area: intro; }
+  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > [aria-labelledby="h-agravo"] { grid-area: agravo; }
+  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > [aria-labelledby="h-perfil"] { grid-area: perfil; }
+  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > [aria-labelledby="h-resultado"] { grid-area: resultado; }
+  html[data-envio-protocolo="replica"] body:not(.modo-formulario-acidente) #principal > #nota-fluxo-ve { grid-area: sinan; }
+}
