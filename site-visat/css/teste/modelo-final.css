@@ -1077,3 +1077,8 @@ html:not([data-visat-visual]) .nv-topo { display: none; }
   html[data-visat-visual] body:not(.modo-formulario-acidente) #principal > section[aria-labelledby="h-resultado"] { margin-top: 18px; }
   html[data-visat-visual] #principal #lista-agravos .item-agravo { min-height: 40px; }
 }
+@media screen {
+  html[data-visat-visual] #principal #lista-agravos .item-agravo,
+  html[data-visat-visual] #principal #lista-agravos .item-agravo[aria-pressed="true"] { font-weight: 700 !important; }
+  html[data-visat-visual] #principal #lista-agravos .definicao-agravo summary { font-weight: 400 !important; }
+}
