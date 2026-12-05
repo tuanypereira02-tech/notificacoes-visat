@@ -1,5 +1,7 @@
 # OFICIAL VISAT: Goole Sites SMS/PMF/Florianópolis
 
+[Consultar mapeamentos, guias e formulários do Portal VISAT](docs/materiais/README.md)
+
 ## Portal compartilhado com Google Sites e réplica
 
 Estrutura atual: `portal/` (páginas do Sites e da réplica), `site-visat/` (fichas oficiais de Como notificar), `ferramentas/` e `docs/`. A versão antiga da raiz foi retirada em 01/12/2026; `index.html` e `notificacao.html` apenas redirecionam para Como notificar.
