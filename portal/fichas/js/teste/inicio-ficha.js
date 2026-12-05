@@ -957,7 +957,7 @@ window.visatRotulosCurtos = function (raiz) {
 };
 window.aplicarLayoutRascunho = function(root) {
   window.visatRotulosCurtos(root);
-  if (root.hasAttribute('data-visat-acidente-replica')) {
+  if (root.hasAttribute('data-visat-ficha-digital')) {
     const rotuloUnidade = root.querySelector('label[for="sinan-unid"]');
     rotuloUnidade.dataset.visatRotuloPdf ||= rotuloUnidade.textContent;
     rotuloUnidade.textContent = 'Serviço notificador';
@@ -1174,7 +1174,7 @@ window.aplicarLayoutRascunho = function(root) {
   const trabalho = emprego.querySelector(':scope > .field-group > .visat-sequencia > .field-group');
   const descricaoTrabalho = document.createElement('p');
   descricaoTrabalho.className = 'screen-sub';
-  descricaoTrabalho.textContent = root.hasAttribute('data-visat-acidente-replica')
+  descricaoTrabalho.textContent = root.hasAttribute('data-visat-ficha-digital')
     ? 'Ocupação, empresa ou empregador e endereço da empresa'
     : 'Ocupação, empresa ou empregador e endereço da empresa, como na ficha do Sinan.';
   emprego.querySelector('.screen-title').after(descricaoTrabalho);
@@ -2230,14 +2230,14 @@ const revisaoVisat = (() => {
     grade.classList.add('visat-empregador-linha-principal');
     grade.after(complementos);
 
-    const rotulosAcidente = !principal && area.closest('[data-visat-acidente-replica]');
+    const rotulosFicha = !principal && area.closest('[data-visat-ficha-digital]');
     const nome = criarCampo(area, grade, principal ? 'empresaPrincipal' : 'empresa',
-      rotulosAcidente ? 'Nome Empresa ou Empregador' : 'Nome da empresa ou empregador');
+      rotulosFicha ? 'Nome Empresa ou Empregador' : 'Nome da empresa ou empregador');
     nome.placeholder = 'Nome fantasia ou razão social';
     const doc = documento(area, complementos, principal);
     doc.parentElement.classList.add('visat-documento-armazenado');
-    entradaDocumento(grade, doc, rotulosAcidente ? 'Registro/ CNPJ ou CPF' : 'CNPJ');
-    const cnae = atividade(area, grade, complementos, principal, doc, rotulosAcidente ? 'Atividade Econômica (CNAE)' : 'CNAE');
+    entradaDocumento(grade, doc, rotulosFicha ? 'Registro/ CNPJ ou CPF' : 'CNPJ');
+    const cnae = atividade(area, grade, complementos, principal, doc, rotulosFicha ? 'Atividade Econômica (CNAE)' : 'CNAE');
     const adicionais = document.createElement('div');
     adicionais.className = 'visat-empregador-adicionais';
     complementos.after(adicionais);
@@ -2266,7 +2266,7 @@ const revisaoVisat = (() => {
       }
     }
     endereco(area, grade, principal ? 'Principal' : 'Emp', principal ? 'da empresa principal' : 'da empresa',
-      complementos, rotulosAcidente ? 'Município/UF local de trabalho' : 'Município – UF');
+      complementos, rotulosFicha ? 'Município/UF local de trabalho' : 'Município – UF');
     const tel = criarCampo(area, complementos, principal ? 'telPrincipal' : 'telEmp','Telefone da empresa');
     tel.type = 'tel';
     return adicionais;
@@ -2280,7 +2280,7 @@ const revisaoVisat = (() => {
     empresa(area, principal, true);
     const pergunta = criarCampo(area, complementos, 'localTrabalhoDiferente',
       'O local de trabalho é diferente do endereço da empresa? (obra, posto de serviço, filial)', ['Sim','Não']);
-    if (area.closest('[data-visat-acidente-replica]')) {
+    if (area.closest('[data-visat-ficha-digital]')) {
       const codigos = { Sim: 1, 'Não': 2, 'Não se aplica': 3, Ignorado: 9 };
       for (const opcao of terceirizada.options) {
         if (opcao.value) opcao.textContent = codigos[opcao.value] + ' - ' + opcao.value;
@@ -3025,8 +3025,7 @@ const template = document.getElementById(options.templateId);
 if (!template) throw new Error('Modelo do formulario nao encontrado.');
 container.replaceChildren(template.content.cloneNode(true));
 const root = container.querySelector('.acidente-inline');
-root.toggleAttribute('data-visat-acidente-replica', document.documentElement.hasAttribute('data-visat-visual')
-  && options.templateId === 'form-acidente-template' && !options.obito);
+root.toggleAttribute('data-visat-ficha-digital', document.documentElement.hasAttribute('data-visat-visual'));
 const usarProtocolo = document.documentElement.dataset.envioProtocolo === 'replica' || document.documentElement.dataset.envioProtocolo === 'oficial';
 root.querySelectorAll('[data-key="refEmp"], [data-key="refRes"]').forEach(campo => campo.parentElement.remove());
 const TOTAL = montarBlocoSinan(root, options);
@@ -4077,7 +4076,15 @@ if (indiceLateralReplica) {
   const cabecalhoIndice = document.createElement('strong');
   cabecalhoIndice.className = 'visat-indice-titulo';
   cabecalhoIndice.textContent = 'Blocos da ficha';
-  indiceFicha.append(cabecalhoIndice);
+  const alternar = document.createElement('button');
+  alternar.type = 'button';
+  alternar.className = 'visat-indice-alternar';
+  alternar.textContent = cabecalhoIndice.textContent;
+  alternar.setAttribute('aria-expanded', 'false');
+  alternar.addEventListener('click', () => {
+    alternar.setAttribute('aria-expanded', String(alternar.getAttribute('aria-expanded') !== 'true'));
+  });
+  indiceFicha.append(cabecalhoIndice, alternar);
 }
 
 const nomesSecoes = ['Dados gerais', 'Pessoa', 'Residência', 'Trabalho'];
@@ -4091,6 +4098,7 @@ function adicionarAtalho(rotulo, destino) {
     if (indiceLateralReplica) {
       indiceFicha.querySelector('[aria-current]')?.removeAttribute('aria-current');
       atalho.setAttribute('aria-current', 'location');
+      indiceFicha.querySelector('.visat-indice-alternar').setAttribute('aria-expanded', 'false');
     }
     if (!destino.matches('button')) destino.tabIndex = -1;
     destino.focus({ preventScroll: true });
@@ -4103,7 +4111,7 @@ getScreens().slice(0, TOTAL).forEach((tela, indice) => {
   if (titulo) adicionarAtalho(indiceLateralReplica ? titulo.textContent.trim() : (nomesSecoes[indice] || titulo.textContent.trim()), titulo);
 });
 adicionarAtalho('Conclusão', btnContinuar);
-if (indiceLateralReplica) indiceFicha.querySelector('button')?.setAttribute('aria-current', 'location');
+if (indiceLateralReplica) indiceFicha.querySelector('.btn')?.setAttribute('aria-current', 'location');
 area.before(indiceFicha);
 restoreInputs();
 // A primeira digitação já precisa encontrar os ouvintes da busca, mesmo antes do observador da página.
@@ -4267,9 +4275,12 @@ return root;
     // 1. Linha de título no lugar de tipo, agravo e CID-10 do agravo.
     const tipo = porId('sinan-tipo'), agravo = porId('sinan-agravo'), cid = porId('sinan-cidAgravo');
     const gerais = (agravo || tipo)?.closest('.screen');
-    if (root.hasAttribute('data-visat-acidente-replica')) {
-      const cabecalho = document.getElementById('identificacao-acidente-replica').content.cloneNode(true);
-      cabecalho.querySelector('[data-agravo]').textContent = agravo.value;
+    if (root.hasAttribute('data-visat-ficha-digital') && gerais) {
+      const cabecalho = document.getElementById('identificacao-ficha-digital').content.cloneNode(true);
+      cabecalho.querySelector('[data-agravo]').textContent = options.obito ? root.querySelector('.pill').textContent : agravo.value;
+      if (options.templateId !== 'form-acidente-template') {
+        cabecalho.querySelector('[data-tipo]').textContent = tipo.value.replace(/^2 – Individual$/, 'Notificação individual');
+      }
       cabecalho.querySelector('[data-cid]').textContent = cid.value;
       gerais.before(cabecalho);
     } else if (gerais && !gerais.querySelector('[data-visat-titulo-agravo]')) {
@@ -8764,9 +8775,7 @@ return root;
         botaoFormulario.dataset.formAcidente = 'abrir';
         botaoFormulario.textContent = 'Abrir formulário';
         painel.appendChild(botaoFormulario);
-        if (agravo.id === '1-a-acidente-de-trabalho') {
-          painel.appendChild(criarAvisoHospitalar(replica));
-        }
+        painel.appendChild(criarAvisoHospitalar(replica));
       }
       conteudo.appendChild(painel);
       return;
@@ -8926,9 +8935,8 @@ return root;
     configurarEventos();
     try {
       const fichaPedida = new URLSearchParams(window.location.search).get('ficha');
-      const codigos = Object.keys(FORMULARIOS_INLINE);
-      const idFicha = fichaPedida && (FORMULARIOS_INLINE[fichaPedida] ? fichaPedida
-        : codigos.find((id) => id.startsWith(fichaPedida.replace(/^1([a-j])$/, '1-$1-'))));
+      const idFicha = Object.keys(FORMULARIOS_INLINE).find(id =>
+        fichaPedida === id || fichaPedida === '1' + id.split('-')[1]);
       const [agravos, direcionamentos] = await Promise.all([
         carregarJSON('data/agravos.json'),
         carregarJSON('data/direcionamentos.json'),
@@ -8942,7 +8950,6 @@ return root;
       // Lista "Fichas do Sinan" retirada desta página (05/12/2026); o lugar dela será definido depois.
       if (notaFluxoVe) notaFluxoVe.hidden = true;
       estado.direcionamentos = direcionamentos && typeof direcionamentos === 'object' ? direcionamentos : {};
-      renderizarListaAgravos();
       // Ficha em página própria do Google Sites (rolagem única): ?ficha=1a abre direto o formulário,
       // sem a consulta e sem rolagem dentro do quadro (o quadro do Sites tem a altura da ficha).
       if (idFicha && estado.agravos.some((a) => a.id === idFicha)) {
@@ -8953,6 +8960,7 @@ return root;
         if (radio) radio.checked = true;
         formularioAcidenteAberto = true;
       }
+      renderizarListaAgravos();
       renderizarResultado();
       const totalSelecionavel = catalogo.filter((a) => a.selecionavel !== false).length;
       if (totalSelecionavel !== TOTAL_AUDITADO) {

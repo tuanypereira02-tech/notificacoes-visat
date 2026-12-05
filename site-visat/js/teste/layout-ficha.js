@@ -242,7 +242,7 @@ window.visatRotulosCurtos = function (raiz) {
 };
 window.aplicarLayoutRascunho = function(root) {
   window.visatRotulosCurtos(root);
-  if (root.hasAttribute('data-visat-acidente-replica')) {
+  if (root.hasAttribute('data-visat-ficha-digital')) {
     const rotuloUnidade = root.querySelector('label[for="sinan-unid"]');
     rotuloUnidade.dataset.visatRotuloPdf ||= rotuloUnidade.textContent;
     rotuloUnidade.textContent = 'Serviço notificador';
@@ -459,7 +459,7 @@ window.aplicarLayoutRascunho = function(root) {
   const trabalho = emprego.querySelector(':scope > .field-group > .visat-sequencia > .field-group');
   const descricaoTrabalho = document.createElement('p');
   descricaoTrabalho.className = 'screen-sub';
-  descricaoTrabalho.textContent = root.hasAttribute('data-visat-acidente-replica')
+  descricaoTrabalho.textContent = root.hasAttribute('data-visat-ficha-digital')
     ? 'Ocupação, empresa ou empregador e endereço da empresa'
     : 'Ocupação, empresa ou empregador e endereço da empresa, como na ficha do Sinan.';
   emprego.querySelector('.screen-title').after(descricaoTrabalho);

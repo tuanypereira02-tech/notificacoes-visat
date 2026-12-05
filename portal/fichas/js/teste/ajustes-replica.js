@@ -129,9 +129,12 @@
     // 1. Linha de título no lugar de tipo, agravo e CID-10 do agravo.
     const tipo = porId('sinan-tipo'), agravo = porId('sinan-agravo'), cid = porId('sinan-cidAgravo');
     const gerais = (agravo || tipo)?.closest('.screen');
-    if (root.hasAttribute('data-visat-acidente-replica')) {
-      const cabecalho = document.getElementById('identificacao-acidente-replica').content.cloneNode(true);
-      cabecalho.querySelector('[data-agravo]').textContent = agravo.value;
+    if (root.hasAttribute('data-visat-ficha-digital') && gerais) {
+      const cabecalho = document.getElementById('identificacao-ficha-digital').content.cloneNode(true);
+      cabecalho.querySelector('[data-agravo]').textContent = options.obito ? root.querySelector('.pill').textContent : agravo.value;
+      if (options.templateId !== 'form-acidente-template') {
+        cabecalho.querySelector('[data-tipo]').textContent = tipo.value.replace(/^2 – Individual$/, 'Notificação individual');
+      }
       cabecalho.querySelector('[data-cid]').textContent = cid.value;
       gerais.before(cabecalho);
     } else if (gerais && !gerais.querySelector('[data-visat-titulo-agravo]')) {

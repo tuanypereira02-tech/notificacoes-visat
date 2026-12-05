@@ -683,8 +683,7 @@ const template = document.getElementById(options.templateId);
 if (!template) throw new Error('Modelo do formulario nao encontrado.');
 container.replaceChildren(template.content.cloneNode(true));
 const root = container.querySelector('.acidente-inline');
-root.toggleAttribute('data-visat-acidente-replica', document.documentElement.hasAttribute('data-visat-visual')
-  && options.templateId === 'form-acidente-template' && !options.obito);
+root.toggleAttribute('data-visat-ficha-digital', document.documentElement.hasAttribute('data-visat-visual'));
 const usarProtocolo = document.documentElement.dataset.envioProtocolo === 'replica' || document.documentElement.dataset.envioProtocolo === 'oficial';
 root.querySelectorAll('[data-key="refEmp"], [data-key="refRes"]').forEach(campo => campo.parentElement.remove());
 const TOTAL = montarBlocoSinan(root, options);
@@ -1735,7 +1734,15 @@ if (indiceLateralReplica) {
   const cabecalhoIndice = document.createElement('strong');
   cabecalhoIndice.className = 'visat-indice-titulo';
   cabecalhoIndice.textContent = 'Blocos da ficha';
-  indiceFicha.append(cabecalhoIndice);
+  const alternar = document.createElement('button');
+  alternar.type = 'button';
+  alternar.className = 'visat-indice-alternar';
+  alternar.textContent = cabecalhoIndice.textContent;
+  alternar.setAttribute('aria-expanded', 'false');
+  alternar.addEventListener('click', () => {
+    alternar.setAttribute('aria-expanded', String(alternar.getAttribute('aria-expanded') !== 'true'));
+  });
+  indiceFicha.append(cabecalhoIndice, alternar);
 }
 
 const nomesSecoes = ['Dados gerais', 'Pessoa', 'Residência', 'Trabalho'];
@@ -1749,6 +1756,7 @@ function adicionarAtalho(rotulo, destino) {
     if (indiceLateralReplica) {
       indiceFicha.querySelector('[aria-current]')?.removeAttribute('aria-current');
       atalho.setAttribute('aria-current', 'location');
+      indiceFicha.querySelector('.visat-indice-alternar').setAttribute('aria-expanded', 'false');
     }
     if (!destino.matches('button')) destino.tabIndex = -1;
     destino.focus({ preventScroll: true });
@@ -1761,7 +1769,7 @@ getScreens().slice(0, TOTAL).forEach((tela, indice) => {
   if (titulo) adicionarAtalho(indiceLateralReplica ? titulo.textContent.trim() : (nomesSecoes[indice] || titulo.textContent.trim()), titulo);
 });
 adicionarAtalho('Conclusão', btnContinuar);
-if (indiceLateralReplica) indiceFicha.querySelector('button')?.setAttribute('aria-current', 'location');
+if (indiceLateralReplica) indiceFicha.querySelector('.btn')?.setAttribute('aria-current', 'location');
 area.before(indiceFicha);
 restoreInputs();
 // A primeira digitação já precisa encontrar os ouvintes da busca, mesmo antes do observador da página.

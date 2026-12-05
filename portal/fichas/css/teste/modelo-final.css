@@ -794,9 +794,9 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   }
 }
 
-/* Identificação da ficha 1a, no mesmo lugar do resumo do agravo. */
+/* Identificação comum das fichas digitais. */
 @media screen {
-  #mainArea .visat-cabecalho-acidente {
+  #mainArea .visat-cabecalho-ficha {
     display: grid;
     gap: 6px;
     margin: 0 0 12px;
@@ -808,37 +808,37 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     color: #132d60;
   }
 
-  #mainArea .visat-cabecalho-acidente h2 {
+  #mainArea .visat-cabecalho-ficha h2 {
     margin: 0;
     color: inherit !important;
     font: 700 21px/1.25 Roboto, Arial, sans-serif !important;
     text-transform: uppercase;
   }
 
-  #mainArea .visat-cabecalho-acidente p {
+  #mainArea .visat-cabecalho-ficha p {
     margin: 0;
     font: 400 14px/1.4 Roboto, Arial, sans-serif;
   }
 
-  #mainArea .visat-cabecalho-acidente p:first-of-type {
+  #mainArea .visat-cabecalho-ficha p:first-of-type {
     color: #505b65;
     font-size: 13px;
   }
 
-  #mainArea .visat-cabecalho-acidente + .screen > .draft-card-head {
+  #mainArea .visat-cabecalho-ficha + .screen > .draft-card-head {
     background: #142f63;
   }
 
-  #mainArea .visat-cabecalho-acidente + .screen {
+  #mainArea .visat-cabecalho-ficha + .screen {
     --r-campo: #d4dfe5;
     --ficha-replica-foco: #172e5a;
   }
 
-  #mainArea .visat-cabecalho-acidente + .screen .field-label {
+  #mainArea .visat-cabecalho-ficha + .screen .field-label {
     color: #132d60 !important;
   }
 
-  #mainArea .visat-cabecalho-acidente + .screen [data-visat-obrigatorio]::after {
+  #mainArea .visat-cabecalho-ficha + .screen [data-visat-obrigatorio]::after {
     color: #a42b24;
   }
 }
@@ -883,7 +883,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   }
 
   /* Identificação do agravo em cartão próprio, acima de "Dados gerais". */
-  html[data-visat-visual] #mainArea .visat-cabecalho-acidente {
+  html[data-visat-visual] #mainArea .visat-cabecalho-ficha {
     margin: 0 0 1rem;
     padding: 1rem 1.1rem;
   }

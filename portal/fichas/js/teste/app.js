@@ -699,9 +699,7 @@
         botaoFormulario.dataset.formAcidente = 'abrir';
         botaoFormulario.textContent = 'Abrir formulário';
         painel.appendChild(botaoFormulario);
-        if (agravo.id === '1-a-acidente-de-trabalho') {
-          painel.appendChild(criarAvisoHospitalar(replica));
-        }
+        painel.appendChild(criarAvisoHospitalar(replica));
       }
       conteudo.appendChild(painel);
       return;
@@ -861,9 +859,8 @@
     configurarEventos();
     try {
       const fichaPedida = new URLSearchParams(window.location.search).get('ficha');
-      const codigos = Object.keys(FORMULARIOS_INLINE);
-      const idFicha = fichaPedida && (FORMULARIOS_INLINE[fichaPedida] ? fichaPedida
-        : codigos.find((id) => id.startsWith(fichaPedida.replace(/^1([a-j])$/, '1-$1-'))));
+      const idFicha = Object.keys(FORMULARIOS_INLINE).find(id =>
+        fichaPedida === id || fichaPedida === '1' + id.split('-')[1]);
       const [agravos, direcionamentos] = await Promise.all([
         carregarJSON('data/agravos.json'),
         carregarJSON('data/direcionamentos.json'),
@@ -877,7 +874,6 @@
       // Lista "Fichas do Sinan" retirada desta página (05/12/2026); o lugar dela será definido depois.
       if (notaFluxoVe) notaFluxoVe.hidden = true;
       estado.direcionamentos = direcionamentos && typeof direcionamentos === 'object' ? direcionamentos : {};
-      renderizarListaAgravos();
       // Ficha em página própria do Google Sites (rolagem única): ?ficha=1a abre direto o formulário,
       // sem a consulta e sem rolagem dentro do quadro (o quadro do Sites tem a altura da ficha).
       if (idFicha && estado.agravos.some((a) => a.id === idFicha)) {
@@ -888,6 +884,7 @@
         if (radio) radio.checked = true;
         formularioAcidenteAberto = true;
       }
+      renderizarListaAgravos();
       renderizarResultado();
       const totalSelecionavel = catalogo.filter((a) => a.selecionavel !== false).length;
       if (totalSelecionavel !== TOTAL_AUDITADO) {

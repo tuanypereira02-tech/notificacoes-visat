@@ -2599,9 +2599,9 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   }
 }
 
-/* Identificação da ficha 1a, no mesmo lugar do resumo do agravo. */
+/* Identificação comum das fichas digitais. */
 @media screen {
-  #mainArea .visat-cabecalho-acidente {
+  #mainArea .visat-cabecalho-ficha {
     display: grid;
     gap: 6px;
     margin: 0 0 12px;
@@ -2613,37 +2613,37 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     color: #132d60;
   }
 
-  #mainArea .visat-cabecalho-acidente h2 {
+  #mainArea .visat-cabecalho-ficha h2 {
     margin: 0;
     color: inherit !important;
     font: 700 21px/1.25 Roboto, Arial, sans-serif !important;
     text-transform: uppercase;
   }
 
-  #mainArea .visat-cabecalho-acidente p {
+  #mainArea .visat-cabecalho-ficha p {
     margin: 0;
     font: 400 14px/1.4 Roboto, Arial, sans-serif;
   }
 
-  #mainArea .visat-cabecalho-acidente p:first-of-type {
+  #mainArea .visat-cabecalho-ficha p:first-of-type {
     color: #505b65;
     font-size: 13px;
   }
 
-  #mainArea .visat-cabecalho-acidente + .screen > .draft-card-head {
+  #mainArea .visat-cabecalho-ficha + .screen > .draft-card-head {
     background: #142f63;
   }
 
-  #mainArea .visat-cabecalho-acidente + .screen {
+  #mainArea .visat-cabecalho-ficha + .screen {
     --r-campo: #d4dfe5;
     --ficha-replica-foco: #172e5a;
   }
 
-  #mainArea .visat-cabecalho-acidente + .screen .field-label {
+  #mainArea .visat-cabecalho-ficha + .screen .field-label {
     color: #132d60 !important;
   }
 
-  #mainArea .visat-cabecalho-acidente + .screen [data-visat-obrigatorio]::after {
+  #mainArea .visat-cabecalho-ficha + .screen [data-visat-obrigatorio]::after {
     color: #a42b24;
   }
 }
@@ -2688,7 +2688,7 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
   }
 
   /* Identificação do agravo em cartão próprio, acima de "Dados gerais". */
-  html[data-visat-visual] #mainArea .visat-cabecalho-acidente {
+  html[data-visat-visual] #mainArea .visat-cabecalho-ficha {
     margin: 0 0 1rem;
     padding: 1rem 1.1rem;
   }
@@ -3422,6 +3422,11 @@ html.protocolo-aberto, html.protocolo-aberto body { overflow: hidden !important;
 }
 
 
+html[data-visat-visual] {
+  --ficha-faixa: linear-gradient(100deg, #122e61, #1a437d);
+  --ficha-titulo: #132d60;
+}
+
 /* Alinhamento do cabeçalho Notifica VISAT, igual ao Google Sites. */
 html.visat-fichas body > header.nv-topo {
   padding-inline: max(16px, calc((100% - 1038px) / 2)) !important;
@@ -3460,15 +3465,47 @@ html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !importan
 @media screen and (max-width:1079px), screen and (max-height:440px) {
   html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app > .visat-indice-ficha:not([hidden]) { position: static; width: 100%; }
 }
-@media screen and (max-width:420px) {
-  html[data-visat-visual] .acidente-inline .visat-indice-ficha > button.btn { font-size: clamp(10px, 3vw, 13px); padding-inline: 6px; gap: 6px; }
+/* Em telas estreitas o índice abre sob demanda, antes do agravo e dos campos. */
+.visat-indice-alternar { display: none; }
+@media screen and (max-width: 760px) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .visat-indice-ficha > .visat-indice-titulo,
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha > .visat-indice-alternar[aria-expanded="false"] ~ button.btn {
+    display: none;
+  }
+  html[data-visat-visual] .visat-indice-alternar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: .6rem .85rem;
+    border: 0;
+    border-radius: 6px;
+    background: var(--ficha-faixa);
+    color: #fff;
+    font: 700 14px/1.35 Roboto, Arial, sans-serif;
+    cursor: pointer;
+  }
+  .visat-indice-alternar::after {
+    content: "";
+    width: .55em;
+    height: .55em;
+    border-right: 2px solid;
+    border-bottom: 2px solid;
+    transform: rotate(45deg);
+  }
+  .visat-indice-alternar[aria-expanded="true"]::after { transform: rotate(225deg); }
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha > button.btn {
+    white-space: normal !important;
+    font-size: 14px;
+  }
 }
 
 
 /* Cabeçalhos de preenchimento: padrão visual único para todos os agravos. */
 @media screen {
   html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .screen > .draft-card-head {
-    background: linear-gradient(100deg, #122e61, #1a437d) !important;
+    background: var(--ficha-faixa) !important;
     border: 0; border-radius: 12px 12px 0 0;
     min-height: 44px; padding: 10px clamp(16px, 2vw, 26px);
   }
@@ -3493,7 +3530,7 @@ html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !importan
   html[data-visat-visual] .acidente-inline .actions-row .btn:not([data-variant]),
   html[data-visat-visual] .protocolo-acoes button:not(.protocolo-secundario),
   html[data-visat-visual] .protocolo-recibo button:not(.protocolo-secundario) {
-    background: linear-gradient(100deg, #122e61, #1a437d) !important;
+    background: var(--ficha-faixa) !important;
     color: #fff !important; font-weight: 700;
   }
   html[data-visat-visual] #principal .botao-celk { text-align: center; justify-content: center; border-radius: 6px; min-height: 55px; }
@@ -3505,7 +3542,29 @@ html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !importan
   html[data-visat-visual] :is(#principal #h-perfil, #principal #h-resultado, .visat-indice-titulo),
   html[data-visat-visual] .acidente-inline.visat-modelo-final #bottomBar .btn:not([data-variant]),
   html[data-visat-visual] .acidente-inline.visat-modelo-final #btnContinuar {
-    background: linear-gradient(100deg, #122e61, #1a437d) !important;
+    background: var(--ficha-faixa) !important;
     color: #fff !important;
+  }
+}
+
+@media screen {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .screen .field-label {
+    color: var(--ficha-titulo) !important;
+  }
+  html[data-visat-visual] :is(.protocolo-revisao, .protocolo-recibo) h2 {
+    color: var(--ficha-titulo);
+    font: 700 21px/1.25 Roboto, Arial, sans-serif;
+  }
+  html[data-visat-visual] .protocolo-respostas h3 { border-color: #9fc8da; }
+  html[data-visat-visual] .protocolo-revisao input {
+    height: 44px;
+    border-radius: 8px;
+    color: #1f2d3d;
+    background: #f7fbfe;
+  }
+  html[data-visat-visual] :is(.protocolo-revisao, .protocolo-recibo) :focus-visible,
+  html[data-visat-visual] .acidente-inline .visat-indice-ficha button:focus-visible {
+    outline: 3px solid #0079b8;
+    outline-offset: 2px;
   }
 }
