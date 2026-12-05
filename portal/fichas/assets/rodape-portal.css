@@ -125,6 +125,7 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
 
 @media (prefers-reduced-motion: reduce) { .credito-icone { transition: none; } }
 .credito-rotulo {
+  display: none;
   font-size: 10.5px;
   font-weight: 700;
   font-family: inherit;
@@ -134,4 +135,4 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
   transition: opacity .2s;
 }
 .credito:hover .credito-rotulo,
-.credito:focus-within .credito-rotulo { opacity: .9; }
+.credito:focus-within .credito-rotulo { display: inline; opacity: .9; }
