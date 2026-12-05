@@ -2529,6 +2529,24 @@ html body main#principal :is(#h-agravo,#h-perfil,#h-resultado)::after,html body 
 html body main#principal #lista-agravos{border:0!important}
 html body main#principal section[aria-labelledby="h-agravo"] #h-agravo{display:none!important}
 html body main#principal section[aria-labelledby="h-agravo"]{padding-top:8px!important}
+/* Ficha: "Blocos da ficha" ao lado, como no protótipo v2 */
+@media (min-width:900px){
+html body .form-app:has(>.visat-indice-ficha){display:grid!important;grid-template-columns:230px minmax(0,1fr)!important;column-gap:20px!important;align-items:start}
+html body .form-app:has(>.visat-indice-ficha)>*{grid-column:1/-1}
+html body .form-app>.visat-indice-ficha{grid-column:1!important;position:sticky!important;top:12px;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:2px!important;padding:0 0 8px!important;margin:0!important;border:1px solid #CFE3F0!important;border-radius:14px!important;background:#fff!important;box-shadow:0 8px 24px #0A1F5C14;overflow:hidden}
+html body .form-app>.visat-indice-ficha::before{content:"Blocos da ficha";display:block;padding:12px 14px;margin-bottom:6px;font:600 13px/1.3 Roboto,Arial,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:#fff;background:linear-gradient(100deg,#0F2A63,#163F7A)}
+html body .form-app>.visat-indice-ficha>button{justify-content:flex-start!important;text-align:left!important;width:auto!important;margin:0 6px!important;padding:10px 10px 10px 30px!important;border:0!important;border-radius:8px!important;background:#fff!important;color:#0A1F5C!important;font-weight:500!important;position:relative;min-height:40px}
+html body .form-app>.visat-indice-ficha>button::before{content:"";position:absolute;left:11px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;border:2px solid #CFE3F0;box-sizing:border-box}
+html body .form-app>.visat-indice-ficha>button:hover{background:#F3F8FC!important}
+html body .form-app>.visat-indice-ficha>button[aria-current]{background:#F3F8FC!important;font-weight:700!important}
+html body .form-app>.visat-indice-ficha>button[aria-current]::before{background:#0079B8;border-color:#0079B8}
+html body .form-app:has(>.visat-indice-ficha)>#mainArea,html body .form-app:has(>.visat-indice-ficha)>.step-area{grid-column:2!important;min-width:0}
+}
+/* Cabeçalho como no protótipo v2 */
+html body .nv-topo{background:linear-gradient(100deg,#0A1F5C,#143A75);color:#fff;padding:14px max(4vw,16px);border-bottom:4px solid #00A8E8;margin:0 0 8px}
+html body .nv-topo b{display:block;font:700 20px/1.25 Roboto,Arial,sans-serif;color:#fff}
+html body .nv-topo small{display:block;color:#c9d6e2;font-size:13px;margin-top:2px}
+html body fieldset.bloco legend,html body .screen-title{text-transform:uppercase}
 
 .visat-aviso-replica{box-sizing:border-box;padding:12px 18px;background:#E6F6FD;color:#283747;border-bottom:2px solid #0079B8;font:16px/1.45 Roboto,Arial,sans-serif}
 .visat-aviso-replica p{margin:4px 0}.visat-aviso-replica a{color:#0A1F5C;font-weight:700}
