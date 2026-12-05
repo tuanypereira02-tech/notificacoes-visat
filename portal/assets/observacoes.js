@@ -242,7 +242,7 @@
   }
   function lerHash() {
     const m = /^#obs-(\d+)$/.exec(location.hash);
-    if (!leituraCompleta || !m || hashAberto===location.hash || caixaAberta) return;
+    if (!leituraCompleta || !m || hashAberto===location.hash || caixaAberta || painelEquipe.open) return;
     const o = lista.find(o=>numeroDe(o)===Number(m[1]));
     if (o) localizar(o);
   }
@@ -332,7 +332,9 @@
       b.dataset.foco='ir-'+numeroDe(o);
       item.append(el('strong','Nº '+numeroDe(o)+' · '+nomePagina(o)),el('div',situacao(principalDe(o))+' · Sugestão de: '+(d.nome||'não informado'),'vo-meta'),el('p',d.texto),b);
       if (codigoResponsavel) {
-        item.append(botaoAcao('Editar',()=>{painelEquipe.close();abrirCaixa(0,0,o,true);}));
+        const editar=botaoAcao('Editar',()=>abrirCaixa(0,0,o,true));
+        editar.dataset.foco='editar-'+o.id;
+        item.append(editar);
         if (servidorSituacoes) item.append(botaoAcao('Atualizar situação',()=>{
           painelEquipe.close();abrirCaixa(0,0,principalDe(o),'situacao');
         }));
@@ -356,7 +358,10 @@
       solicitarResponsavel();
     }));
     painelEquipe.replaceChildren(topo,filtros,form,opcoes,corpo,rodape);
-    if(foco) Array.from(painelEquipe.querySelectorAll('[data-foco]')).find(n=>n.dataset.foco===foco)?.focus({preventScroll:true});
+    if(foco) {
+      const alvo=Array.from(painelEquipe.querySelectorAll('[data-foco]')).find(n=>n.dataset.foco===foco);
+      (alvo || painelEquipe.querySelector('[aria-pressed="true"]'))?.focus({preventScroll:true});
+    }
     painelEquipe.scrollTop=scroll;
   }
   function solicitarResponsavel() {
@@ -404,8 +409,12 @@
       estado = d.acao === 'atualizarSituacao'
         ? 'Situação da observação nº ' + numeroDe(registro) + ' atualizada.'
         : 'Observação nº ' + numeroDe(registro) + ' salva – sugestão de ' + dadosPublicos(registro).nome;
-      avisarMovimento(estado);
-      mostrarNoLocal(principalDe(registro),false);
+      if (painelEquipe.open) {
+        painelEquipe.querySelector('.vo-estado').textContent=estado;
+      } else {
+        avisarMovimento(estado);
+        mostrarNoLocal(principalDe(registro),false);
+      }
     }).catch(function () {
       aviso.textContent = d.acao === 'atualizarSituacao'
         ? 'Não foi possível confirmar a situação. Reabra o cartão antes de tentar novamente.'
@@ -771,7 +780,7 @@
 
   function desenhar() {
     if (acompanharProximaLeitura) { acompanharProximaLeitura=false; acompanharSituacoes(); }
-    if (!painelEquipe.querySelector('input[type=password]')) montarEquipe();
+    if (!caixaAberta && !painelEquipe.querySelector('input[type=password]')) montarEquipe();
     if (caixaAberta || pinoEmMovimento) { atualizarBotao(); return; }
     esconderLeitura();
     camada.innerHTML = '';
@@ -827,7 +836,7 @@
     if (gravando || !caixaAberta) return;
     const antiga=caixaAberta;caixaAberta=null;
     antiga.close();antiga.remove();
-    if (antiga.dataset.obsId) camada.querySelector('[data-obs-id="'+CSS.escape(antiga.dataset.obsId)+'"]')?.focus({preventScroll:true});
+    if (!painelEquipe.open && antiga.dataset.obsId) camada.querySelector('[data-obs-id="'+CSS.escape(antiga.dataset.obsId)+'"]')?.focus({preventScroll:true});
   }
   function abrirCaixa(x,y,obs,editar=false) {
     if(gravando || document.body.classList.contains('modo-formulario-acidente'))return;
