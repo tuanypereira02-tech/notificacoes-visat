@@ -150,3 +150,15 @@ html.visat-fichas body > header.nv-topo {
   justify-content: flex-start !important;
 }
 html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !important; }
+
+
+/* Conclusão: mantém as ações na coluna do formulário, sem sobrepor o índice lateral. */
+@media screen and (min-width:1080px) {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) > .bottom-bar {
+    grid-column: 2 / -1;
+    min-width: 0;
+  }
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .form-app:has(.visat-indice-ficha:not([hidden])) > .bottom-bar .bottom-inner {
+    flex-wrap: wrap;
+  }
+}
