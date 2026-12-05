@@ -546,9 +546,12 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
     display: none;
   }
 
-  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head .screen-title {
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final #mainArea .draft-card-head .screen-title {
+    margin: 0 !important;
+    color: #fff !important;
     font-size: .95rem !important;
-    line-height: 1.35;
+    line-height: 1.35 !important;
+    text-transform: none !important;
   }
 
   html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head .screen-sub {
