@@ -88,3 +88,16 @@
   .visat-inicio .atalho-inicial h3, .visat-inicio .atalho-inicial p { grid-column: 2; }
   .visat-inicio .atalho-inicial::after { grid-column: 3; grid-row: 1 / 3; }
 }
+/* Atalhos — conforto visual (design system VISAT, 05/12/2026) */
+.visat-inicio .atalhos-iniciais{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.visat-inicio .atalho-inicial{position:relative;display:flex;flex-direction:column;gap:10px;min-height:124px;padding:18px;border:1px solid #CFE3F0;border-radius:12px;background:#FFFFFF;color:#0A1F5C;text-decoration:none;box-shadow:0 1px 2px rgba(10,31,92,.04);transition:border-color .15s,box-shadow .15s}
+.visat-inicio .atalho-inicial:hover{border-color:#0079B8;box-shadow:0 3px 12px rgba(0,48,99,.07)}
+.visat-inicio .atalho-inicial:focus-visible{outline:2px solid #0079B8;outline-offset:2px}
+.visat-inicio .atalho-inicial .icone-atalho{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:#F3F8FC;color:#0079B8}
+.visat-inicio .atalho-inicial .icone-atalho svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.visat-inicio .atalho-inicial h3{margin:0;font:600 15px/1.4 "Montserrat VISAT","Roboto",Arial,sans-serif;color:#0A1F5C}
+.visat-inicio .atalho-inicial p{margin:0;font-size:13px;line-height:1.5;color:#4A5D70}
+.visat-inicio .atalho-inicial:nth-child(-n+2){background:#F3F8FC;border-color:#0079B8;box-shadow:inset 0 3px 0 #0079B8}
+.visat-inicio .atalho-inicial:nth-child(-n+2) .icone-atalho{background:#0A1F5C;color:#FFFFFF}
+.visat-inicio .atalho-inicial:nth-child(-n+2)::after{content:"↗";position:absolute;top:14px;right:16px;font-size:14px;color:#0079B8}
+@media (max-width:480px){.visat-inicio .atalhos-iniciais{grid-template-columns:1fr 1fr;gap:12px}.visat-inicio .atalho-inicial{padding:14px;min-height:0}.visat-inicio .atalho-inicial h3{font-size:16px}.visat-inicio .atalho-inicial p{font-size:16px}}
