@@ -47,14 +47,35 @@
   [data-bloco-empregador] { --r-alt: 38px; --r-gap-y: 7px; }
 }
 
-.visat-dado-interno, .visat-documento-armazenado, .visat-resumo-empresa[hidden],
+.visat-dado-interno, .visat-documento-armazenado,
 .visat-outras-atividades[hidden] { display: none !important; }
-.visat-resumo-empresa {
-  margin-top: .6rem;
-  padding: .55rem .75rem;
-  border-left: 3px solid #c56516;
-  background: #f5f7f9;
-  overflow-wrap: anywhere;
+.acidente-inline .visat-endereco-empregador {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  margin-top: .75rem;
+}
+.visat-par-endereco {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: .35rem .5rem;
+}
+.visat-par-endereco + .visat-par-endereco {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+.visat-rotulo-endereco {
+  grid-column: 1 / -1;
+  color: #112c45;
+  font-size: 14px;
+  font-weight: 700;
+}
+.visat-par-endereco > div { min-width: 0; }
+.visat-par-endereco .input { width: 100%; min-width: 0; }
+.visat-par-endereco label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .visat-vinculo { display: flex; gap: .4rem; }
 .visat-vinculo button, [data-bloco-empregador] [aria-label="Confirmar tipo de documento"] button {

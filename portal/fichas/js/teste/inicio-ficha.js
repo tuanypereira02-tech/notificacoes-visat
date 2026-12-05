@@ -1766,6 +1766,20 @@ const revisaoVisat = (() => {
     return municipios;
   }
 
+  function agruparEndereco(destino, rotulo, primeiro, segundo) {
+    const grupo = document.createElement('div');
+    grupo.className = 'visat-par-endereco';
+    grupo.setAttribute('role','group');
+    const titulo = document.createElement('span');
+    titulo.id = primeiro.id + '-grupo';
+    titulo.className = 'visat-rotulo-endereco';
+    titulo.textContent = rotulo;
+    for (const campo of [primeiro, segundo]) campo.placeholder = campo.parentElement.querySelector('label').textContent;
+    grupo.setAttribute('aria-labelledby',titulo.id);
+    grupo.append(titulo, primeiro.parentElement, segundo.parentElement);
+    destino.append(grupo);
+  }
+
   function endereco(area, grade, sufixo, descricao, complementos = grade) {
     const campo = (chave, rotulo, destino, opcoes) => criarCampo(area, destino, chave+sufixo, rotulo, opcoes, rotulo + ' ' + descricao);
     const uf = campo('uf','UF',grade,ufs);
@@ -1792,11 +1806,14 @@ const revisaoVisat = (() => {
     ibge.placeholder = 'Código de 6 dígitos';
     ibge.parentElement.classList.add('visat-codigo-derivado');
     const cep = campo('cep','CEP',complementos);
-    if (combinado) complementos.prepend(cep.parentElement);
     const rua = campo('end','Logradouro',complementos);
     const numero = campo('num','Número',complementos);
     numero.dataset.enderecoNumero = '';
     const bairro = campo('bairro','Bairro',complementos);
+    if (combinado) {
+      agruparEndereco(complementos, 'CEP e bairro', cep, bairro);
+      agruparEndereco(complementos, 'Logradouro e número', rua, numero);
+    }
     const aviso = avisar(cep, 'avisoCep');
     const avisoMun = avisar(mun, 'avisoMunicipio');
     let cepLocalizado;
@@ -1964,7 +1981,7 @@ const revisaoVisat = (() => {
 
   function atividade(area, grade, complementos, principal, doc) {
     const sufixo = principal ? 'Principal' : '';
-    const sub = criarCampo(area, grade, 'cnaeSubclasse'+sufixo, 'Atividade econômica (CNAE 2.3)');
+    const sub = criarCampo(area, grade, 'cnaeSubclasse'+sufixo, 'Atividade econômica (CNAE)', null, 'Atividade econômica (CNAE 2.3)');
     const sinan = criarCampo(area, complementos, 'cnae'+sufixo, 'CNAE da ficha SINAN');
     sinan.parentElement.classList.add('visat-dado-interno');
     sub.placeholder = 'Código ou palavra da atividade';
@@ -2137,7 +2154,7 @@ const revisaoVisat = (() => {
     refletir();
   }
 
-  function entradaDocumento(grade, doc, detalhes, principal) {
+  function entradaDocumento(grade, doc) {
     const secao = grade.parentElement;
     const tipo = secao.querySelector('[data-key^="tipoDocumento"]');
     const caixa = document.createElement('div');
@@ -2146,11 +2163,11 @@ const revisaoVisat = (() => {
     busca.dataset.buscaUnificada = '';
     busca.className = 'input input-lg';
     busca.autocomplete = 'off';
-    busca.placeholder = 'Digite o documento';
+    busca.placeholder = 'CNPJ, CPF ou CAEPF';
     const rotulo = document.createElement('label');
     rotulo.htmlFor = busca.id;
     rotulo.className = 'field-label';
-    rotulo.textContent = 'Documento (CNPJ, CPF ou CAEPF)';
+    rotulo.textContent = 'CNPJ';
     caixa.append(rotulo,busca);
     grade.append(caixa);
     const estado = avisar(busca,'estadoBusca');
@@ -2159,26 +2176,7 @@ const revisaoVisat = (() => {
     escolhas.setAttribute('aria-label','Confirmar tipo de documento');
     escolhas.hidden = true;
     caixa.append(escolhas);
-    const cartao = document.createElement('div');
-    cartao.className = 'visat-resumo-empresa';
-    cartao.setAttribute('role','status');
-    cartao.setAttribute('aria-live','polite');
-    cartao.setAttribute('aria-atomic','true');
-    cartao.hidden = true;
-    detalhes.before(cartao);
-    const acao = detalhes.querySelector('summary');
     let pendencia = '';
-    const valor = k => secao.querySelector('[data-key="'+k+'"]')?.value?.trim() || '';
-    function resumo() {
-      const sufixo = principal ? 'Principal' : 'Emp';
-      const cep = valor('cep'+sufixo);
-      const texto = [
-        [valor('end'+sufixo), valor('num'+sufixo)].filter(Boolean).join(', '),
-        valor('bairro'+sufixo), cep && 'CEP '+cep
-      ].filter(Boolean).join(' · ');
-      cartao.hidden = !texto;
-      if (cartao.textContent !== texto) cartao.textContent = texto;
-    }
     doc.addEventListener('input', () => {
       if (document.activeElement !== busca && !pendencia) busca.value = doc.value;
     });
@@ -2188,10 +2186,7 @@ const revisaoVisat = (() => {
       estado.textContent = '';
       escolhas.hidden = true;
       busca.removeAttribute('aria-invalid');
-      if (secao.contains(document.activeElement) && !detalhes.open) acao.focus();
     });
-    secao.addEventListener('input', resumo);
-    secao.addEventListener('change', resumo);
     function gravar(n,t) {
       doc.value = n;
       if (tipo.value !== t) atualizar(tipo,t);
@@ -2217,7 +2212,6 @@ const revisaoVisat = (() => {
       } else if (doc.value) {
         gravar('', 'CNPJ');
       }
-      resumo();
     }
     for (const t of ['CNPJ','CAEPF']) {
       const b = document.createElement('button');
@@ -2239,32 +2233,25 @@ const revisaoVisat = (() => {
       busca.removeAttribute('aria-invalid');
       tipo.dispatchEvent(new Event('visat:reiniciar'));
       busca.value = doc.value;
-      detalhes.open = false;
-      resumo();
     });
     return busca;
   }
 
   function empresa(area, grade, principal) {
-    const detalhes = document.createElement('details');
-    detalhes.className = 'visat-detalhes-empregador';
-    const resumo = document.createElement('summary');
-    resumo.textContent = 'Complementar dados';
     const complementos = document.createElement('div');
-    complementos.className = grade.className;
-    detalhes.append(resumo, complementos);
+    complementos.className = grade.className + ' visat-endereco-empregador';
     grade.classList.add('visat-empregador-linha-principal');
-    grade.after(detalhes);
+    grade.after(complementos);
 
     const nome = criarCampo(area, grade, principal ? 'empresaPrincipal' : 'empresa', 'Nome da empresa ou empregador');
     nome.placeholder = 'Nome fantasia ou razão social';
     const doc = documento(area, complementos, principal);
     doc.parentElement.classList.add('visat-documento-armazenado');
-    entradaDocumento(grade,doc,detalhes,principal);
+    entradaDocumento(grade,doc);
     const cnae = atividade(area, grade, complementos, principal, doc);
     const adicionais = document.createElement('div');
     adicionais.className = 'visat-empregador-adicionais';
-    detalhes.after(adicionais);
+    complementos.after(adicionais);
     if (!principal) {
       const secundario = criarCampo(area, complementos, 'cnaeSecundario', 'Atividades secundárias do CNPJ', []);
       secundario.options[0].text = 'Usar se a atividade da pessoa for outra';
@@ -2331,8 +2318,6 @@ const revisaoVisat = (() => {
     const secao = campo?.closest('[data-bloco-empregador]');
     if (!secao) return campo;
     const chave = campo.dataset.key || '';
-    const detalhes = secao.querySelector('.visat-detalhes-empregador:not(.visat-outras-atividades)');
-    if (detalhes?.contains(campo)) detalhes.open = true;
     let alvo = campo;
     if (/^(cnpj|tipoDocumento)/.test(chave)) alvo = secao.querySelector('[data-busca-unificada]') || campo;
     else if (/^(ibge|uf)/.test(chave)) alvo = secao.querySelector('[data-key^="mun"]') || campo;
