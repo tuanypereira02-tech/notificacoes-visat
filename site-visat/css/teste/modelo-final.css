@@ -248,3 +248,72 @@ html.visat-pagina-ficha .acidente-inline.visat-modelo-final .visat-indice-ficha 
 #nota-fluxo-ve .ficha-tipo{color:#505B65;font-size:.9em}
 @media (max-width:650px){#nota-fluxo-ve .lista-fichas{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}}
 #nota-fluxo-ve .nota-ve{margin:12px 0 0;font-size:.92em;color:#505B65}
+
+/* Tema de tela da réplica, aplicado à ficha existente. */
+@media screen {
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final {
+    --r-navy: #0f2a63;
+    --r-navy-2: #1a4683;
+    --r-borda: #cfe3f0;
+    --r-campo: #a5bed0;
+    --ficha-replica-foco: #0079b8;
+    --ficha-replica-superficie: #f7fbfe;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final :is(.top-bar, .screen) {
+    border-color: var(--r-borda) !important;
+    box-shadow: 0 8px 24px rgb(10 31 92 / 8%);
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head {
+    border: 0;
+    border-radius: 13px 13px 0 0;
+    background: linear-gradient(100deg, var(--r-navy), var(--r-navy-2));
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-head :is(.screen-title, .screen-sub) {
+    color: #fff !important;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .draft-card-number {
+    color: #fff;
+    background: rgb(255 255 255 / 15%);
+    border: 1px solid rgb(255 255 255 / 45%);
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .visat-indice-ficha {
+    background: var(--ficha-replica-superficie) !important;
+    border-color: var(--r-borda) !important;
+    border-radius: 12px;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .visat-indice-ficha .btn[aria-current="step"] {
+    background: var(--r-navy) !important;
+    color: #fff !important;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .screen .input:not([readonly], :disabled) {
+    background-color: var(--ficha-replica-superficie);
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .screen .input:not([readonly], :disabled):focus {
+    background-color: #fff;
+    border-color: var(--ficha-replica-foco) !important;
+    box-shadow: 0 0 0 3px rgb(0 121 184 / 20%);
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final .screen .input:is(.invalid, [aria-invalid="true"]) {
+    border-color: #b3261e !important;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final :is(.visat-titulo-agravo, .visat-painel-causa) {
+    background: var(--ficha-replica-superficie) !important;
+    border-color: var(--r-borda) !important;
+    border-left-color: var(--ficha-replica-foco) !important;
+  }
+
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final #bottomBar .btn:not([data-variant]),
+  html[data-envio-protocolo="replica"] .acidente-inline.visat-modelo-final #btnContinuar {
+    background: linear-gradient(135deg, var(--r-navy), var(--r-navy-2)) !important;
+  }
+}
