@@ -185,3 +185,21 @@ html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !importan
 @media screen and (max-width:420px) {
   html[data-visat-visual] .acidente-inline .visat-indice-ficha > button.btn { font-size: clamp(10px, 3vw, 13px); padding-inline: 6px; gap: 6px; }
 }
+
+
+/* Cabeçalhos de preenchimento: padrão visual único para todos os agravos. */
+@media screen {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .screen > .draft-card-head {
+    background: linear-gradient(100deg, #122e61, #1a437d) !important;
+    border: 0; border-radius: 12px 12px 0 0;
+    min-height: 44px; padding: 10px clamp(16px, 2vw, 26px);
+  }
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .draft-card-head .screen-title {
+    color: #fff !important; font: 700 15px/1.35 Roboto, Arial, sans-serif !important;
+    text-transform: uppercase !important; letter-spacing: .02em !important; margin: 0 !important;
+  }
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .draft-card-head .screen-sub {
+    color: #fff !important; font: 400 12.5px/1.5 Roboto, Arial, sans-serif !important;
+    margin: 3px 0 0 !important; text-transform: none !important;
+  }
+}
