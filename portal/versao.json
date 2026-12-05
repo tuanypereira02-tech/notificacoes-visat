@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "70b95b554eb383f4",
-  "sha256": "70b95b554eb383f40bb464d29406a278c512655b9b537fa0083489cf8a53798d",
+  "versao": "c3c45ca17243b610",
+  "sha256": "c3c45ca17243b610a37d70528448d99f352c7bb9b66520dc48d0f4d478e6d73b",
   "paginas": [
     "index",
     "como-notificar",
@@ -37,7 +37,7 @@
     "assets/moldura-visat.js": "68118a483fab18c221bb8152c325d745f995082eef6bc40f2031cce9656f0b19",
     "assets/observacoes-status.json": "5ecf5aea2116bb845543d02ef9552fd6220e9bb7428cf39f9d39239df40fa994",
     "assets/observacoes.css": "99fd272f5ad029687cd8ac08d8d01893bb7f7634648f5590174ba01234d26c3a",
-    "assets/observacoes.js": "111d663688af569cdf2c29434a6889fd73c169d1be943be38251ce222c965278",
+    "assets/observacoes.js": "1a2ac87f8860bd9e2bda06703e804ca165532f27356e620ccde601fbe7c72838",
     "assets/padrao-visat.css": "b698505da005897148f3265a5eececcdc25ac40c0248526a377c184816085661",
     "assets/pagina-visat.css": "03ab7103c63f797145bb1b290675e9394c9287d66cbb4915dad8c3e97ace72ac",
     "assets/pesquisa-visat.js": "18ffc7166fe96e55531f922b4e540a3050ec8141229cf9c35823536f72614f26",

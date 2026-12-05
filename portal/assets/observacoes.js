@@ -163,11 +163,16 @@
   }
 
   const basePortal = new URL('../', document.currentScript.src);
+  const nomesColegas = [
+    'Tuany Flesch Pereira', 'Mariana Dal Ri', 'Flávia Soares da Cruz',
+    'Milena Godinho Sabino', 'Luana Vieira', 'Patrícia Vieira Marques',
+    'Kenny Del Hoyo', 'Ricardo Vieira'
+  ];
   const origens = ['Réplica (digitada pela pessoa)', 'Entregue impressa ou à mão', 'Documento de mapeamento', 'Reunião', 'Mensagem (WhatsApp ou e-mail)'];
   const nomesPaginas = {'index':'Início','como-notificar':'Como notificar','notificacao':'Como notificar','consulta-sites':'Como notificar','acidentes':'Acidentes de trabalho','doencas':'Doenças relacionadas ao trabalho','denuncias':'Denúncias','inspecoes':'Inspeções','legislacao':'Legislação','materiais':'Materiais e cursos','contatos':'Contatos','dados':'Dados e indicadores','conheca':'Conheça a VISAT'};
   const resolvidas = new Set(['ajuste','conferido','aprovado','concluido','verificado','feito']);
   const origensAbreviadas = {'Réplica':origens[0], 'Entregue impressa':origens[1]};
-  let codigoResponsavel = '', servidorAtualizado = false, servidorSituacoes = false, contatos, hashAberto = '';
+  let codigoResponsavel = '', servidorAtualizado = false, servidorSituacoes = false, hashAberto = '';
   let filtroAtual = 'Todas', colegaAtual = '', alteradas = new Set();
   const avisoMudancas = document.createElement('button');
   const painelEquipe = document.createElement('dialog');
@@ -242,16 +247,6 @@
     if (o) localizar(o);
   }
   window.addEventListener('hashchange',()=>{hashAberto='';lerHash();});
-  function carregarNomes() {
-    if (!contatos) contatos = fetch(new URL('conteudo/contatos.html',basePortal)).then(async r=>{
-      if (!r.ok) throw Error();
-      const doc = new DOMParser().parseFromString(await r.text(),'text/html');
-      const nomes = Array.from(doc.querySelectorAll('.equipe dt'),n=>n.textContent.trim()).filter(Boolean);
-      if (!nomes.length) throw Error();
-      return nomes;
-    }).catch(()=>{ contatos=null; return []; });
-    return contatos;
-  }
   const situacoesEditora = {
     revisao:'Em revisão', deferido:'Deferida', parcial:'Parcial', ajuste:'Implementada',
     feito:'Feito', aprovado:'Aprovado', verificado:'Conferida', pendente:'Precisa de qualificação'
@@ -910,19 +905,16 @@
     } else {
       if(obs && !chave && !codigoResponsavel){caixaAberta=null;return;}
       const form=el('form'), colega=el('select'),outro=el('input'),origem=el('select'),texto=el('textarea'),aviso=el('p',null,'vo-aviso');
-      colega.add(new Option('Selecione',''));colega.required=true;
+      const nomes = new Set(nomesColegas);
+      if (dados.nome) nomes.add(dados.nome);
+      colega.append(new Option('Selecione',''), ...Array.from(nomes, nome=>new Option(nome,nome)));
+      colega.required=true;
       colega.add(new Option('Outro (digitar nome)','outro'));outro.type='text';outro.maxLength=100;
       outro.autocomplete='off';const labelOutro=campo('Nome e sobrenome',outro);labelOutro.hidden=true;
       function exibirOutro(){labelOutro.hidden=colega.value!=='outro';outro.required=!labelOutro.hidden;}
       colega.onchange=exibirOutro;
-      if(dados.nome){colega.add(new Option(dados.nome,dados.nome),1);colega.value=dados.nome;}
-      carregarNomes().then(nomes=>{
-        if(!form.isConnected)return;
-        const atual=colega.value;
-        const todos=Array.from(new Set([...nomes,...(dados.nome?[dados.nome]:[])]));
-        colega.replaceChildren(new Option('Selecione',''),...todos.map(n=>new Option(n,n)),new Option('Outro (digitar nome)','outro'));
-        colega.value=atual;exibirOutro();
-      });
+      colega.value=dados.nome;
+      exibirOutro();
       origem.required=true;origem.add(new Option('Selecione',''));origens.forEach(n=>origem.add(new Option(n,n)));origem.value=dados.origem;
       texto.required=true;texto.rows=4;texto.maxLength=4800;texto.value=dados.texto;
       aviso.setAttribute('role','status');
