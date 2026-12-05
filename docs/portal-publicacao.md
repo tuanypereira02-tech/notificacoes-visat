@@ -103,7 +103,14 @@ arquivos originais da marca da Prefeitura. No Google Sites, aplicar a mesma cor
 O logo VISAT aparece na abertura, com largura máxima de 270 px em telas largas e
 200 px em telas estreitas, mantendo a proporção original. A imagem da Ponte
 Hercílio Luz permanece no rodapé, junto aos serviços e links institucionais.
-O crédito é “Desenvolvido por Tuany Pereira VISAT”.
+O crédito fica no canto inferior direito do rodapé: em repouso, só o ícone (i)
+discreto. Ao passar o mouse ou focar com Tab, aparecem “EQUIPE VISAT” ao lado do
+ícone e, abaixo, em texto branco pequeno e sem caixa:
+“Construção e validação técnica: Flávia Soares da Cruz; Kenny Del Hoyo; Luana
+Camargo Vieira; Mariana Dal Ri; Milena Godinho Sabino; Patrícia Vieira Marques;
+Ricardo Camargo Vieira.” e “Concepção e desenvolvimento: Tuany Flesch Pereira.”
+Fonte do texto: páginas de portal/conteudo/ e site-visat/consulta-sites.html;
+estilo: site-visat/assets/rodape-portal.css (copiado para portal/fichas/).
 
 Denúncias oferece somente **SAÚDE DO TRABALHADOR** para copiar. Os outros assuntos
 e a justificativa para mantê-los foram retirados. A pesquisa do portal também
