@@ -111,7 +111,9 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
 .credito-sub::after { content: " "; }
 .credito-caixa ul { display: inline; margin: 0; padding: 0; list-style: none; }
 .credito-caixa li { display: inline; white-space: nowrap; }
-.credito-caixa li:not(:last-child)::after { content: " ·"; }
+.credito-caixa li:not(:last-child)::after { content: ";"; }
+.credito-caixa li:last-child::after { content: "."; }
+.credito-concepcao { margin-top: 2px !important; }
 .credito-caixa li + li { margin-left: .3em; }
 .credito-caixa li:nth-child(4) { margin-left: 0; }
 .credito-caixa li:nth-child(4)::before { content: "\A"; white-space: pre; }
