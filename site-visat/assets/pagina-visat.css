@@ -142,3 +142,11 @@ html.visat-fichas body > main#principal { padding-bottom:24px!important; }
     outline-offset: 2px;
   }
 }
+
+
+/* Google Sites: alinha o título Notifica VISAT ao início do menu. */
+html.visat-fichas body > header.nv-topo {
+  padding-inline: max(16px, calc((100% - 1038px) / 2)) !important;
+  justify-content: flex-start !important;
+}
+html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !important; }
