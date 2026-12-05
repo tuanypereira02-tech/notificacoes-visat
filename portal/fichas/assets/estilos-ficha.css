@@ -3420,3 +3420,11 @@ html.protocolo-aberto, html.protocolo-aberto body { overflow: hidden !important;
   html body::before, html body::after { content: none !important; }
   html body > .protocolo-impressao { display: block !important; visibility: visible !important; color: #111; font: 12pt/1.5 Arial,sans-serif; }
 }
+
+
+/* Alinhamento do cabeçalho Notifica VISAT, igual ao Google Sites. */
+html.visat-fichas body > header.nv-topo {
+  padding-inline: max(16px, calc((100% - 1038px) / 2)) !important;
+  justify-content: flex-start !important;
+}
+html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !important; }
