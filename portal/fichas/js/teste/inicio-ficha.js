@@ -8756,8 +8756,8 @@ return root;
       const envioReplica = document.documentElement.dataset.envioProtocolo === 'replica';
       if (!replica) painel.appendChild(criarLinha('p', `Direcionamento para ${rotuloAgravo(agravo)}`, 'resultado-painel-titulo'));
       const instrucao = criarLinha('p', '', 'resultado-painel-texto');
-      if (envioReplica) {
-        instrucao.textContent = 'O preenchimento é feito na ficha digital. Ao final, os dados são revisados e o envio é confirmado para emissão do protocolo.';
+      if (replica || envioReplica) {
+        instrucao.textContent = 'Preencha a ficha. Ao concluir, revise os dados e confirme o envio para receber o protocolo.';
       } else if (window.VisatProtocolo) {
         instrucao.textContent = 'Preencha a ficha com dados fictícios. Ao concluir, revise os dados e confirme o envio para receber o protocolo.';
       } else {

@@ -2912,6 +2912,9 @@ html:not([data-visat-visual]) .nv-topo { display: none; }
     }
   }
 }
+/* Agravo e perfil já aparecem na lista e na seleção: o resumo repetido sai do direcionamento. */
+html[data-visat-visual] #resultado .resultado-contexto { display: none !important; }
+html[data-visat-visual] #resultado .resultado-conteudo { padding-top: 1rem; }
 
 /* Densidade da ficha em homologação. Os campos seguem a ordem e a visibilidade do modelo. */
 .visat-teste-compacto .acidente-inline.visat-modelo-final {

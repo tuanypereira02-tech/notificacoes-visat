@@ -1107,3 +1107,6 @@ html:not([data-visat-visual]) .nv-topo { display: none; }
     }
   }
 }
+/* Agravo e perfil já aparecem na lista e na seleção: o resumo repetido sai do direcionamento. */
+html[data-visat-visual] #resultado .resultado-contexto { display: none !important; }
+html[data-visat-visual] #resultado .resultado-conteudo { padding-top: 1rem; }
