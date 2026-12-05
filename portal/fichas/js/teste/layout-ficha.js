@@ -452,7 +452,12 @@ window.aplicarLayoutRascunho = function(root) {
   const emprego = [...root.querySelectorAll('.screen')].find(tela =>
     tela.querySelector('.screen-title')?.textContent === 'Trabalho e empregador');
   const trabalho = emprego.querySelector(':scope > .field-group > .visat-sequencia > .field-group');
-  emprego.querySelector('.screen-title').insertAdjacentHTML('afterend', '<p class="screen-sub">Ocupação, empresa ou empregador e endereço da empresa, como na ficha do Sinan.</p>');
+  const descricaoTrabalho = document.createElement('p');
+  descricaoTrabalho.className = 'screen-sub';
+  descricaoTrabalho.textContent = root.hasAttribute('data-visat-acidente-replica')
+    ? 'Ocupação, empresa ou empregador e endereço da empresa'
+    : 'Ocupação, empresa ou empregador e endereço da empresa, como na ficha do Sinan.';
+  emprego.querySelector('.screen-title').after(descricaoTrabalho);
   organizar(trabalho, [
     ['ocupacao', 'situacao'],
     ['tempoNum|tempoValor|tempoOcupacao|tempoOcup', 'ocupacaoAnterior']

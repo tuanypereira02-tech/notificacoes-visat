@@ -683,6 +683,8 @@ const template = document.getElementById(options.templateId);
 if (!template) throw new Error('Modelo do formulario nao encontrado.');
 container.replaceChildren(template.content.cloneNode(true));
 const root = container.querySelector('.acidente-inline');
+root.toggleAttribute('data-visat-acidente-replica', document.documentElement.dataset.envioProtocolo === 'replica'
+  && options.templateId === 'form-acidente-template' && !options.obito);
 const usarProtocolo = document.documentElement.dataset.envioProtocolo === 'replica' || document.documentElement.dataset.envioProtocolo === 'oficial';
 root.querySelectorAll('[data-key="refEmp"], [data-key="refRes"]').forEach(campo => campo.parentElement.remove());
 const TOTAL = montarBlocoSinan(root, options);
