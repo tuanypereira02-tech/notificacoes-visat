@@ -1,4 +1,28 @@
 @font-face {
+  font-family: "Roboto";
+  src: url("fontes/Roboto-latin-400.woff2?v=20261205") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Roboto";
+  src: url("fontes/Roboto-latin-500.woff2?v=20261205") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Roboto";
+  src: url("fontes/Roboto-latin-700.woff2?v=20261205") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Montserrat VISAT";
   src: url("fontes/Montserrat-latin.woff2") format("woff2");
   font-style: normal;
