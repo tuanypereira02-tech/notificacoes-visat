@@ -193,6 +193,18 @@
     const node = el('button',txt,cls);
     node.type = 'button'; node.addEventListener('click',fn); return node;
   }
+  function iconeVisual(simbolo) {
+    const icone = el('span',simbolo,'vo-simbolo');
+    icone.setAttribute('aria-hidden','true');
+    return icone;
+  }
+  function acaoIcone(rotulo, simbolo, acao, classe='') {
+    const botao = botaoAcao(null,acao,('vo-icone '+classe).trim());
+    botao.title = rotulo;
+    botao.setAttribute('aria-label',rotulo);
+    botao.append(iconeVisual(simbolo));
+    return botao;
+  }
   function campo(txt, node) {
     const label = el('label',txt); label.append(node); return label;
   }
@@ -260,6 +272,13 @@
     const rotulos = {ajuste:'Implementada',conferido:'Conferida',aprovado:'Aprovada',concluido:'Concluída',verificado:'Conferida',feito:'Realizada',parcial:'Parcial',deferido:'Deferida',pendente:'Precisa de qualificação',revisao:'Em revisão'};
     return rotulos[s] || 'Em revisão';
   }
+  function estiloSituacao(codigo) {
+    if (resolvidas.has(codigo)) return ['✓','concluida'];
+    if (codigo === 'pendente') return ['!','pendente'];
+    if (codigo === 'parcial') return ['◐','validacao'];
+    if (codigo === 'deferido') return ['→','validacao'];
+    return ['◷','validacao'];
+  }
   function acompanharSituacoes() {
     let anterior = {};
     try { anterior=JSON.parse(ls('visat-situacoes-anteriores') || '{}') || {}; } catch {}
@@ -299,14 +318,31 @@
       if (!resolvidas.has(classificarObservacao(principalDe(o)))) c.abertas++;
     }
     const topo=el('header'), filtros=el('div',null,'vo-filtros'), corpo=el('div',null,'vo-corpo');
-    topo.append(el('h2','Observações da equipe'),botaoAcao('Fechar',()=>painelEquipe.close()));
-    for (const [rotulo,n] of [['Todas',principais.length],['Por colega',lista.length],['Em revisão',abertas.length],['Resolvidas',principais.length-abertas.length]]) {
-      const b=botaoAcao(rotulo+' ('+n+')',()=>{filtroAtual=rotulo;montarEquipe();});
+    topo.append(el('h2','Observações da equipe'),acaoIcone('Fechar','×',()=>painelEquipe.close()));
+    const opcoesFiltro = [
+      ['Todas','☷',principais.length], ['Por colega','👥',lista.length],
+      ['Em revisão','◷',abertas.length], ['Resolvidas','✓',principais.length-abertas.length]
+    ];
+    for (const [rotulo,simbolo,n] of opcoesFiltro) {
+      const b=acaoIcone(rotulo+' ('+n+')',simbolo,()=>{filtroAtual=rotulo;montarEquipe();},'vo-filtro');
+      b.append(el('span',String(n)));
       b.dataset.foco=rotulo; b.setAttribute('aria-pressed',String(rotulo===filtroAtual)); filtros.append(b);
     }
-    const form=el('form',null,'vo-ir'), num=el('input'),ir=el('button','Localizar'),aviso=el('span');
+    const form=el('form',null,'vo-ir'),num=el('input'),ir=el('button'),aviso=el('span');
     num.type='number';num.min='1';num.step='1';num.required=true;num.inputMode='numeric';
-    num.dataset.foco='numero';num.value=numeroDigitado;form.append(campo('Ir para nº…',num),ir,aviso);aviso.setAttribute('role','status');
+    num.dataset.foco='numero';num.value=numeroDigitado;num.placeholder='Nº';
+    num.setAttribute('aria-label','Número da observação');
+    ir.className='vo-icone';ir.type='submit';ir.title='Localizar observação';
+    ir.setAttribute('aria-label',ir.title);ir.append(iconeVisual('🔍'));
+    form.append(num,ir,aviso);aviso.setAttribute('role','status');
+    const ferramentas=el('div',null,'vo-ferramentas');
+    ferramentas.append(filtros,form);
+    const legenda=el('p',null,'vo-legenda');
+    for (const [simbolo,classe,rotulo] of [['✓','concluida','Resolvida'],['◷','validacao','Em revisão'],['!','pendente','Pendente']]) {
+      const chave=el('span',null,'vo-chave');
+      chave.append(el('span',simbolo,'vo-selo vo-'+classe),el('span',rotulo));
+      legenda.append(chave);
+    }
     form.onsubmit=e=>{e.preventDefault();const o=lista.find(o=>numeroDe(o)===Number(num.value)); if(o)localizar(o);else aviso.textContent='Número não localizado.';};
     const opcoes=el('div',null,'vo-opcoes');
     let exibidas=principais;
@@ -332,17 +368,31 @@
       exibidas=lista.filter(o=>!colegaAtual||(dadosPublicos(o).nome||'Não informado')===colegaAtual);
     }
     for (const o of exibidas) {
-      const d=dadosPublicos(o),item=el('article'),b=botaoAcao('Ir ao comentário',()=>localizar(o));
-      b.dataset.foco='ir-'+numeroDe(o);
-      item.append(el('strong','Nº '+numeroDe(o)+' · '+nomePagina(o)),el('div',situacao(principalDe(o))+' · Sugestão de: '+(d.nome||'não informado'),'vo-meta'),el('p',d.texto),b);
+      const d=dadosPublicos(o),item=el('article'),principal=principalDe(o);
+      const fila=el('div',null,'vo-linha-observacao'),acoes=el('div',null,'vo-acoes-observacao');
+      const [simbolo,classe]=estiloSituacao(classificarObservacao(principal));
+      const rotulo=situacao(principal);
+      const abrir=acaoIcone('Ir ao comentário','↗',()=>localizar(o));
+      abrir.dataset.foco='ir-'+numeroDe(o);
       if (codigoResponsavel) {
-        const editar=botaoAcao('Editar',()=>abrirCaixa(0,0,o,true));
+        const editar=acaoIcone('Editar','✎',()=>abrirCaixa(0,0,o,true));
         editar.dataset.foco='editar-'+o.id;
-        item.append(editar);
-        if (servidorSituacoes) item.append(botaoAcao('Atualizar situação',()=>{
-          painelEquipe.close();abrirCaixa(0,0,principalDe(o),'situacao');
-        }));
+        acoes.append(editar);
       }
+      acoes.append(abrir);
+      let selo;
+      if (codigoResponsavel && servidorSituacoes) {
+        selo=acaoIcone('Atualizar situação: '+rotulo,simbolo,()=>abrirCaixa(0,0,principal,'situacao'),'vo-selo vo-'+classe);
+        selo.dataset.foco='situacao-'+o.id;
+      } else {
+        selo=el('span',null,'vo-selo vo-'+classe);
+        selo.append(iconeVisual(simbolo),el('span',rotulo,'vo-so-leitor'));
+        selo.title=rotulo;
+      }
+      const identificacao=el('div',null,'vo-identificacao');
+      identificacao.append(el('strong','Nº '+numeroDe(o)+' · '+nomePagina(o)),el('div',d.nome||'Autoria não informada','vo-meta'));
+      fila.append(selo,identificacao,acoes);
+      item.append(fila,el('p',d.texto));
       corpo.append(item);
     }
     if (!exibidas.length) corpo.append(el('p',estado.includes('conexão') ? estado : 'Nenhuma observação nesta seleção.'));
@@ -361,7 +411,7 @@
       if(codigoResponsavel){codigoResponsavel='';montarEquipe();return;}
       solicitarResponsavel();
     }));
-    painelEquipe.replaceChildren(topo,filtros,form,opcoes,corpo,rodape);
+    painelEquipe.replaceChildren(topo,ferramentas,legenda,opcoes,corpo,rodape);
     if(foco) {
       const alvo=Array.from(painelEquipe.querySelectorAll('[data-foco]')).find(n=>n.dataset.foco===foco);
       (alvo || painelEquipe.querySelector('[aria-pressed="true"]'))?.focus({preventScroll:true});
