@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "bdf7c86bc8dfd806",
-  "sha256": "bdf7c86bc8dfd8068821becf906e36f305ba7b80a3142a8706d07a56aff752d0",
+  "versao": "fa4eaeb322d5c121",
+  "sha256": "fa4eaeb322d5c121b6c700e6533179ffa91c4e70c1423004892944383e45ed04",
   "paginas": [
     "index",
     "como-notificar",
@@ -62,7 +62,7 @@
     "denuncias.html": "afe0f4b219d86265ec95809f2cbae199c48d7c6d8d589dffcf156a2ad354a8f9",
     "doencas.html": "5eb84633ab146020b28c26b4a017e4c8b594fa9f03b4309c62baca72eaa616cb",
     "fichas/README.md": "3bc69432e8d3cccb1210f2d16e0f7ec678a358c4c6123900ac988ab3a23e41c5",
-    "fichas/assets/estilos-ficha.css": "217757072e20f0a06d908a7ceb940ee8f83c3112329963dc1ec2cbb722636d7b",
+    "fichas/assets/estilos-ficha.css": "b7e9c4071b64f53c01ae86929878d6663b0e520f778652cbeb31db080e5c80d9",
     "fichas/assets/fontes/LICENCA-Montserrat.txt": "861d64229728cd65a98d119612c12769582574d1a092f0b63c8b0fd474e7065f",
     "fichas/assets/fontes/LICENCA-OpenSans.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "fichas/assets/fontes/LICENCA-Roboto.txt": "84044c09058803d87a241bd28abb4ce30a433d7db9c27a04da3efad6a0ca539c",
