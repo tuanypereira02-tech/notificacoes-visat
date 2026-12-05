@@ -55,14 +55,27 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
 .credito summary { cursor: pointer; list-style: none; display: grid; place-content: center; width: 36px; height: 36px; color: #d7e4f0; font: 20px/1 Arial,sans-serif; }
 .credito summary::-webkit-details-marker { display: none; }
 .credito summary:focus-visible { outline: 2px solid #92cede; }
-.credito > span, .credito:not([open]) summary:is(:hover,:focus-visible)::after {
-  position: absolute; inset-inline-end: 100%; bottom: 0; white-space: nowrap; background: #fff;
-  color: #142d54; border-radius: 5px; padding: 8px 12px; font: 500 14px/1.4 Roboto,Arial,sans-serif;
+.credito > span, .credito summary::after {
+  position: absolute;
+  inset-inline-end: 100%;
+  bottom: 50%;
+  transform: translateY(50%);
+  inline-size: max-content;
+  max-inline-size: min(16rem, calc(100vw - 5rem));
+  color: #e0ebf4;
+  text-align: end;
+  font: 400 14px/1.4 Roboto, Arial, sans-serif;
 }
-.credito:not([open]) summary:is(:hover,:focus-visible)::after { content: attr(data-autoria); }
+.credito:not([open]) > span { display: none; }
+.credito:not([open]) summary:focus-visible::after { content: attr(data-autoria); }
+@media (hover: hover) {
+  .credito:not([open]) summary:hover::after { content: attr(data-autoria); }
+}
+@media (max-width: 64rem) {
+  .rodape-conteudo { padding-bottom: 46px; }
+}
 @media (max-width: 720px) {
   .rodape-conteudo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
-  .rodape-conteudo { padding-bottom: 46px; }
   .identificacao { grid-column: 1 / -1; }
 }
 @media (max-width: 380px) {
