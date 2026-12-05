@@ -14,29 +14,30 @@
   const linkPagina = arquivo => Array.from(menu.querySelectorAll('a')).find(
     link => new URL(link.href).pathname.endsWith('/' + arquivo)
   );
-  const comoNotificar = linkPagina('como-notificar.html');
   const acidente = linkPagina('acidentes.html');
-  const doencas = linkPagina('doencas.html');
-  if (comoNotificar && acidente && doencas) {
+  if (acidente) acidente.textContent = 'Acidente de trabalho';
+
+  const extras = ['dados.html', 'conheca.html'].map(linkPagina).filter(Boolean);
+  if (extras.length) {
     const secao = document.createElement('div');
     secao.className = 'nav-secao';
-    const filhas = document.createElement('div');
-    filhas.className = 'nav-filhas';
-    filhas.id = 'menu-agravos';
     const botao = document.createElement('button');
     botao.type = 'button';
+    botao.textContent = 'Mais';
+    const filhas = document.createElement('div');
+    filhas.className = 'nav-filhas';
+    filhas.id = 'menu-mais';
     botao.setAttribute('aria-controls', filhas.id);
-    botao.setAttribute('aria-label', 'Subpáginas de Como notificar');
-    comoNotificar.before(secao);
-    secao.append(comoNotificar, botao, filhas);
-    acidente.textContent = 'Acidente de trabalho';
-    filhas.append(acidente, doencas);
+    menu.append(secao);
+    secao.append(botao, filhas);
+    filhas.append(...extras);
+
     function expandir(aberto) {
       filhas.hidden = !aberto;
       botao.setAttribute('aria-expanded', String(aberto));
     }
+
     botao.addEventListener('click', () => expandir(filhas.hidden));
-    expandir(false);
     document.addEventListener('click', evento => {
       if (!evento.composedPath().includes(secao)) expandir(false);
     });
@@ -47,6 +48,7 @@
         botao.focus();
       }
     });
+    expandir(false);
   }
 
   const amplo = matchMedia('(min-width: 1120px)');
