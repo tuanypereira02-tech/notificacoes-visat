@@ -203,3 +203,20 @@ html.visat-fichas body > header.nv-topo > .nv-retornar { display: none !importan
     margin: 3px 0 0 !important; text-transform: none !important;
   }
 }
+
+
+/* Degradê institucional unificado: blocos e botões de ação. */
+@media screen {
+  html[data-visat-visual] .acidente-inline.visat-modelo-final .visat-indice-ficha > .visat-indice-titulo,
+  html[data-visat-visual] .acidente-inline.visat-modelo-final #mainArea .screen > .draft-card-head,
+  html[data-visat-visual] #principal .botao-celk,
+  html[data-visat-visual] .acidente-inline .bottom-bar .btn:not([data-variant]),
+  html[data-visat-visual] .acidente-inline #btnContinuar,
+  html[data-visat-visual] .acidente-inline .actions-row .btn:not([data-variant]),
+  html[data-visat-visual] .protocolo-acoes button:not(.protocolo-secundario),
+  html[data-visat-visual] .protocolo-recibo button:not(.protocolo-secundario) {
+    background: linear-gradient(100deg, #122e61, #1a437d) !important;
+    color: #fff !important; font-weight: 700;
+  }
+  html[data-visat-visual] #principal .botao-celk { text-align: center; justify-content: center; border-radius: 6px; min-height: 55px; }
+}
