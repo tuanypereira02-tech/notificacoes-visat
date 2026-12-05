@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "bceccda6c8e04948",
-  "sha256": "bceccda6c8e0494896d81843043fa2945c51cb8c74e705e368b65629cd6bf1f6",
+  "versao": "7f83435d41d8be07",
+  "sha256": "7f83435d41d8be072c403e997edd04b80425e9ab99f83d231f9b78aa29e1d06d",
   "paginas": [
     "index",
     "como-notificar",
@@ -110,7 +110,7 @@
     "fichas/assets/rodape-portal.css": "45faeffd95fbce2d8440f0507680116ea40a0b774f0a3da0defe84813d49b3d8",
     "fichas/assets/rotulos-de-duracao.js": "e34f7e7fd27e7bd6c862456421d377d08e757c84d2343ca8afd70c9257664152",
     "fichas/assets/tema-pmf.css": "1376deaebac5f385e741c2cc1c79827a5be6536da83dcdf321cde0a5c309d701",
-    "fichas/consulta-sites.html": "96d9ed4b19870f142e3c50209a5bb81ce6976fcd63985f23d932adc95a7150d9",
+    "fichas/consulta-sites.html": "606ef51b3cd691b7ffbe590ea58933de9e3789bf907aa106075a0852d31727e9",
     "fichas/css/bloco-empregador.css": "5b8d9cca53a9ce657b3893e7a12bb352a02857dbc7fed45ba0e70fd2fd1c2b22",
     "fichas/css/teste/compacto-homologacao.css": "11bab06e6130841f5dee6d7b38da3d61e4f0272f3b0626848284800d7f914bc4",
     "fichas/css/teste/ficha.css": "c34e829c74486196a5c781afc869ab2a298b7e969c0867151583915a3b652362",
@@ -157,7 +157,7 @@
     "fichas/js/vendor/LICENCA-fontkit.txt": "cf22b8198f0886a8d4626121579114f23141070e1fceab02ab3c1c361e163440",
     "fichas/js/vendor/fontkit-1.1.1.min.js": "d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6",
     "fichas/js/vendor/pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
-    "fichas/manifesto-replica.json": "d2113bb74b8af3fc8ba024fb01d03657f137faa22d4766b01934c1b1e65c55b2",
+    "fichas/manifesto-replica.json": "c57d4963d3196309fb513814df3b9cbcf70dd782e58bb66bba55c1971dfebe77",
     "fichas-revisao-9c06dcf21c/notificacao.html": "0c4bceb61413ddda19b75874973cd96fc9bb865dfe61d67c93edc37902395e5d",
     "index.html": "60d0ed371fa687350e29c938d9b7ddab5f3530fe9a2017367a6ae2323af10c4e",
     "inspecoes.html": "467485fa570256ce04beb8d0dd9b1762649d07935318b3ba51fb7e70210d8977",
