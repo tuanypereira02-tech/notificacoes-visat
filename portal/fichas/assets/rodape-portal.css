@@ -57,13 +57,19 @@ a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius
 .credito summary:focus-visible { outline: 2px solid #92cede; }
 .credito > span, .credito summary::after {
   position: absolute;
-  inset-inline-end: 100%;
-  bottom: 50%;
-  transform: translateY(50%);
+  inset-inline-end: 0;
+  bottom: 100%;
+  z-index: 1;
   inline-size: max-content;
-  max-inline-size: min(16rem, calc(100vw - 5rem));
+  max-inline-size: min(24rem, calc(100vw - 5rem));
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #92cede;
+  border-radius: 6px;
+  background: #142f4b;
+  white-space: pre-line;
   color: #e0ebf4;
-  text-align: end;
+  text-align: start;
   font: 400 14px/1.4 Roboto, Arial, sans-serif;
 }
 .credito:not([open]) > span { display: none; }
