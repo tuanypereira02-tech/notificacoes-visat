@@ -984,3 +984,96 @@ html[data-visat-visual] #lista-agravos .fontes-agravos {
   html[data-visat-visual] .nv-retornar:is(:hover, :focus-visible) { background: rgb(255 255 255 / 12%); }
 }
 html:not([data-visat-visual]) .nv-topo { display: none; }
+
+/* 05/12/2026: medidas do protótipo v2 (margens, colunas, linhas e tipografia). */
+@media screen {
+  html[data-visat-visual] .nv-topo { margin: 0; padding: 14px max(4vw, 16px); }
+  html[data-visat-visual] .nv-topo b { font-size: 20px; letter-spacing: .01em; }
+  html[data-visat-visual] .nv-topo small { color: #c9d6e2; font-size: 13px; }
+  html[data-visat-visual] .nv-retornar {
+    display: inline-flex; align-items: center; min-height: 44px;
+    padding: 10px 14px; border: 1px solid #ffffff33; border-radius: 6px; font-size: 16px;
+  }
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal {
+    max-width: 1240px !important;
+    margin-inline: auto !important;
+    padding: clamp(20px, 3vw, 40px) max(4vw, 16px) !important;
+    gap: 0 18px !important;
+  }
+  html[data-visat-visual] #principal .introducao p:not(.sobretitulo) { margin: 0 0 18px; font-size: 16px !important; color: #4A5D70; }
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal > section[aria-labelledby="h-agravo"] {
+    padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: none !important;
+  }
+  html[data-visat-visual] #principal #lista-agravos .sublista-agravos > li {
+    padding: 10px 12px;
+    border-bottom: 1px solid #DDE2E8;
+  }
+  html[data-visat-visual] #principal #lista-agravos .item-agravo {
+    min-height: 44px;
+    padding: 2px 0 !important;
+    color: #0A1F5C !important;
+    font: 500 16px/1.5 Roboto, Arial, sans-serif !important;
+  }
+  html[data-visat-visual] #principal #lista-agravos .item-agravo:hover { color: #0079B8 !important; }
+  html[data-visat-visual] #principal #lista-agravos .item-agravo[aria-pressed="true"] { font-size: 17px !important; font-weight: 500 !important; }
+  html[data-visat-visual] #principal #lista-agravos li:has(> .item-agravo[aria-pressed="true"]) {
+    background: #F3F8FC;
+    box-shadow: inset 4px 0 0 #0079B8;
+  }
+  html[data-visat-visual] #principal #lista-agravos .definicao-agravo { padding: 0; color: #4A5D70; font-size: 14px; }
+  html[data-visat-visual] #principal #lista-agravos .definicao-agravo summary { padding: 0; font: 400 13px/1.5 Roboto, Arial, sans-serif !important; color: #0079B8 !important; }
+  html[data-visat-visual] #lista-agravos .fontes-agravos { padding: 16px 0 0; color: #4A5D70; font-size: 13px; }
+}
+@media screen and (min-width: 900px) {
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal {
+    grid-template-columns: minmax(0, 1fr) 360px !important;
+  }
+}
+@media screen {
+  html[data-visat-visual] #principal #h-perfil {
+    margin: 0 0 6px !important;
+    padding: 0 !important;
+  }
+  html[data-visat-visual] #principal #perfis { display: flex; flex-direction: column; gap: 8px; }
+  html[data-visat-visual] #principal #perfis .opcao {
+    grid-template-columns: 40px minmax(0, 1fr) 22px;
+    gap: 12px;
+    min-height: 0;
+    padding: 14px;
+    border: 1px solid #DDE2E8;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px #0A1F5C14;
+  }
+  html[data-visat-visual] #principal #perfis .opcao:has(input:checked) {
+    border-color: #0079B8;
+    background: #F6FAFD;
+    box-shadow: inset 4px 0 0 #0079B8, 0 6px 16px #0A1F5C1a;
+  }
+  html[data-visat-visual] #principal #perfis .opcao-icone { width: 40px; height: 40px; padding: 9px; border-radius: 10px; background: #EDF4FA; }
+  html[data-visat-visual] #principal #perfis .opcao-titulo { font-size: 15px; font-weight: 500; line-height: 1.25; }
+  html[data-visat-visual] #principal #perfis .opcao-descricao { font-size: 13px; margin-top: 2px; line-height: 1.3; }
+  html[data-visat-visual] #principal #perfis .opcao-indicador { width: 22px; height: 22px; border: 2px solid #DDE2E8; }
+}
+@layer identidade-portal {
+  html[data-visat-visual] #principal .introducao h1 {
+    margin: 0 0 8px !important;
+    font: 700 clamp(26px, 3.4vw, 40px)/1.08 Roboto, Arial, sans-serif !important;
+  }
+}
+@layer identidade-portal {
+  @media screen {
+    html[data-visat-visual] #principal #h-perfil {
+      font: 500 13px/1.5 Roboto, Arial, sans-serif !important;
+      letter-spacing: .06em !important;
+      color: #4A5D70 !important;
+    }
+  }
+}
+@media screen {
+  html[data-visat-visual] #principal #perfis input:checked ~ .opcao-icone { color: #fff; background: linear-gradient(135deg, #0F2A63, #1A4683); }
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal > section[aria-labelledby="h-perfil"] {
+    padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important;
+  }
+  html[data-visat-visual] body:not(.modo-formulario-acidente) #principal > section[aria-labelledby="h-resultado"] { margin-top: 18px; }
+  html[data-visat-visual] #principal #lista-agravos .item-agravo { min-height: 40px; }
+}
