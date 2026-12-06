@@ -12,7 +12,20 @@ Quando esse marco ocorrer, a titularidade ou administração do Google Sites, da
 
 ## Fonte editável
 
-O repositório tuanypereira02-tech/notificacoes-visat, branch main, reúne as fontes:
+O repositório tem duas linhas de publicação. A branch `previa` reúne os ajustes em homologação na réplica com as observações da equipe. A branch `main` alimenta os arquivos no GitHub Pages usados nas incorporações do Google Sites. O próprio documento do Sites continua com edição e publicação pelo Google Sites. Compare as duas branches antes de transferir uma alteração.
+
+| Item | Fonte de manutenção | Como conferir |
+| --- | --- | --- |
+| Páginas e navegação | `portal/conteudo/` e `portal/assets/` na branch de destino | Abrir no modo de réplica e com `?modo=oficial`. |
+| Entradas `portal/*.html` | Arquivos de entrada e `portal/assets/entrada-visat.js` | Preservar os caminhos. Dez entradas apontam para o conteúdo e Como notificar encaminha para a consulta. |
+| Fichas | `site-visat/` e `ferramentas/preparar-replica.py` | Gerar a cópia em `portal/fichas/` e usar `--check`. A antiga pasta `fichas-revisao-9c06dcf21c/` mantém um redirecionamento. |
+| Base regional de empregadores | `site-visat/data/cnpj-floripa/` e seu índice | A automação inclui a base no pacote de publicação. Os nomes das partições têm significado dentro do diretório. |
+| Materiais em homologação | [Índice de documentos na branch previa](https://github.com/tuanypereira02-tech/notificacoes-visat/tree/previa/docs/materiais) | O índice distingue guias, fichas SINAN, formulários e minutas. Conferir revisão e número de páginas com a fonte no Drive. |
+| Entradas antigas na raiz do repositório | `index.html` e `notificacao.html` | Ambas apontam para o endereço público previsto de Como notificar. Validar o acesso sem sessão quando o Sites for publicado. |
+
+Ao comparar nomes repetidos, registre branch, caminho e destino com seus parâmetros. Para arquivos iguais, confira também o objeto Git. Imagem, fonte, tabela ou CSS idêntico pode estar incluído em mais de um pacote com URLs próprias. O histórico de acessos externos e os favoritos não são enumerados pelo repositório.
+
+Fontes do portal:
 
 - portal/conteudo/: páginas do portal. A mesma página atende ao Sites e à réplica.
 - portal/assets/: estilos e navegação compartilhados.
@@ -24,9 +37,7 @@ do Google Sites. “Como notificar” é uma rota para as fichas. O Início cons
 cartões, logos e seis blocos de ajustes identificados no HTML publicado do Sites.
 Os logos foram extraídos para arquivos separados, sem alteração das imagens.
 
-As observações da equipe, o plano de melhorias, arquivos preenchidos e backups
-não fazem parte deste pacote público. O sistema anterior de comentários permanece
-no ambiente de revisão existente; não será sincronizado por este pacote.
+O pacote contém a interface das observações da equipe em `portal/assets/observacoes.js` e arquivos de apoio. O serviço de observações e a planilha de registros têm manutenção própria. Conferir a implantação correspondente antes de substituir um script no Drive. Ver [implantação das observações](observacoes-implantacao.md).
 
 ## Implantação inicial
 
@@ -72,24 +83,11 @@ do próprio Sites continuam exigindo publicação.
 
 ### Posit Connect Cloud
 
-Configuração pretendida do item de réplica:
+O [workflow da réplica](../.github/workflows/replica-connect.yml) publica a pasta `portal/` com o pacote R `rsconnect`. O arquivo inicial é `index.html` e o item de testes usa o identificador `01a21622-b3d6-40e8-d434-347e3a615066`. O painel do Posit identifica a origem como rsconnect. A rotina é iniciada no GitHub.
 
-| Campo | Valor |
-| --- | --- |
-| Framework | Static Document / Static Files |
-| Repository | tuanypereira02-tech/notificacoes-visat |
-| Branch | main |
-| Primary file | portal/index.html |
-| Automatically publish on push | Ativado |
+Tanto `previa` quanto `main` podem acionar a publicação no **mesmo item**. As condições de caminho estão no workflow da respectiva branch. A última execução bem-sucedida determina a versão disponível. Antes de publicar a partir da main, conferir as diferenças em `portal/`, nas fichas, nos materiais e nas observações com a equipe. O painel de indicadores tem publicação própria.
 
-A pasta portal/ inclui páginas, assets e fichas de teste. Funciona servida como
-raiz, mantendo /conteudo/acidentes.html, e sob /portal/ no Pages. O GitHub App do
-Connect precisa ter acesso ao repositório para republicação automática.
-
-Inspecionar primeiro o item existente e suas opções de Source. Republicar um
-item mantém seu endereço. A possibilidade de converter a fonte de upload para
-GitHub precisa ser confirmada na interface. Não apagar a publicação anterior
-para testar. O painel de dados/indicadores continua na publicação própria.
+Para conferir a versão em teste, compare o [manifesto servido no Posit](https://01a21622-b3d6-40e8-d434-347e3a615066.share.connect.posit.cloud/versao.json) com `portal/versao.json` da branch candidata. Confirme também o conteúdo da página alterada e a conclusão da etapa de publicação em Actions. Uma implantação do Pages e uma implantação da réplica têm resultados independentes.
 
 ## Atualização cotidiana
 
@@ -118,7 +116,9 @@ usa os termos de saúde do trabalhador para essa página.
 
 ### Preparação e envio
 
-No início do trabalho, com a cópia local limpa:
+Para homologar ajustes da equipe, trabalhe na branch `previa` atualizada. Execute a preparação e os testes abaixo nessa branch e inclua as fontes e o manifesto atualizado no mesmo commit. Um push que corresponda aos filtros do workflow publica a réplica. Confira o resultado no endereço usado pela equipe.
+
+Para publicar alterações já aprovadas na main, comece com a cópia local limpa:
 
     git switch main
     git pull --ff-only
