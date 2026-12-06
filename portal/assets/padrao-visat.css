@@ -65,3 +65,22 @@ html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa form {
     html[data-modo="replica"] .visat-pesquisa button { font-size: .78rem !important; }
   }
 }
+
+/* Conteúdo institucional da réplica. */
+@layer identidade-portal {
+  html[data-modo="replica"]:not(.visat-inicio) .replica-conteudo h1 {
+    padding: .65em .8em !important;
+    border-radius: 10px !important;
+    background: linear-gradient(100deg, #eaf6fc, #fff 85%) !important;
+    color: #0a1f5c !important;
+    text-align: left !important;
+    text-transform: none !important;
+  }
+  html[data-modo="replica"] .replica-conteudo :is(details, .card, .riscos-cartoes > article) {
+    border: 1px solid #c6d6e0 !important;
+    border-radius: 10px !important;
+    background-color: white !important;
+    box-shadow: 0 2px 6px rgb(10 31 92 / 6%) !important;
+  }
+  html[data-modo="replica"] .replica-conteudo summary:hover { background-color: #f3f8fc !important; }
+}
