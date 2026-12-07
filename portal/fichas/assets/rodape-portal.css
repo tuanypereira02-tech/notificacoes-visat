@@ -51,26 +51,39 @@ a {
 }
 a:hover, a:focus-visible { color: #fff; text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 a:focus-visible { outline: 2px solid #92cede; outline-offset: 3px; border-radius: 2px; }
-.credito { position: absolute; inset-inline-end: clamp(16px, 2.4vw, 32px); bottom: 10px; font-size: .875rem; }
-.credito summary { cursor: pointer; list-style: none; display: grid; place-content: center; width: 36px; height: 36px; color: #d7e4f0; font: 20px/1 Arial,sans-serif; }
-.credito summary::-webkit-details-marker { display: none; }
-.credito summary:focus-visible { outline: 2px solid #92cede; }
-.credito > span, .credito summary::after {
+p.credito {
   position: absolute;
-  inset-inline-end: 0;
-  bottom: 100%;
-  z-index: 1;
-  inline-size: max-content;
-  max-inline-size: min(24rem, calc(100vw - 5rem));
-  box-sizing: border-box;
-  padding: 12px 14px;
-  border: 1px solid #92cede;
-  border-radius: 6px;
-  background: #142f4b;
-  white-space: pre-line;
+  inset-inline-end: clamp(16px, 2.4vw, 32px);
+  bottom: 10px;
+  font-size: .875rem;
+}
+details.credito {
+  grid-column: 1 / -1;
+  justify-self: end;
+  max-inline-size: 100%;
   color: #e0ebf4;
-  text-align: start;
-  font: 400 14px/1.4 Roboto, Arial, sans-serif;
+  font: 400 .75rem/1.45 Roboto, Arial, sans-serif;
+}
+.credito summary {
+  cursor: pointer;
+  list-style: none;
+  display: grid;
+  justify-items: end;
+}
+.credito summary > span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font: 14px/1 Arial, sans-serif;
+}
+.credito summary::-webkit-details-marker { display: none; }
+.credito summary:focus-visible > span { outline: 2px solid #92cede; }
+.credito > span, .credito summary::after {
+  display: block;
+  max-inline-size: 26rem;
+  margin-block-start: 4px;
+  white-space: pre-line;
 }
 .credito:not([open]) > span { display: none; }
 .credito:not([open]) summary:focus-visible::after { content: attr(data-autoria); }
