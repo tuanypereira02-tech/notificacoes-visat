@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "6df2e9d697e2ea8c",
-  "sha256": "6df2e9d697e2ea8cc7f68f61832215e4364b55d8dc219ebc3176584cac1e42c8",
+  "versao": "0612884f1f2382c0",
+  "sha256": "0612884f1f2382c0094a4af7d8c03ccc1c09606bc3a867dcdb60bec568361cf5",
   "paginas": [
     "index",
     "como-notificar",
@@ -24,7 +24,7 @@
     "assets/ajustes-sites-dados.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-denuncias.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-doencas.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
-    "assets/ajustes-sites-index.css": "09ee635c8004312fa22e84e130fa8a06a493c43edbfeaf9e3ef79839cd53438c",
+    "assets/ajustes-sites-index.css": "e2779bfa2a01036b1ed6607525c957b6cfb1bfe185b4b70f86f5ce01c4797781",
     "assets/ajustes-sites-inspecoes.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-legislacao.css": "6f10f6b3506004e76fce6d6ce459a59e23571656ab335d5060682b1c68bb9067",
     "assets/ajustes-sites-materiais.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
@@ -32,7 +32,7 @@
     "assets/filtrar-nrs.js": "971bc7c64555e887833ebdeb5d0cabd56db860d12f4ff7444b88e8d69487ba48",
     "assets/inicio-orientacao-visat.webp": "e3777d95f2831918649ec7a22ce5366c876a297a35f0a356fb7f7ebcb8dc3709",
     "assets/inicio-profissional.webp": "4e1298e1cf64f7626f5d08f837abe17e4aea6eafd24f5031011418a249ceb472",
-    "assets/inicio-visat-epi-amplo.webp": "6bbbf365d1021fb2ce5f8733c4905658e27f73de0028c0f8deb679935459e492",
+    "assets/inicio-visat-epi-amplo.webp": "0818a46a29b853c290cfd970930125cbc3dbf4266603b2c6747eb9ab5aef8321",
     "assets/inicio-visat-epi.webp": "8091550d36f4fbce8e9241bf61c07faa9e96e335df2febc4f345e570091f4a14",
     "assets/logos/pmf.png": "afc90a31e6577a32bc25f1db21130b2d6a469d66a97500f2bd05afb6ca0467af",
     "assets/logos/visat.png": "8ce2a73bfebbab236760b346c8330db8e03a5b45d93b260229bfc3d6671aef06",
