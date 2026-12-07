@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "7689e26fbfa1cf8e",
-  "sha256": "7689e26fbfa1cf8e337eaeafd7e501e819344350ab86d5a40232e530a1032417",
+  "versao": "a456379e265eef13",
+  "sha256": "a456379e265eef138b896b8e4616e65e62f624da10279082a2c270d05a2377a8",
   "paginas": [
     "index",
     "como-notificar",
@@ -24,7 +24,7 @@
     "assets/ajustes-sites-dados.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-denuncias.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-doencas.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
-    "assets/ajustes-sites-index.css": "b441020a8cc28552d98dda3dfaff63ae015ca5cb6be08bf4f9701edced293f30",
+    "assets/ajustes-sites-index.css": "067badcdb3c1ee02e6821abebb3d08d552f3c916fa98e1923387e7a19b87cf62",
     "assets/ajustes-sites-inspecoes.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-legislacao.css": "6f10f6b3506004e76fce6d6ce459a59e23571656ab335d5060682b1c68bb9067",
     "assets/ajustes-sites-materiais.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
