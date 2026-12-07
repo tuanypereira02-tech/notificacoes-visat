@@ -9,7 +9,7 @@ name: Réplica no Posit Connect
 
 on:
   push:
-    branches: [main, previa]
+    branches: [previa]
     paths: ['portal/**', '.github/workflows/replica-connect.yml']
   workflow_dispatch:
 
@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   publicar:
+    if: github.ref == 'refs/heads/previa'
     runs-on: ubuntu-latest
     env:
       SERVER: connect.posit.cloud
