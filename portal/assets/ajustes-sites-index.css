@@ -93,7 +93,7 @@ html.visat-inicio .apresentacao::before {
   border-radius: inherit;
   pointer-events: none;
   background: url("inicio-visat-epi-amplo.webp?v=branco") right 78% / 68% auto no-repeat;
-  mask-image: linear-gradient(to right, transparent 66%, #000 73%);
+  mask-image: linear-gradient(to right, transparent 54%, #000 66%);
 }
 
 .visat-inicio .atalhos-iniciais { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
