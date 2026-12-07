@@ -22,7 +22,6 @@ Acervo público de trabalho da Vigilância em Saúde do Trabalhador de Florianó
 ## Prevenção e matriciamento
 
 - [Perigos e medidas de prevenção · minuta de 9 páginas](orientacoes/perigos-e-prevencao-9-paginas.pdf)
-- [Perigos e medidas de prevenção · minuta de 6 páginas](orientacoes/perigos-e-prevencao-6-paginas.pdf)
 - [Matriciamento e agendamento · minuta técnica VISAT](orientacoes/matriciamento-minuta.pdf)
 - [Matriciamento e agendamento para o Ambulatório de Saúde do Trabalhador](orientacoes/matriciamento-ambulatorio.pdf)
 
