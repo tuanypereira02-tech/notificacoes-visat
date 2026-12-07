@@ -5,9 +5,12 @@
   const link = document.querySelector(oficial ? '[data-fichas-oficial]' : '[data-fichas-replica]');
   if (!link) return;
   const destino = new URL(link.getAttribute('href'), document.baseURI);
-  // O agravo pode vir no link de entrada da página “Como notificar”.
-  const ficha = new URLSearchParams(location.search).get('ficha');
-  if (ficha) destino.searchParams.set('ficha', ficha);
+  // Os parâmetros de pré-seleção podem vir no link de entrada da página “Como notificar”.
+  const entrada = new URLSearchParams(location.search);
+  ['ficha', 'agravo', 'perfil'].forEach((nome) => {
+    const valor = entrada.get(nome);
+    if (valor) destino.searchParams.set(nome, valor);
+  });
   if (!oficial) destino.searchParams.set('homologacao', '1');
   if (!oficial && /^#obs-\d+$/.test(location.hash)) {
     destino.hash = location.hash;

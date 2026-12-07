@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "10972102a40f4590",
-  "sha256": "10972102a40f45908b1d42340399150070c27378e12b33cd0f347d4237cee35a",
+  "versao": "d383891bb2b782c6",
+  "sha256": "d383891bb2b782c6c6b243064e50b94387f906f78d11a7dd8bb7a07bbaf69b56",
   "paginas": [
     "index",
     "como-notificar",
@@ -17,7 +17,7 @@
   ],
   "arquivos": {
     "acidentes.html": "dde6041f8d5a88d81c50fd25df0ee9bddee5eaeff957a89572d7a13a49a2cd49",
-    "assets/abrir-fichas.js": "0d9a09c85e0dc2542ee9c9f46f13962c719f0ff0eb4c2e930bfdaa994c05ba50",
+    "assets/abrir-fichas.js": "48ead65f585c958df6dc63eb5b80c2dced130f8a29b367ca66e337782fe11fb6",
     "assets/ajustes-sites-acidentes.css": "80eaf4bc2aab733d2558c8da93e8666f3ba83fe5d1e0f5b9438e109d8cc4e573",
     "assets/ajustes-sites-conheca.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-contatos.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
