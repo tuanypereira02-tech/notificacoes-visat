@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "ca5df02993930251",
-  "sha256": "ca5df029939302519af4427b1cf7dd7ef9b945c3075b234a667d9e4310202f34",
+  "versao": "37cab574b5fb033a",
+  "sha256": "37cab574b5fb033a9c0a40f680a87b73d6b9820575850f3ffa3ab5ffd1b91b2a",
   "paginas": [
     "index",
     "como-notificar",
@@ -24,7 +24,7 @@
     "assets/ajustes-sites-dados.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-denuncias.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-doencas.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
-    "assets/ajustes-sites-index.css": "c20aa1b507064ccfa084348267cf60220ffb64873a1d4d06e3169253a17a4793",
+    "assets/ajustes-sites-index.css": "1c489caf162c8281e2f20bd1f5e0bc1c118d5633d4c30b6ac2fcbc832415cff8",
     "assets/ajustes-sites-inspecoes.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-legislacao.css": "6f10f6b3506004e76fce6d6ce459a59e23571656ab335d5060682b1c68bb9067",
     "assets/ajustes-sites-materiais.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
@@ -32,7 +32,7 @@
     "assets/filtrar-nrs.js": "971bc7c64555e887833ebdeb5d0cabd56db860d12f4ff7444b88e8d69487ba48",
     "assets/inicio-orientacao-visat.webp": "e3777d95f2831918649ec7a22ce5366c876a297a35f0a356fb7f7ebcb8dc3709",
     "assets/inicio-profissional.webp": "4e1298e1cf64f7626f5d08f837abe17e4aea6eafd24f5031011418a249ceb472",
-    "assets/inicio-visat-epi.webp": "72fcbd2fd850be219063d843c709587c074284f570ed4efa40b6d91768168079",
+    "assets/inicio-visat-epi.webp": "8091550d36f4fbce8e9241bf61c07faa9e96e335df2febc4f345e570091f4a14",
     "assets/logos/pmf.png": "afc90a31e6577a32bc25f1db21130b2d6a469d66a97500f2bd05afb6ca0467af",
     "assets/logos/visat.png": "8ce2a73bfebbab236760b346c8330db8e03a5b45d93b260229bfc3d6671aef06",
     "assets/modo-visat.js": "c376b7195a45527a077aeed282f674595c00cf7fc91acfeed0cba410efa5a1d9",

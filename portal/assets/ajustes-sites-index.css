@@ -110,7 +110,7 @@ html[data-modo="replica"].visat-inicio .apresentacao {
   border-radius: 14px;
   /* A foto termina à esquerda na mesma cor do fundo: a transição não forma linha divisória. */
   background: linear-gradient(90deg, #fff 42%, #f3f8fc 60%, rgb(243 248 252 / 0) 60%),
-    url("inicio-visat-epi.webp?v=1") right center / auto 100% no-repeat #f3f8fc;
+    url("inicio-visat-epi.webp?v=2") right center / auto 100% no-repeat #f3f8fc;
 }
 [data-modo="replica"].visat-inicio .apresentacao-logos {
   grid-column: 1;
