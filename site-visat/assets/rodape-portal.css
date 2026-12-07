@@ -71,11 +71,15 @@ details.credito {
   justify-items: end;
 }
 .credito summary > span {
+  box-sizing: border-box;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  font: 14px/1 Arial, sans-serif;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: 700 12px/1 Georgia, "Times New Roman", serif;
+  padding-block-start: 1px;
 }
 .credito summary::-webkit-details-marker { display: none; }
 .credito summary:focus-visible > span { outline: 2px solid #92cede; }

@@ -336,10 +336,8 @@
     if (credit) {
       var creditos = [
         'Equipe VISAT',
-        '',
         'Construção e validação técnica:',
         'Flávia Soares da Cruz; Kenny Del Hoyo; Luana Camargo Vieira; Mariana Dal Ri; Milena Godinho Sabino; Patrícia Vieira Marques; Ricardo Camargo Vieira.',
-        '',
         'Concepção e desenvolvimento: Tuany Flesch Pereira.'
       ].join('\n');
       var details = document.createElement('details');
@@ -347,7 +345,10 @@
       var summary = document.createElement('summary');
       summary.setAttribute('aria-label', 'Créditos de desenvolvimento');
       summary.setAttribute('data-autoria', creditos);
-      summary.textContent = 'ⓘ';
+      var icone = document.createElement('span');
+      icone.setAttribute('aria-hidden', 'true');
+      icone.textContent = 'i';
+      summary.append(icone);
       var name = document.createElement('span');
       name.textContent = creditos;
       details.append(summary, name);
