@@ -92,7 +92,7 @@ html.visat-inicio .apresentacao::before {
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: url("inicio-visat-epi-horizontal.webp") right center / contain no-repeat;
+  background: url("inicio-visat-epi-horizontal-hd.webp") right center / contain no-repeat;
 }
 
 .visat-inicio .atalhos-iniciais { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
