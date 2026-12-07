@@ -15,12 +15,6 @@
 
   campo.addEventListener('input', () => {
     const consulta = normalizar(campo.value);
-    if (!consulta) {
-      lista.hidden = true;
-      resultado.textContent = '';
-      return;
-    }
-
     const buscaNumerica = consulta.match(/^(?:nr\s*-?\s*)?(\d+)$/);
     let visiveis = 0;
 
@@ -33,10 +27,10 @@
     }
 
     lista.hidden = visiveis === 0;
-    resultado.textContent = visiveis === 0 ? 'Nenhuma norma encontrada.'
+    resultado.textContent = !consulta ? '' : visiveis === 0 ? 'Nenhuma norma encontrada.'
       : visiveis === 1 ? '1 norma encontrada.' : visiveis + ' normas encontradas.';
   });
 
-  lista.hidden = true;
+  lista.hidden = false;
   filtro.hidden = false;
 })();

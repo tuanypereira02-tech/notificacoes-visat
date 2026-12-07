@@ -218,12 +218,13 @@
       'Tipo de documento', ['CNPJ','CPF','CAEPF']);
     tipo.options[0].remove();
     tipo.options[1].text = 'CPF (empregador pessoa física)';
+    tipo.options[2].text = 'Cadastro do empregador';
     tipo.parentElement.classList.add('visat-dado-interno');
     const doc = criarCampo(area, grade, principal ? 'cnpjPrincipal' : 'cnpj', 'CNPJ');
     const aviso = avisar(doc, 'avisoDocumento');
     function checar() {
       const rotulo = tipo.value || 'CNPJ';
-      const erro = doc.value.trim() && !documentoValido(doc.value, rotulo) ? rotulo + ' inválido. Confira o documento informado.' : '';
+      const erro = doc.value.trim() && !documentoValido(doc.value, rotulo) ? 'Documento inválido. Confira os dígitos.' : '';
       aviso.textContent = erro;
       doc.setAttribute('aria-invalid', String(Boolean(erro)));
       return erro;
@@ -247,7 +248,7 @@
       doc.dataset.tipoDocumento = tipo.value.toLowerCase();
       doc.placeholder = cpf ? '000.000.000-00' : '00.000.000/0000-00';
       doc.inputMode = cpf ? 'numeric' : 'text';
-      doc.parentElement.querySelector('label').textContent = cpf ? 'CPF do empregador pessoa física' : tipo.value;
+      doc.parentElement.querySelector('label').textContent = cpf ? 'CPF do empregador pessoa física' : tipo.value === 'CAEPF' ? 'Documento do empregador' : tipo.value;
       formatar();
       checar();
     }
@@ -280,13 +281,8 @@
     const grupo = document.createElement('div');
     grupo.className = 'visat-par-endereco';
     grupo.setAttribute('role','group');
-    const titulo = document.createElement('span');
-    titulo.id = primeiro.id + '-grupo';
-    titulo.className = 'visat-rotulo-endereco';
-    titulo.textContent = rotulo;
-    for (const campo of [primeiro, segundo]) campo.placeholder = campo.parentElement.querySelector('label').textContent;
-    grupo.setAttribute('aria-labelledby',titulo.id);
-    grupo.append(titulo, primeiro.parentElement, segundo.parentElement);
+    grupo.setAttribute('aria-label', rotulo);
+    grupo.append(primeiro.parentElement, segundo.parentElement);
     destino.append(grupo);
   }
 
@@ -673,7 +669,7 @@
     busca.dataset.buscaUnificada = '';
     busca.className = 'input input-lg';
     busca.autocomplete = 'off';
-    busca.placeholder = 'CNPJ, CPF ou CAEPF';
+    busca.placeholder = 'CNPJ ou CPF';
     const rotulo = document.createElement('label');
     rotulo.htmlFor = busca.id;
     rotulo.className = 'field-label';
@@ -713,7 +709,7 @@
       escolhas.hidden = modo !== 'confirmar';
       pendencia = ['invalido','nome'].includes(modo) ? 'Número inválido. Confira os dígitos.' :
         modo === 'incompleto' ? 'Documento incompleto' :
-        modo === 'confirmar' ? 'Confirme o tipo do documento.' : '';
+        modo === 'confirmar' ? 'Este documento é um CNPJ?' : '';
       estado.textContent = pendencia;
       busca.setAttribute('aria-invalid',String(Boolean(pendencia)));
       if (modo === 'CPF' || modo === 'CAEPF' || modo === 'CNPJ') {
@@ -726,7 +722,7 @@
     for (const t of ['CNPJ','CAEPF']) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = t;
+      b.textContent = t === 'CNPJ' ? 'Sim' : 'Não';
       b.addEventListener('click',()=>tratar(t));
       escolhas.append(b);
     }
@@ -753,18 +749,18 @@
     grade.classList.add('visat-empregador-linha-principal');
     grade.after(complementos);
 
-    const rotulosAcidente = !principal && area.closest('[data-visat-acidente-replica]');
+    const rotulosFicha = !principal && area.closest('[data-visat-ficha-digital]');
     const nome = criarCampo(area, grade, principal ? 'empresaPrincipal' : 'empresa',
-      rotulosAcidente ? 'Nome Empresa ou Empregador' : 'Nome da empresa ou empregador');
+      rotulosFicha ? 'Nome da empresa ou empregador' : 'Nome da empresa ou empregador');
     nome.placeholder = 'Nome fantasia ou razão social';
     const doc = documento(area, complementos, principal);
     doc.parentElement.classList.add('visat-documento-armazenado');
-    entradaDocumento(grade, doc, rotulosAcidente ? 'Registro/ CNPJ ou CPF' : 'CNPJ');
-    const cnae = atividade(area, grade, complementos, principal, doc, rotulosAcidente ? 'Atividade Econômica (CNAE)' : 'CNAE');
-    const adicionais = document.createElement('div');
-    adicionais.className = 'visat-empregador-adicionais';
-    complementos.after(adicionais);
+    entradaDocumento(grade, doc, 'CNPJ ou CPF');
+    const cnae = atividade(area, grade, complementos, principal, doc, rotulosFicha ? 'Atividade Econômica (CNAE)' : 'CNAE');
     if (!principal) {
+      const adicionais = document.createElement('div');
+      adicionais.className = 'visat-empregador-adicionais';
+      complementos.after(adicionais);
       const secundario = criarCampo(area, complementos, 'cnaeSecundario', 'Atividades secundárias do CNPJ', []);
       secundario.options[0].text = 'Usar se a atividade da pessoa for outra';
       secundario.disabled = true;
@@ -788,11 +784,12 @@
         doc.addEventListener('visat:cadastro-empregador', () => { info.parentElement.hidden = !info.value; });
       }
     }
-    endereco(area, grade, principal ? 'Principal' : 'Emp', principal ? 'da empresa principal' : 'da empresa',
-      complementos, rotulosAcidente ? 'Município/UF local de trabalho' : 'Município – UF');
-    const tel = criarCampo(area, complementos, principal ? 'telPrincipal' : 'telEmp','Telefone da empresa');
+    if (principal) return;
+    endereco(area, grade, 'Emp', 'da empresa',
+      complementos, rotulosFicha ? 'Município/UF local de trabalho' : 'Município – UF');
+    const tel = criarCampo(area, complementos, 'telEmp','Telefone da empresa');
     tel.type = 'tel';
-    return adicionais;
+    return complementos;
   }
 
   function montar(area, grupo) {
@@ -801,9 +798,7 @@
     const terceirizada = criarCampo(area, complementos, 'terceirizada','Empregador terceirizado?', ['Sim','Não','Não se aplica','Ignorado']);
     const principal = criarSecao(grupo, 'principal', 'Empresa principal (contratante)', 'terceirizada=Sim');
     empresa(area, principal, true);
-    const pergunta = criarCampo(area, complementos, 'localTrabalhoDiferente',
-      'O local de trabalho é diferente do endereço da empresa? (obra, posto de serviço, filial)', ['Sim','Não']);
-    if (area.closest('[data-visat-acidente-replica]')) {
+    if (area.closest('[data-visat-ficha-digital]')) {
       const codigos = { Sim: 1, 'Não': 2, 'Não se aplica': 3, Ignorado: 9 };
       for (const opcao of terceirizada.options) {
         if (opcao.value) opcao.textContent = codigos[opcao.value] + ' - ' + opcao.value;
@@ -811,18 +806,7 @@
     } else {
       botoesVinculo(terceirizada);
     }
-    botoesVinculo(pergunta);
-    const local = criarSecao(grupo, 'local', 'Local efetivo de trabalho', 'localTrabalhoDiferente=Sim');
-    endereco(area, local, 'LocalTrabalho', 'do local efetivo de trabalho');
-    for (const [seletor, grade] of [[terceirizada, principal],[pergunta,local]]) {
-      seletor.addEventListener('change', () => {
-        if (seletor.value !== 'Sim') return;
-        const uf = grade.querySelector('select[data-key^="uf"]');
-        if (uf && !uf.value) { uf.dataset.visatPadrao = '1'; atualizar(uf,'SC'); }
-        const tipo = grade.querySelector('select[data-key^="tipoDocumento"]');
-        if (tipo && !tipo.value) atualizar(tipo,'CNPJ');
-      });
-    }
+
   }
 
   function validar(raiz) {

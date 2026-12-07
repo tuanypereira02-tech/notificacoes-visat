@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com/macros/s/AKfycbyT7I18rzRqG0kdet4uyyZ1KMXqMfRX5vXrw6r0YCpuBC1YVx2VX9wsMHmNnbq8-6C3_Q/exec https://script.googleusercontent.com https://script.google.com/macros/s/AKfycbxuPlbBKq-vBFRcdhX5B3IH2SE1Jv6W-pa_-nnUuk2D4RsyjL4FQzPfUe6mB2qqcEEc/exec https://viacep.com.br https://brasilapi.com.br https://minhareceita.org https://servicodados.ibge.gov.br https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com/macros/s/AKfycbyT7I18rzRqG0kdet4uyyZ1KMXqMfRX5vXrw6r0YCpuBC1YVx2VX9wsMHmNnbq8-6C3_Q/exec https://script.googleusercontent.com https://script.google.com/macros/s/AKfycbxuPlbBKq-vBFRcdhX5B3IH2SE1Jv6W-pa_-nnUuk2D4RsyjL4FQzPfUe6mB2qqcEEc/exec https://viacep.com.br https://brasilapi.com.br https://minhareceita.org https://datasets-server.huggingface.co/search https://servicodados.ibge.gov.br https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
   <script src="assets/replica-fichas.js" defer></script>
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>RÉPLICA PARA TESTES · Notificação Compulsória — Saúde do Trabalhador — VISAT Florianópolis</title>
@@ -15,13 +15,14 @@
 
 
 
-<script defer src="../assets/modo-visat.js"></script><meta name="robots" content="noindex,nofollow">
+<script defer src="../assets/modo-visat.js"></script>
+<meta name="robots" content="noindex,nofollow">
 
 
 
 
-<link rel="stylesheet" href="assets/estilos-ficha.css?v=ffef865bafbc">
-<script src="js/teste/inicio-ficha.js?v=94682622527c" data-envio-protocolo="https://script.google.com/macros/s/AKfycbyT7I18rzRqG0kdet4uyyZ1KMXqMfRX5vXrw6r0YCpuBC1YVx2VX9wsMHmNnbq8-6C3_Q/exec" defer></script>
+<link rel="stylesheet" href="assets/estilos-ficha.css?v=8248781b6d19">
+<script src="js/teste/inicio-ficha.js?v=d9b208bf8788" data-envio-protocolo="https://script.google.com/macros/s/AKfycbyT7I18rzRqG0kdet4uyyZ1KMXqMfRX5vXrw6r0YCpuBC1YVx2VX9wsMHmNnbq8-6C3_Q/exec" defer></script>
 </head>
 <body>
 <p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>
@@ -30,7 +31,7 @@
 
   <header class="nv-topo">
     <div class="nv-topo-texto"><b>Notifica VISAT – Ficha Digital</b><small>Vigilância em Saúde do Trabalhador · SMS Florianópolis</small></div>
-    <a class="nv-retornar" href="../conteudo/index.html">← Retornar à página inicial</a>
+    <a class="nv-retornar" href="../conteudo/index.html">← Voltar ao portal VISAT</a>
   </header>
 
   <main id="principal" class="wrap">
@@ -83,16 +84,16 @@
        O elemento vazio fica como âncora do ajuste de altura da lista (app.js). -->
   <footer class="rodape" aria-hidden="true" style="padding:0;margin:0;border:0;height:0;overflow:hidden"></footer>
 
-  <template id="identificacao-acidente-replica">
-    <header class="visat-cabecalho-acidente" data-visat-titulo-agravo>
+  <template id="identificacao-ficha-digital">
+    <header class="visat-cabecalho-ficha" data-visat-titulo-agravo>
       <h2 data-agravo></h2>
-      <p>Ficha de investigação individual · CID-10 agravo: <strong data-cid></strong></p>
+      <p><span data-tipo>Ficha de investigação individual</span> · CID-10 agravo: <strong data-cid></strong></p>
     </header>
   </template>
   <template id="form-sinan-comum-template">
 <section class="screen active" data-screen="1">
 <h1 class="screen-title">Dados gerais</h1>
-<p class="screen-sub">Os campos marcados com * são obrigatórios para finalizar.</p>
+<p class="screen-sub">Campos com <span class="estrela-legenda">*</span> são obrigatórios.</p>
 <div class="field-group">
 <div>
 <label class="field-label" for="sinan-tipo">Tipo de notificação</label>
@@ -133,7 +134,7 @@
 </section>
 <section class="screen" data-screen="2">
 <h1 class="screen-title">Notificação individual</h1>
-<p class="screen-sub">Dados de identificação da pessoa notificada.</p>
+
 <div class="field-group">
 <div>
 <label class="field-label" for="sinan-nome">Nome completo</label>
@@ -211,7 +212,7 @@
 </section>
 <section class="screen" id="sinan-residencia" data-screen="3">
 <h1 class="screen-title">Dados de residência</h1>
-<p class="screen-sub">Endereço de residência da pessoa notificada.</p>
+
 <div class="field-group">
 <div>
 <label class="field-label" for="sinan-residencia-pais">País de residência</label>
@@ -703,7 +704,7 @@
 
 
 <div data-visat-moldura="rodape"><template shadowrootmode="open">
-  <link rel="stylesheet" href="assets/rodape-portal.css?v=20261205-prototipo">
+  <link rel="stylesheet" href="assets/rodape-portal.css?v=20261205-creditos-equipe">
   <footer>
     <div class="rodape-conteudo">
       <div class="identificacao">
@@ -726,7 +727,10 @@
           <li><a href="https://www.floripa.sc.gov.br/ouvidoria/index.php" target="_blank" rel="noopener noreferrer">Ouvidoria Municipal</a></li>
         </ul>
       </nav>
-      <div class="credito"><button type="button" class="credito-botao" aria-label="Créditos de desenvolvimento" aria-describedby="credito-caixa"><span class="credito-icone" aria-hidden="true">i</span><span class="credito-rotulo">Equipe VISAT</span></button><div class="credito-caixa" id="credito-caixa" role="tooltip"><p class="credito-sub"><strong>Construção e validação técnica:</strong></p><ul><li>Flávia Soares da Cruz</li><li>Kenny Del Hoyo</li><li>Luana Camargo Vieira</li><li>Mariana Dal Ri</li><li>Milena Godinho Sabino</li><li>Patrícia Vieira Marques</li><li>Ricardo Camargo Vieira</li></ul><p class="credito-concepcao"><strong>Concepção e desenvolvimento:</strong> Tuany Flesch Pereira.</p></div></div>
+      <details class="credito">
+        <summary aria-label="Créditos do portal" data-autoria="Concepção e desenvolvimento&#10;Tuany Flesch Pereira – Equipe VISAT&#10;&#10;Construção e validação técnica&#10;Equipe VISAT&#10;Patrícia Vieira Marques, Milena Godinho Sabino, Flávia Soares da Cruz, Mariana Dal Ri, Kenny Del Hoyo, Ricardo Camargo Vieira, Luana Camargo Vieira e Tuany Flesch Pereira."><span aria-hidden="true">ⓘ</span></summary>
+        <span>Concepção e desenvolvimento<br>Tuany Flesch Pereira – Equipe VISAT<br><br>Construção e validação técnica<br>Equipe VISAT<br>Patrícia Vieira Marques, Milena Godinho Sabino, Flávia Soares da Cruz, Mariana Dal Ri, Kenny Del Hoyo, Ricardo Camargo Vieira, Luana Camargo Vieira e Tuany Flesch Pereira.</span>
+      </details>
     </div>
   </footer>
 </template></div><script data-so-replica-src="../assets/observacoes.js"></script>

@@ -156,7 +156,6 @@
   // Lista da VISAT (05/12/2026): ordem e nomes definidos pela equipe; a definição continua a do catálogo.
   const AGRAVOS_VISAT = [
     ['1-a-acidente-de-trabalho', 'Acidente de trabalho'],
-    ['1-j-obito-por-acidente-de-trabalho', 'Óbito relacionado ao trabalho'],
     ['1-b-acidente-de-trabalho-com-exposicao-a-material-biologico', 'Acidente de trabalho com exposição a material biológico'],
     ['1-f-lesoes-por-esforcos-repetitivos-dort', 'LER/DORT – lesões e distúrbios osteomusculares'],
     ['1-g-perda-auditiva-relacionada-ao-trabalho', 'PAIR – perda auditiva induzida por ruído'],
@@ -164,7 +163,8 @@
     ['1-d-dermatose-ocupacionais', 'Dermatose ocupacional'],
     ['1-h-pneumoconioses-relacionadas-ao-trabalho', 'Pneumoconiose'],
     ['1-c-cancer-relacionado-ao-trabalho', 'Câncer relacionado ao trabalho'],
-    ['1-e-disturbio-de-voz-relacionado-ao-trabalho', 'Distúrbio de voz relacionado ao trabalho']
+    ['1-e-disturbio-de-voz-relacionado-ao-trabalho', 'Distúrbio de voz relacionado ao trabalho'],
+    ['1-j-obito-por-acidente-de-trabalho', 'Óbito relacionado ao trabalho']
   ];
   const posicaoVisat = (id) => AGRAVOS_VISAT.findIndex(([chave]) => chave === id);
 
@@ -699,9 +699,7 @@
         botaoFormulario.dataset.formAcidente = 'abrir';
         botaoFormulario.textContent = 'Abrir formulário';
         painel.appendChild(botaoFormulario);
-        if (agravo.id === '1-a-acidente-de-trabalho') {
-          painel.appendChild(criarAvisoHospitalar(replica));
-        }
+        painel.appendChild(criarAvisoHospitalar(replica));
       }
       conteudo.appendChild(painel);
       return;
@@ -848,22 +846,27 @@
     return formulariosExtraProntos;
   }
 
-  document.querySelector('.nv-retornar')?.addEventListener('click', (evento) => {
-    const sairDaFicha = document.body.classList.contains('modo-formulario-acidente')
-      && document.querySelector('#resultado [data-voltar-consulta]');
-    if (!sairDaFicha) return;
-    evento.preventDefault();
-    sairDaFicha.click();
-  });
+  document.addEventListener('click', evento => {
+    if (evento.defaultPrevented || evento.button || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+    const link = evento.composedPath().find(el => el.matches?.('a[href]'));
+    if (!link || link.target === '_blank' || !link.closest('.nv-topo') && !evento.composedPath().some(el => el.matches?.('[data-visat-moldura="rodape"]'))) return;
+    const ficha = document.querySelector('#resultado .acidente-inline');
+    if (!ficha) return;
+    const sair = () => {
+      if (link.target === '_top') window.open(link.href, '_top');
+      else window.location.assign(link.href);
+    };
+    const consultar = new CustomEvent('visat:antes-de-sair', {cancelable: true, detail: sair});
+    if (!ficha.dispatchEvent(consultar)) evento.preventDefault();
+  }, true);
 
   async function iniciar() {
     renderizarPerfis();
     configurarEventos();
     try {
       const fichaPedida = new URLSearchParams(window.location.search).get('ficha');
-      const codigos = Object.keys(FORMULARIOS_INLINE);
-      const idFicha = fichaPedida && (FORMULARIOS_INLINE[fichaPedida] ? fichaPedida
-        : codigos.find((id) => id.startsWith(fichaPedida.replace(/^1([a-j])$/, '1-$1-'))));
+      const idFicha = Object.keys(FORMULARIOS_INLINE).find(id =>
+        fichaPedida === id || fichaPedida === '1' + id.split('-')[1]);
       const [agravos, direcionamentos] = await Promise.all([
         carregarJSON('data/agravos.json'),
         carregarJSON('data/direcionamentos.json'),
@@ -877,7 +880,6 @@
       // Lista "Fichas do Sinan" retirada desta página (05/12/2026); o lugar dela será definido depois.
       if (notaFluxoVe) notaFluxoVe.hidden = true;
       estado.direcionamentos = direcionamentos && typeof direcionamentos === 'object' ? direcionamentos : {};
-      renderizarListaAgravos();
       // Ficha em página própria do Google Sites (rolagem única): ?ficha=1a abre direto o formulário,
       // sem a consulta e sem rolagem dentro do quadro (o quadro do Sites tem a altura da ficha).
       if (idFicha && estado.agravos.some((a) => a.id === idFicha)) {
@@ -888,6 +890,7 @@
         if (radio) radio.checked = true;
         formularioAcidenteAberto = true;
       }
+      renderizarListaAgravos();
       renderizarResultado();
       const totalSelecionavel = catalogo.filter((a) => a.selecionavel !== false).length;
       if (totalSelecionavel !== TOTAL_AUDITADO) {

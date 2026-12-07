@@ -120,7 +120,12 @@ function aplicarAjustesVisat(root, options) {
   // 3. CAT = Não: orientação com o caminho oficial.
   root.querySelectorAll('[data-chips="cat"]').forEach(grupo => {
     const caixa = grupo.parentElement;
-    if (caixa.nextElementSibling?.matches('[data-visat-aviso-cat]')) return;
+    const cias = criarCampo('cias', 'CIAS emitida? (estatutário da PMF)', 'text', ['Sim', 'Não', 'Não se aplica', 'Ignorado']);
+    cias.dataset.visatOpcional = '';
+    cias.dataset.showIn = 'situacao=Servidor público estatutário|Ignorado';
+    cias.hidden = true;
+    cias.querySelector('select').dataset.summary = 'CIAS emitida (PMF)';
+    caixa.after(cias);
     caixa.after(novoBloco(`<div data-show-when="cat=Não" hidden data-visat-aviso-cat class="highlight-box">
       <p><strong>A CAT ainda pode ser feita.</strong> Se a empresa não registrou, o próprio trabalhador, um familiar, o sindicato, o médico ou uma autoridade pública podem registrar. Nesses casos não há prazo, e o serviço é gratuito.</p>
       <details><summary>Saiba mais</summary><p>A CAT registra o acidente ou a doença do trabalho no INSS. A empresa deve comunicar até o dia útil seguinte (imediatamente em caso de óbito). Na falta da empresa, outras pessoas podem registrar, sem prazo (Lei 8.213/1991, art. 22, § 2º). Canais: Meu INSS (gov.br/meuinss) e telefone 135. Vale para segurados do INSS (empregado, avulso, doméstico); servidor estatutário segue o regime próprio (“Não se aplica”).</p></details>
@@ -683,8 +688,7 @@ const template = document.getElementById(options.templateId);
 if (!template) throw new Error('Modelo do formulario nao encontrado.');
 container.replaceChildren(template.content.cloneNode(true));
 const root = container.querySelector('.acidente-inline');
-root.toggleAttribute('data-visat-acidente-replica', document.documentElement.hasAttribute('data-visat-visual')
-  && options.templateId === 'form-acidente-template' && !options.obito);
+root.toggleAttribute('data-visat-ficha-digital', document.documentElement.hasAttribute('data-visat-visual'));
 const usarProtocolo = document.documentElement.dataset.envioProtocolo === 'replica' || document.documentElement.dataset.envioProtocolo === 'oficial';
 root.querySelectorAll('[data-key="refEmp"], [data-key="refRes"]').forEach(campo => campo.parentElement.remove());
 const TOTAL = montarBlocoSinan(root, options);
@@ -1699,7 +1703,7 @@ const tituloSaida = confirmarSaida.querySelector('h2');
 tituloSaida.id = 'visat-titulo-voltar';
 tituloSaida.textContent = 'Descartar o preenchimento?';
 confirmarSaida.setAttribute('aria-labelledby', tituloSaida.id);
-confirmarSaida.querySelector('p').textContent = 'Ao voltar à consulta, os dados desta ficha serão apagados.';
+confirmarSaida.querySelector('p').textContent = 'Ao sair, os dados digitados nesta ficha serão descartados.';
 const continuarPreenchendo = confirmarSaida.querySelector('[data-dialog-close]');
 continuarPreenchendo.textContent = 'Continuar preenchendo';
 continuarPreenchendo.autofocus = true;
@@ -1707,16 +1711,25 @@ continuarPreenchendo.addEventListener('click', () => confirmarSaida.close());
 const descartar = confirmarSaida.querySelector('#btnConfirmaNova');
 descartar.removeAttribute('id');
 descartar.textContent = 'Descartar e voltar';
+let destinoSaida = onVoltar;
 descartar.addEventListener('click', () => {
   confirmarSaida.close();
-  onVoltar();
+  destinoSaida();
 });
 dlg.after(confirmarSaida);
 let valoresIniciais;
-voltarConsulta.addEventListener('click', () => {
+function confirmarDescarte(destino) {
   persistInputs();
-  if (JSON.stringify(state.values) === valoresIniciais) onVoltar();
-  else confirmarSaida.showModal();
+  if (JSON.stringify(state.values) === valoresIniciais) return false;
+  destinoSaida = destino;
+  confirmarSaida.showModal();
+  return true;
+}
+root.addEventListener('visat:antes-de-sair', evento => {
+  if (confirmarDescarte(evento.detail)) evento.preventDefault();
+});
+voltarConsulta.addEventListener('click', () => {
+  if (!confirmarDescarte(onVoltar)) onVoltar();
 });
 root.querySelector('#btnNova').addEventListener('click', () => dlg.showModal());
 root.querySelector('#btnConfirmaNova').addEventListener('click', () => {
@@ -1735,7 +1748,15 @@ if (indiceLateralReplica) {
   const cabecalhoIndice = document.createElement('strong');
   cabecalhoIndice.className = 'visat-indice-titulo';
   cabecalhoIndice.textContent = 'Blocos da ficha';
-  indiceFicha.append(cabecalhoIndice);
+  const alternar = document.createElement('button');
+  alternar.type = 'button';
+  alternar.className = 'visat-indice-alternar';
+  alternar.textContent = cabecalhoIndice.textContent;
+  alternar.setAttribute('aria-expanded', 'false');
+  alternar.addEventListener('click', () => {
+    alternar.setAttribute('aria-expanded', String(alternar.getAttribute('aria-expanded') !== 'true'));
+  });
+  indiceFicha.append(cabecalhoIndice, alternar);
 }
 
 const nomesSecoes = ['Dados gerais', 'Pessoa', 'Residência', 'Trabalho'];
@@ -1749,6 +1770,7 @@ function adicionarAtalho(rotulo, destino) {
     if (indiceLateralReplica) {
       indiceFicha.querySelector('[aria-current]')?.removeAttribute('aria-current');
       atalho.setAttribute('aria-current', 'location');
+      indiceFicha.querySelector('.visat-indice-alternar').setAttribute('aria-expanded', 'false');
     }
     if (!destino.matches('button')) destino.tabIndex = -1;
     destino.focus({ preventScroll: true });
@@ -1761,8 +1783,9 @@ getScreens().slice(0, TOTAL).forEach((tela, indice) => {
   if (titulo) adicionarAtalho(indiceLateralReplica ? titulo.textContent.trim() : (nomesSecoes[indice] || titulo.textContent.trim()), titulo);
 });
 adicionarAtalho('Conclusão', btnContinuar);
-if (indiceLateralReplica) indiceFicha.querySelector('button')?.setAttribute('aria-current', 'location');
-area.before(indiceFicha);
+if (indiceLateralReplica) indiceFicha.querySelector('.btn')?.setAttribute('aria-current', 'location');
+voltarConsulta.textContent = '← Voltar à seleção de agravos';
+area.before(voltarConsulta, indiceFicha);
 restoreInputs();
 // A primeira digitação já precisa encontrar os ouvintes da busca, mesmo antes do observador da página.
 window.visatMontarCadastroEmpregador?.(root);

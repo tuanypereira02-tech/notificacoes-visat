@@ -484,6 +484,31 @@
     return out;
   }
 
+  // O visualizador público pesquisa uma cópia nacional dos dados abertos da Receita.
+  // Envie somente o nome comercial, após a pessoa acionar a busca ampliada.
+  const baseBrasil = 'leorochasf/cnpj-receita';
+  async function buscarNoBrasil(nome, signal) {
+    const url = new URL('https://datasets-server.huggingface.co/search');
+    url.search = new URLSearchParams({
+      dataset: baseBrasil, config: 'default', split: 'train', query: nome, length: '30'
+    });
+    const resposta = await fetch(url, {signal, credentials: 'omit', referrerPolicy: 'no-referrer'});
+    if (!resposta.ok) throw new Error('Consulta indisponível');
+    const dados = await resposta.json();
+    if (!Array.isArray(dados.rows)) throw new Error('Resposta indisponível');
+    const palavras = norm(nome).split(' ');
+    const empresas = new Map();
+    for (const {row} of dados.rows) {
+      if (!row || norm(row.situacao) !== 'ATIVA') continue;
+      const cnpj = normalizarCnpj(row.cnpj);
+      if (!window.visatCnpjValido(cnpj) || empresas.has(cnpj)) continue;
+      const empresa = {c: cnpj, rs: String(row.razao_social || '').trim(),
+        nf: String(row.nome_fantasia || '').trim(), mu: String(row.municipio || '').trim(), uf: row.uf};
+      if (correspondeAoNome(empresa, palavras)) empresas.set(cnpj, empresa);
+    }
+    return [...empresas.values()];
+  }
+
   /* ---------- painel ---------- */
   function configurar(raiz, principal = false) {
     const aliases = principal ? {
@@ -514,7 +539,7 @@
     var pesquisaExterna = el('div', 'visat-loc-pesquisa-externa');
     pesquisaExterna.hidden = true;
     var termoPesquisa = '';
-    var orientacao = el('p', null, 'Empresa não encontrada na base da Grande Florianópolis. Pesquise o CNPJ e cole no campo Documento:');
+    var orientacao = el('p');
     orientacao.setAttribute('role', 'status');
     var botoesPesquisa = el('div', 'visat-loc-pesquisa-botoes');
     function linkPesquisa(rotulo, href) {
@@ -529,16 +554,77 @@
     var casa = linkPesquisa('Pesquisar na Casa dos Dados', 'https://casadosdados.com.br/solucao/cnpj/pesquisa-avancada');
     var avisoCopia = el('p', 'visat-loc-aviso-municipio');
     avisoCopia.setAttribute('role', 'status');
-    botoesPesquisa.append(google, casa);
-    pesquisaExterna.append(orientacao, botoesPesquisa, avisoCopia);
+    const ampliar = el('button', 'btn', 'Buscar no Brasil');
+    ampliar.type = 'button';
+    const manual = el('button', 'btn', 'Preencher manualmente');
+    manual.type = 'button';
+    manual.dataset.variant = 'outline';
+    const fonte = el('a', 'visat-loc-fonte-brasil', 'Dados abertos da Receita Federal · índice nacional parcial');
+    fonte.href = 'https://huggingface.co/datasets/' + baseBrasil;
+    fonte.target = '_blank';
+    fonte.rel = 'noopener noreferrer';
+    const acoesExternas = el('div', 'visat-loc-pesquisa-botoes');
+    acoesExternas.append(google, casa);
+    botoesPesquisa.append(ampliar, manual);
+    pesquisaExterna.append(orientacao, botoesPesquisa, acoesExternas, fonte, avisoCopia);
     if (c.nome) c.nome.after(pesquisaExterna);
-    casa.addEventListener('click', function () {
+    let consultaBrasil = null, empresasBrasil = null;
+    function cancelarBrasil() {
+      consultaBrasil?.abort();
+      consultaBrasil = null;
+      empresasBrasil = null;
+      ampliar.removeAttribute('aria-disabled');
+    }
+    manual.addEventListener('click', () => {
+      fecharSugestoes();
+      limparLista();
+      (buscaUnificada || c.cnpj).focus();
+    });
+    ampliar.addEventListener('click', async () => {
+      const nome = c.nome.value.trim();
+      if (consultaBrasil || nome !== termoPesquisa || !nome || ampliar.hidden) return;
+      const control = new AbortController();
+      consultaBrasil = control;
+      const timer = setTimeout(() => control.abort(), 30000);
+      ampliar.setAttribute('aria-disabled', 'true');
+      orientacao.textContent = 'Buscando empresas pelo nome no Brasil…';
+      fonte.hidden = false;
       avisoCopia.textContent = '';
+      const atual = () => consultaBrasil === control && c.nome.isConnected && c.nome.value.trim() === nome;
+      try {
+        const empresas = await buscarNoBrasil(nome, control.signal);
+        if (!atual()) return;
+        empresasBrasil = empresas;
+        limite = MAX_LISTA;
+        mostrarEmpresas(empresas);
+        orientacao.textContent = empresas.length
+          ? 'Selecione a empresa pelo CNPJ e município.'
+          : 'Nenhuma correspondência neste índice. Pesquise em outro site ou preencha os campos.';
+        acoesExternas.hidden = empresas.length > 0;
+        if (document.activeElement === ampliar) {
+          const proximo = empresas.length ? lista.querySelector('button') : manual;
+          proximo.focus({preventScroll: true});
+        }
+        ampliar.hidden = true;
+      } catch {
+        if (!atual()) return;
+        orientacao.textContent = 'A busca no Brasil está indisponível. Tente novamente ou preencha os campos.';
+        acoesExternas.hidden = false;
+      } finally {
+        clearTimeout(timer);
+        if (consultaBrasil === control) {
+          consultaBrasil = null;
+          ampliar.removeAttribute('aria-disabled');
+        }
+      }
+    });
+    casa.addEventListener('click', function () {
       var nome = c.nome.value.trim();
+      avisoCopia.textContent = 'Digite ou cole o nome na busca da Casa dos Dados.';
       if (!nome || !navigator.clipboard?.writeText) return;
       navigator.clipboard.writeText(nome).then(function () {
         if (!pesquisaExterna.hidden && c.nome.value.trim() === nome) {
-          avisoCopia.textContent = 'Nome copiado – cole no campo de busca do site';
+          avisoCopia.textContent = 'Nome copiado. Cole na busca da Casa dos Dados.';
         }
       }).catch(function () {});
     });
@@ -547,6 +633,7 @@
     var campoAtivo = null, revisao = 0;
 
     function fecharSugestoes() {
+      cancelarBrasil();
       campoAtivo = null;
       sugestoes.hidden = true;
     }
@@ -576,6 +663,7 @@
 
     function atualizar(evento) {
       if (aplicando) return;
+      cancelarBrasil();
       if (evento?.isTrusted && evento.type === 'input') {
         limite = MAX_LISTA;
         if (evento.target === c.nome) escolhido = null;
@@ -612,12 +700,18 @@
       if (!lista.contains(document.activeElement) && !lista.querySelector('details[open]')) {
         mostrarEmpresas(empresas);
       }
-      if (!empresas.length) {
-        if (falhaIndice) avisoMunicipio.textContent = 'Não foi possível abrir o índice da Receita. Pesquise o CNPJ ou preencha manualmente.';
-        termoPesquisa = c.nome.value.trim();
-        google.href = 'https://www.google.com/search?q=CNPJ+' + encodeURIComponent(termoPesquisa);
-        pesquisaExterna.hidden = false;
-      }
+      termoPesquisa = c.nome.value.trim();
+      // Identificadores pessoais nunca participam da busca externa por nome.
+      const nomeComercial = /\p{L}/u.test(termoPesquisa) && !/@|\d(?:[ ./-]*\d){10}/.test(termoPesquisa);
+      if (!nomeComercial) return;
+      ampliar.hidden = false;
+      fonte.hidden = true;
+      acoesExternas.hidden = empresas.length > 0;
+      orientacao.textContent = empresas.length ? ''
+        : falhaIndice ? 'A busca regional está indisponível. Busque no Brasil ou preencha os campos.'
+        : 'Empresa não encontrada na Grande Florianópolis. Busque no Brasil ou preencha os campos.';
+      google.href = 'https://www.google.com/search?q=' + encodeURIComponent('CNPJ ' + termoPesquisa);
+      pesquisaExterna.hidden = false;
     }
 
     function mostrarEmpresas(empresas) {
@@ -634,7 +728,7 @@
         b.append(el('strong', 'visat-loc-nome', titulo(r.nf || r.rs)));
         if (r.nf && norm(r.nf) !== norm(r.rs)) b.append(el('span', 'visat-loc-linha', titulo(r.rs)));
         const tipo = String(r.mf) === '1' ? 'Matriz' : String(r.mf) === '2' ? 'Filial' : '';
-        b.append(el('span', 'visat-loc-linha', [tipo, titulo(r.ba), regiao.get(norm(r.mu)) || titulo(r.mu), fmtCnpj(r.c)].filter(Boolean).join(' · ')));
+        b.append(el('span', 'visat-loc-linha', [tipo, titulo(r.ba), [regiao.get(norm(r.mu)) || titulo(r.mu), r.uf].filter(Boolean).join(' – '), fmtCnpj(r.c)].filter(Boolean).join(' · ')));
         b.addEventListener('pointerdown', ev => ev.preventDefault());
         b.addEventListener('click', () => {
           if (escolherCnpj(r.c, titulo(r.rs || r.nf)) && r.ba)
@@ -807,7 +901,11 @@
     })();
 
     mais.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
-    mais.addEventListener('click', function () { limite += MAX_LISTA; executar(); });
+    mais.addEventListener('click', function () {
+      limite += MAX_LISTA;
+      if (empresasBrasil) mostrarEmpresas(empresasBrasil);
+      else executar();
+    });
     ['cnpj', 'nome', 'cnae', 'mun', 'cep', 'bairro', 'end', 'num'].forEach(function (k) {
       if (!c[k]) return;
       var input = c[k];
@@ -828,7 +926,10 @@
         }
       });
       input.parentElement.addEventListener('focusout', function (evento) {
-        if (campoAtivo === input && !input.parentElement.contains(evento.relatedTarget)) fecharSugestoes();
+        if (campoAtivo === input && !input.parentElement.contains(evento.relatedTarget)) {
+          fecharSugestoes();
+          pesquisaExterna.hidden = true;
+        }
       });
     });
     // Carrega a base ao primeiro foco no bloco, antes da digitação.
@@ -836,7 +937,7 @@
     if (c.nome) c.nome.addEventListener('focus', function () {
       carregarReceita('indice.json').catch(() => {});
       carregarPrioridade();
-      if (c.mun?.value && c.cnae?.value || principal && c.cnae?.value) {
+      if (c.nome.value.trim() || c.mun?.value && c.cnae?.value || principal && c.cnae?.value) {
         abrirNoCampo(c.nome);
         executar();
       } else garantirBase();

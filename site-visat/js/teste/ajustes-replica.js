@@ -129,9 +129,12 @@
     // 1. Linha de título no lugar de tipo, agravo e CID-10 do agravo.
     const tipo = porId('sinan-tipo'), agravo = porId('sinan-agravo'), cid = porId('sinan-cidAgravo');
     const gerais = (agravo || tipo)?.closest('.screen');
-    if (root.hasAttribute('data-visat-acidente-replica')) {
-      const cabecalho = document.getElementById('identificacao-acidente-replica').content.cloneNode(true);
-      cabecalho.querySelector('[data-agravo]').textContent = agravo.value;
+    if (root.hasAttribute('data-visat-ficha-digital') && gerais) {
+      const cabecalho = document.getElementById('identificacao-ficha-digital').content.cloneNode(true);
+      cabecalho.querySelector('[data-agravo]').textContent = options.obito ? root.querySelector('.pill').textContent : agravo.value;
+      if (options.templateId !== 'form-acidente-template') {
+        cabecalho.querySelector('[data-tipo]').textContent = tipo.value.replace(/^2 – Individual$/, 'Notificação individual');
+      }
       cabecalho.querySelector('[data-cid]').textContent = cid.value;
       gerais.before(cabecalho);
     } else if (gerais && !gerais.querySelector('[data-visat-titulo-agravo]')) {
@@ -606,8 +609,7 @@
       
     },
     'form-voz-template'(root) {
-      rotulo(root, 'sintomas', 'Sinais e sintomas vocais', 'Ex.: disfonia, rouquidão, cansaço vocal, dor ao falar, perda de voz');
-      remover(root, 'observacoes');
+      for (const chave of ['sintomas', 'historicoVocal', 'exposicaoVocal', 'observacoes']) remover(root, chave);
     }
   };
 
@@ -622,12 +624,21 @@
     const ajuste = especificos ? AJUSTES[options && options.templateId] : null;
     try {
       if (ajuste) ajuste(root);
-      // Doenças: orientação do texto final.
-      if (options && options.templateId !== 'form-acidente-template' && options.templateId !== 'form-biologico-template') {
-        const d = campo(root, 'descricaoRascunho');
-        if (d) d.placeholder = 'História ocupacional e clínica, exposição, relação com o trabalho e outras informações.';
-      }
       reducoesComuns(root, options);
+      const dicas = {
+        'form-acidente-template': 'Descreva a atividade, o que ocorreu e o objeto ou agente envolvido.',
+        'form-biologico-template': 'Como ocorreu a exposição? Acrescente detalhes do material e do atendimento.',
+        'form-cancer-template': 'Descreva as atividades, os agentes de exposição e a história do caso.',
+        'form-dermatose-template': 'Descreva as lesões, os produtos utilizados e as tarefas relacionadas.',
+        'form-voz-template': 'Descreva a queixa vocal, o uso da voz no trabalho e os tratamentos realizados.',
+        'form-lerdort-template': 'Descreva os sintomas e as tarefas ou movimentos relacionados.',
+        'form-pair-template': 'Descreva a exposição a ruído e as alterações auditivas relatadas.',
+        'form-pneumo-template': 'Descreva a exposição a poeiras e a evolução dos sintomas.',
+        'form-mental-template': 'Descreva a queixa, as condições de trabalho e a evolução do caso.'
+      };
+      const acidente = options?.templateId === 'form-acidente-template';
+      const descricao = campo(root, acidente ? 'atividade' : 'descricaoRascunho');
+      if (descricao) descricao.placeholder = options?.obito ? 'Descreva o acidente, as circunstâncias do óbito e o atendimento recebido.' : dicas[options?.templateId] || '';
       // Layout em grade de 4 colunas: blocos comuns, 1a e, nos demais campos, largura padronizada.
       const inicioSintomas = root.querySelector('[data-key="inicioSintomas"]:not([data-visat-data-referencia])');
       const datas = [['#sinan-data-notif', 1], ['[data-visat-data-referencia]', 1]];

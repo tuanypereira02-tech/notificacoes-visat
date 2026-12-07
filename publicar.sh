@@ -30,6 +30,8 @@ if ! git merge-base --is-ancestor origin/main HEAD; then
 fi
 "$visat_python" ferramentas/preparar-replica.py
 "$visat_python" ferramentas/verificar-portal.py --atualizar-versao
+"$visat_python" ferramentas/preparar-replica.py --check
+"$visat_python" ferramentas/verificar-portal.py
 if [ -n "$(git ls-files --others --exclude-standard -- portal site-visat ferramentas publicar.sh)" ]; then
   echo 'Há arquivos novos. Confira-os e faça a primeira inclusão com git add/commit antes da rotina automática.' >&2
   echo 'Nenhum commit ou envio foi feito.' >&2

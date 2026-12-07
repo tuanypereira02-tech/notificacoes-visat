@@ -29,6 +29,18 @@ class ReplicaTests(unittest.TestCase):
         if cls.before != after:
             raise AssertionError("As fontes oficiais foram alteradas durante o teste.")
 
+    def test_manifesto_e_urls_identificam_os_arquivos_finais(self):
+        manifesto = json.loads(self.bundle["manifesto-replica.json"])
+        self.assertEqual(manifesto["arquivos_sha256"], {
+            nome: replica.sha(dados) for nome, dados in self.bundle.items()
+            if nome != "manifesto-replica.json"
+        })
+        html = self.bundle["consulta-sites.html"].decode()
+        for recurso in ("assets/estilos-ficha.css", "js/teste/inicio-ficha.js"):
+            self.assertIn(f'{recurso}?v={replica.sha(self.bundle[recurso])[:12]}"', html)
+        self.assertTrue(self.bundle["assets/estilos-ficha.css"].rstrip().endswith(
+            self.bundle[replica.CSS_FINAL].rstrip()))
+
     def test_sem_exportacao_da_ficha(self):
         js = self.bundle["js/teste/formulario-acidente.js"] + self.bundle["js/envio-ficha.js"] + self.bundle["js/teste/protocolo-replica.js"]
         for recurso in (b"createObjectURL", b".download =", b"window.print(", b"VisatEnvio.baixar"):
