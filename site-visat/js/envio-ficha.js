@@ -10,8 +10,8 @@
 (function () {
   'use strict';
 
-  const ENVIO_URL = 'https://script.google.com/macros/s/AKfycby5gKHYYkkTcNVHKATtZlWmLGXMaoGw9qJ9V44gLaJMPYwawZs4GXIG2zXPYaUaxLxvIw/exec';
-  const ENVIO_CHAVE = 'visat-F6Ar-bk8Re4my_CPSd76x_pl';
+  // Canal antigo de envio desativado em 07/12/2026: o endereço e a chave saíram do código
+  // distribuído. O envio oficial passa pelo serviço de protocolo (docs/protocolo-implantacao.md).
   const DESTINO_EXIBIDO = 'saudetrab.sms.pmf@gmail.com';
   const PREFIXO_ASSUNTO = '[TESTE VISAT]';
 
@@ -118,22 +118,8 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
-  async function enviar(assunto, corpo, nomeArquivo, pdf, emailProfissional) {
-    const controle = new AbortController();
-    const limite = setTimeout(() => controle.abort(), 60000);
-    try {
-      const resposta = await fetch(ENVIO_URL, {
-        method: 'POST',
-        // text/plain evita a verificação prévia de CORS no Apps Script.
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ chave: ENVIO_CHAVE, assunto, corpo, nomeArquivo, emailProfissional, pdf: codificarBase64(pdf) }),
-        signal: controle.signal
-      });
-      const dados = await resposta.json().catch(() => ({}));
-      if (!resposta.ok || !dados.ok) throw new Error(dados.erro || 'Envio não confirmado.');
-    } finally {
-      clearTimeout(limite);
-    }
+  async function enviar() {
+    throw new Error('Envio por este canal desativado. Baixe o PDF e use o envio com protocolo.');
   }
 
   function montarAssunto(agravo, unidade, cnes) {

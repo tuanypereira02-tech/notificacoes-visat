@@ -30,6 +30,7 @@
         <p>A ficha completa em PDF será enviada à VISAT (saudetrab.sms.pmf@gmail.com).</p>
         <fieldset><legend>Recebimento do protocolo</legend>
           <label>E-mail do profissional ou da unidade notificadora<input name="email" required maxlength="254" type="email" autocomplete="off" spellcheck="false"></label>
+          <label>Repita o e-mail<input name="email2" required maxlength="254" type="email" autocomplete="off" spellcheck="false"></label>
         </fieldset>
         <p class="protocolo-lgpd">Os dados desta ficha são enviados somente à VISAT/SMS Florianópolis, para fins de vigilância em saúde (notificação compulsória – Lei nº 6.259/1975 e LGPD, art. 7º, II, e art. 11, II, b). O endereço informado recebe um comprovante por e-mail com o número do protocolo, sem a ficha em anexo.</p>
         <p class="protocolo-estado" role="status" aria-live="polite"></p>
@@ -42,6 +43,7 @@
         'Neste rascunho, use somente dados fictícios. A VISAT recebe a ficha em PDF. O protocolo, a unidade, o tipo de ficha e o e-mail informado ficam na planilha de controle, acessível a quem tiver o link. O profissional recebe o comprovante por e-mail.';
     }
     const email = form.elements.email;
+    const email2 = form.elements.email2;
     const confirmar = form.querySelector('[type=submit]');
     const corrigir = form.querySelector('.protocolo-secundario');
     const status = form.querySelector('[role=status]');
@@ -77,7 +79,7 @@
       document.documentElement.classList.remove('protocolo-aberto');
       if (pdf) pdf.fill(0);
       pdf = null;
-      email.value = '';
+      email.value = email2.value = '';
       dialogo.replaceChildren();
     }
     function corrigirFicha() {
@@ -91,11 +93,14 @@
       evento.preventDefault();
       if (!endpoint || !pdf || enviando || !dialogo.open) return;
       const endereco = email.value.trim();
+      const repeticao = email2.value.trim();
       email.setCustomValidity(/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(endereco)
         ? '' : 'Informe um endereço de e-mail válido.');
+      email2.setCustomValidity(repeticao.toLowerCase() === endereco.toLowerCase()
+        ? '' : 'Os dois endereços de e-mail não são iguais. Confira a digitação.');
       if (!form.reportValidity()) return;
       enviando = true;
-      confirmar.disabled = corrigir.disabled = email.disabled = true;
+      confirmar.disabled = corrigir.disabled = email.disabled = email2.disabled = true;
       status.textContent = 'Enviando a notificação. Aguarde.';
       const controle = new AbortController();
       const tempo = setTimeout(() => controle.abort(), 90000);
@@ -105,7 +110,7 @@
           method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: controle.signal,
           body: JSON.stringify({ acao: 'enviarProtocolo', tipo, unidade, cnes, dataNotificacao, ibgeResidencia, residenciaExterior,
-            email: email.value.trim(), confirmacaoEmail: endereco, formatoPdf: window.VisatPdfProtocolo.formato, pdf: base64(pdf) })
+            email: endereco, confirmacaoEmail: endereco, formatoPdf: window.VisatPdfProtocolo.formato, pdf: base64(pdf) })
         });
         dados = await resposta.json();
         if (!resposta.ok || dados.ok !== true || typeof dados.protocolo !== 'string' || !/^(?:\d{16,20}|VISAT-\d{4}-\d{6}-\d)$/.test(dados.protocolo) ||
@@ -131,6 +136,7 @@
       recibo.querySelector('h2').focus();
     };
     email.oninput = () => email.setCustomValidity('');
+    email2.oninput = () => email2.setCustomValidity('');
     document.body.append(dialogo);
     document.documentElement.classList.add('protocolo-aberto');
     dialogo.showModal();
