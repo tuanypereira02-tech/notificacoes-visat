@@ -13,7 +13,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(150px, 180px);
   align-items: center;
   gap: clamp(24px, 4vw, 48px);
-  margin-block: 20px 24px;
+  margin-block: 12px 16px;
 }
 
 
@@ -54,7 +54,7 @@
   .visat-inicio .atalhos-iniciais { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
-  .visat-inicio .apresentacao { grid-template-columns: 1fr; gap: 14px; margin-block: 14px 22px; }
+  .visat-inicio .apresentacao { grid-template-columns: 1fr; gap: 14px; margin-block: 10px 14px; }
 
 }
 
@@ -77,7 +77,7 @@
 /* Apresentação e atalhos da página inicial. */
 html.visat-inicio .apresentacao {
   grid-template-columns: minmax(0, 1fr) minmax(26%, .7fr);
-  padding: clamp(14px, 2.2vw, 26px) clamp(16px, 3vw, 36px);
+  padding: 12px clamp(16px, 3vw, 36px);
   border: 1px solid #cfe3f0;
   border-radius: 14px;
   position: relative;
@@ -92,7 +92,7 @@ html.visat-inicio .apresentacao::before {
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: url("inicio-visat-epi-amplo.webp?v=branco") right bottom / auto 120% no-repeat;
+  background: url("inicio-visat-epi-amplo.webp?v=branco") right 78% / 68% auto no-repeat;
   mask-image: linear-gradient(to right, transparent 66%, #000 73%);
 }
 
@@ -126,7 +126,7 @@ html.visat-inicio .apresentacao::before {
   /* No celular, a foto ocupa uma faixa abaixo do texto, com entrada suave pelo alto. */
   html.visat-inicio .apresentacao::before {
     background-position: right bottom;
-    background-size: auto 168px;
+    background-size: auto 210px;
     mask-image: linear-gradient(to bottom, transparent calc(100% - 185px), #000 calc(100% - 120px)),
       linear-gradient(to right, transparent 22%, #000 58%);
     mask-composite: intersect;
