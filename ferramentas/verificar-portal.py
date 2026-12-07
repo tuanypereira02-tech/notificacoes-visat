@@ -51,7 +51,7 @@ def verificar():
         if not (PORTAL / 'conteudo' / f'{pagina}.html').is_file():
             erros.append(f'Página ausente: conteudo/{pagina}.html')
     for rel in ('index.html', 'assets/modo-visat.js', 'assets/pesquisa-visat.js',
-                'assets/ponte.png', 'fichas/consulta-sites.html'):
+                'assets/logos/pmf.png', 'fichas/consulta-sites.html'):
         if not (PORTAL / rel).is_file():
             erros.append(f'Recurso ausente: {rel}')
     arquivos = sorted(p for p in PORTAL.rglob('*') if p.is_file())

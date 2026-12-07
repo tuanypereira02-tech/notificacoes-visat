@@ -47,18 +47,6 @@
   text-decoration: none;
   background: #fff;
 }
-.visat-inicio .atalho-inicial:hover, .visat-inicio .atalho-inicial:focus-visible {
-  border-color: var(--portal-icone);
-  box-shadow: 0 4px 12px rgba(0, 48, 99, .10);
-}
-.visat-inicio .atalho-inicial::after {
-  content: "";
-  grid-column: 2; grid-row: 1;
-  align-self: center;
-  width: 8px; height: 8px;
-  border-right: 2px solid #46728a; border-top: 2px solid #46728a;
-  transform: rotate(45deg);
-}
 .visat-inicio .icone-atalho { color: var(--portal-icone); }
 .visat-inicio .icone-atalho svg { display: block; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .visat-inicio .atalho-inicial p { grid-column: 1 / -1; margin: 0; color: #40576a; font-size: .95rem; line-height: 1.48; }
@@ -86,20 +74,15 @@
   .visat-inicio .atalho-inicial { grid-template-columns: 24px minmax(0, 1fr) 10px; padding: 14px; gap: 4px 12px; }
   .visat-inicio .icone-atalho { grid-row: 1 / 3; align-self: start; }
   .visat-inicio .atalho-inicial h3, .visat-inicio .atalho-inicial p { grid-column: 2; }
-  .visat-inicio .atalho-inicial::after { grid-column: 3; grid-row: 1 / 3; }
 }
 /* Atalhos — conforto visual (design system VISAT, 05/12/2026) */
 .visat-inicio .atalhos-iniciais{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 .visat-inicio .atalho-inicial{position:relative;display:flex;flex-direction:column;gap:10px;min-height:124px;padding:18px;border:1px solid #CFE3F0;border-radius:12px;background:#FFFFFF;color:#0A1F5C;text-decoration:none;box-shadow:0 1px 2px rgba(10,31,92,.04);transition:border-color .15s,box-shadow .15s}
-.visat-inicio .atalho-inicial:hover{border-color:#0079B8;box-shadow:0 3px 12px rgba(0,48,99,.07)}
 .visat-inicio .atalho-inicial:focus-visible{outline:2px solid #0079B8;outline-offset:2px}
 .visat-inicio .atalho-inicial .icone-atalho{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:#F3F8FC;color:#0079B8}
 .visat-inicio .atalho-inicial .icone-atalho svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .visat-inicio .atalho-inicial h3{margin:0;font:600 15px/1.4 "Montserrat VISAT","Roboto",Arial,sans-serif;color:#0A1F5C}
 .visat-inicio .atalho-inicial p{margin:0;font-size:13px;line-height:1.5;color:#4A5D70}
-.visat-inicio .atalho-inicial:nth-child(-n+2){background:#F3F8FC;border-color:#0079B8;box-shadow:inset 0 3px 0 #0079B8}
-.visat-inicio .atalho-inicial:nth-child(-n+2) .icone-atalho{background:#0A1F5C;color:#FFFFFF}
-.visat-inicio .atalho-inicial:nth-child(-n+2)::after{content:"↗";position:absolute;top:14px;right:16px;font-size:14px;color:#0079B8}
 @media (max-width:480px){.visat-inicio .atalhos-iniciais{grid-template-columns:1fr 1fr;gap:12px}.visat-inicio .atalho-inicial{padding:14px;min-height:0}.visat-inicio .atalho-inicial h3{font-size:16px}.visat-inicio .atalho-inicial p{font-size:16px}}
 
 /* Apresentação e atalhos da página inicial. */
@@ -108,12 +91,19 @@ html.visat-inicio .apresentacao {
   padding: clamp(16px, 3vw, 36px);
   border: 1px solid #cfe3f0;
   border-radius: 14px;
-  background: linear-gradient(90deg,
-      #fff 28%, #fbfcfe 37%, #f3f8fc 43%,
-      rgb(243 248 252 / 92%) 49%, rgb(243 248 252 / 68%) 56%,
-      rgb(243 248 252 / 32%) 63%, rgb(243 248 252 / 8%) 70%,
-      rgb(243 248 252 / 0%) 76%),
-    url("inicio-visat-epi-amplo.webp") right 86% / 64% auto no-repeat #f3f8fc;
+  position: relative;
+  isolation: isolate;
+  background: #fff;
+}
+html.visat-inicio .apresentacao::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: url("inicio-visat-epi-amplo.webp") right 86% / 64% auto no-repeat;
+  mask-image: linear-gradient(to right, transparent 39%, #000 61%);
 }
 .visat-inicio .apresentacao-logos {
   grid-column: 1;
@@ -128,7 +118,7 @@ html.visat-inicio .apresentacao {
 .visat-inicio .apresentacao-logos img { width: auto; max-height: 32px; max-width: 42%; object-fit: contain; }
 .visat-inicio .atalhos-iniciais { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .visat-inicio .atalho-inicial {
-  display: grid; grid-template-columns: 36px minmax(0, 1fr) 8px;
+  display: grid; grid-template-columns: 36px minmax(0, 1fr);
   align-content: center; align-items: center; min-height: 92px;
   gap: 3px 12px; padding: 14px; background: white;
   border: 1px solid #c6d6e0; box-shadow: 0 2px 6px rgb(10 31 92 / 6%);
@@ -137,14 +127,22 @@ html.visat-inicio .apresentacao {
   grid-row: 1 / 3; width: 36px; height: 36px; background: #eaf6fc; color: #06639b;
 }
 .visat-inicio .atalho-inicial :is(h3,p) { grid-column: 2; }
-.visat-inicio .atalho-inicial::after {
-  content: ""; position: static; grid-column: 3; grid-row: 1 / 3;
+@media (hover: hover) {
+  .visat-inicio .atalho-inicial:hover {
+    border-color: #0079b8;
+    background: #f3f8fc;
+    box-shadow: inset 0 3px 0 #0079b8, 0 3px 12px rgb(0 48 99 / 7%);
+  }
+  .visat-inicio .atalho-inicial:hover .icone-atalho {
+    background: #0a1f5c;
+    color: #fff;
+  }
 }
-.visat-inicio .atalho-inicial:hover { border-color: #0079b8; background: #f3f8fc; }
 @media (max-width: 850px) {
   .visat-inicio .atalhos-iniciais { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
-  html.visat-inicio .apresentacao { grid-template-columns: 1fr; background: linear-gradient(115deg, white, #edf7fc); }
+  html.visat-inicio .apresentacao { grid-template-columns: 1fr; }
+  html.visat-inicio .apresentacao::before { display: none; }
   .visat-inicio .atalhos-iniciais { grid-template-columns: 1fr; }
 }

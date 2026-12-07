@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CSS_FINAL = "assets/ajustes-finais-ficha.css"
 FILES = (
     "consulta-sites.html", "formularios-inline-teste.html", CSS_FINAL,
-    "assets/moldura-visat.css", "assets/pagina-visat.css", "assets/rodape-portal.css", "assets/ponte.png",
+    "assets/moldura-visat.css", "assets/pagina-visat.css", "assets/rodape-portal.css", "assets/ponte.png", "assets/pmf-rodape.png",
     "assets/identidade-portal.css", "assets/tema-pmf.css", "assets/fontes/Montserrat-latin.woff2", "assets/fontes/LICENCA-Montserrat.txt", "assets/fontes/Roboto-latin-400.woff2", "assets/fontes/Roboto-latin-500.woff2", "assets/fontes/Roboto-latin-700.woff2", "assets/fontes/LICENCA-Roboto.txt",
     "assets/portal-search.css", "assets/portal-search.js", "assets/rotulos-de-duracao.js",
     "css/teste/compacto-homologacao.css", "css/teste/ficha.css",
