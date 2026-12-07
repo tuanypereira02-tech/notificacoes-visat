@@ -334,14 +334,22 @@
     var footer = document.querySelector('[data-visat-moldura="rodape"]');
     var credit = footer && footer.shadowRoot && footer.shadowRoot.querySelector('p.credito');
     if (credit) {
+      var creditos = [
+        'Equipe VISAT',
+        '',
+        'Construção e validação técnica:',
+        'Flávia Soares da Cruz; Kenny Del Hoyo; Luana Camargo Vieira; Mariana Dal Ri; Milena Godinho Sabino; Patrícia Vieira Marques; Ricardo Camargo Vieira.',
+        '',
+        'Concepção e desenvolvimento: Tuany Flesch Pereira.'
+      ].join('\n');
       var details = document.createElement('details');
       details.className = 'credito';
       var summary = document.createElement('summary');
-      summary.setAttribute('aria-label', 'Crédito de desenvolvimento');
-      summary.setAttribute('data-autoria', credit.textContent.trim());
+      summary.setAttribute('aria-label', 'Créditos de desenvolvimento');
+      summary.setAttribute('data-autoria', creditos);
       summary.textContent = 'ⓘ';
       var name = document.createElement('span');
-      name.textContent = credit.textContent.trim();
+      name.textContent = creditos;
       details.append(summary, name);
       credit.replaceWith(details);
     }
