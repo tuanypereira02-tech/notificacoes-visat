@@ -109,7 +109,7 @@ html[data-modo="replica"].visat-inicio .apresentacao {
   border: 1px solid #cfe3f0;
   border-radius: 14px;
   background: linear-gradient(90deg, #fff 47%, #f3f8fc 57%, transparent 76%),
-    url("inicio-profissional.webp") right center / auto 100% no-repeat #f3f8fc;
+    url("inicio-orientacao-visat.webp") right center / auto 100% no-repeat #f3f8fc;
 }
 [data-modo="replica"].visat-inicio .apresentacao-logos {
   grid-column: 1;
