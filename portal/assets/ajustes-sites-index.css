@@ -92,8 +92,9 @@ html.visat-inicio .apresentacao::before {
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: url("inicio-visat-epi-amplo.webp") right 86% / 64% auto no-repeat;
-  mask-image: linear-gradient(to right, transparent 39%, #000 61%);
+  /* Dimensionada pela altura: capacete e prancheta aparecem inteiros. */
+  background: url("inicio-visat-epi-amplo.webp") right bottom / auto 118% no-repeat;
+  mask-image: linear-gradient(to right, transparent 62%, #000 84%);
 }
 
 .visat-inicio .atalhos-iniciais { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -122,7 +123,18 @@ html.visat-inicio .apresentacao::before {
   .visat-inicio .atalhos-iniciais { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
-  html.visat-inicio .apresentacao { grid-template-columns: 1fr; min-height: 0; }
-  html.visat-inicio .apresentacao::before { display: none; }
+  html.visat-inicio .apresentacao { grid-template-columns: 1fr; min-height: 0; padding-bottom: 190px; }
+  /* No celular, a foto ocupa uma faixa abaixo do texto, com entrada suave pelo alto. */
+  html.visat-inicio .apresentacao::before {
+    background-position: right bottom;
+    background-size: auto 210px;
+    mask-image: linear-gradient(to bottom, transparent calc(100% - 230px), #000 calc(100% - 150px)),
+      linear-gradient(to right, transparent 22%, #000 58%);
+    mask-composite: intersect;
+  }
   .visat-inicio .atalhos-iniciais { grid-template-columns: 1fr; }
 }
+
+/* Espaço entre o menu e a barra de pesquisa da página inicial. */
+html.visat-inicio .visat-pesquisa { padding-block-start: 18px !important; }
+@media (max-width: 600px) { html.visat-inicio .visat-pesquisa { padding-block-start: 12px !important; } }
