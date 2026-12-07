@@ -13,6 +13,12 @@
     texto: normalizar(linha.textContent)
   }));
 
+  for (const { linha } of normas) {
+    const link = linha.querySelector('a');
+    const nome = link.querySelector('span:nth-child(2)');
+    link.title = nome.textContent.trim();
+  }
+
   campo.addEventListener('input', () => {
     const consulta = normalizar(campo.value);
     const buscaNumerica = consulta.match(/^(?:nr\s*-?\s*)?(\d+)$/);
