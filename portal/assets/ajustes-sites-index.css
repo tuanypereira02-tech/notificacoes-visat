@@ -88,11 +88,14 @@ html.visat-inicio .apresentacao {
 html.visat-inicio .apresentacao::before {
   content: "";
   position: absolute;
-  inset: 0 0 0 49%;
+  inset: auto 0 0 auto;
+  width: min(56%, 620px);
+  /* Mostra a foto até a base dos equipamentos, acima da sobra de mesa. */
+  aspect-ratio: 1983 / 600;
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: url("inicio-visat-epi-horizontal-hd.webp") right center / contain no-repeat;
+  background: url("inicio-visat-epi-horizontal-hd.webp") right top / 100% auto no-repeat;
 }
 
 .visat-inicio .atalhos-iniciais { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -123,9 +126,7 @@ html.visat-inicio .apresentacao::before {
 @media (max-width: 600px) {
   html.visat-inicio .apresentacao { grid-template-columns: 1fr; min-height: 0; padding-bottom: 150px; }
   html.visat-inicio .apresentacao::before {
-    inset: auto 0 0;
-    height: 150px;
-    background-position: right bottom;
+    width: min(100%, 495px);
   }
   .visat-inicio .atalhos-iniciais { grid-template-columns: 1fr; }
 }
