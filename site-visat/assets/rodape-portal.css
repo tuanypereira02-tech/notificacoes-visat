@@ -62,7 +62,7 @@ details.credito {
   justify-self: end;
   max-inline-size: 100%;
   color: #e0ebf4;
-  font: 400 .75rem/1.45 Roboto, Arial, sans-serif;
+  font: 400 12px/1.45 Roboto, Arial, sans-serif;
 }
 .credito summary {
   cursor: pointer;
