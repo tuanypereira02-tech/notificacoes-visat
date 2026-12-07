@@ -972,6 +972,12 @@ function applyDynamic() {
 // kept as hook for conditional requirements.
 }
 
+// Normaliza o CNS antes de salvar o rascunho.
+const campoCns = root.querySelector('#sinan-sus');
+campoCns.addEventListener('input', () => {
+  campoCns.value = campoCns.value.replace(/\D/g, '').slice(0, 15);
+});
+
 // Input listeners
 root.querySelectorAll('[data-key]').forEach(el => {
 const evt = el.tagName === 'SELECT' ? 'change' : 'input';
@@ -1170,6 +1176,9 @@ function documentosPendentes() {
   const cpf = root.querySelector('#sinan-cpf');
   if (cpf.value.trim() && !cpf.closest('[hidden]') && !window.visatBlocoEmpregador.documentoValido(cpf.value, 'cpf')) {
     erros.push({ campo: cpf, mensagem: 'CPF da pessoa notificada inválido. Corrija ou deixe em branco.' });
+  }
+  if (campoCns.value && !campoCns.closest('[hidden]') && campoCns.validity.patternMismatch) {
+    erros.push({ campo: campoCns, mensagem: 'Cartão SUS: informe os 15 dígitos ou deixe o campo em branco.' });
   }
   return erros.map(({campo, mensagem}) => ({
     campo, rotulo: mensagem, tela: Number(campo.closest('.screen').dataset.screen)
