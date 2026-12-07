@@ -113,6 +113,7 @@ BOOTSTRAP = """/* Gerado: modo de teste obrigatório, antes dos demais scripts. 
 """
 REPLICA_CSS = """.visat-aviso-replica{box-sizing:border-box;padding:12px 18px;background:#fff0df;color:#283747;border-bottom:2px solid #cc6a00;font:16px/1.45 Roboto,Arial,sans-serif}
 .visat-aviso-replica p{margin:4px 0}.visat-aviso-replica a{color:#112c45;font-weight:700}
+html:not([data-modo="replica"]) [data-visat-moldura="cabecalho"]{display:none}
 @media print{.visat-aviso-replica{display:none}}
 """
 
@@ -245,7 +246,10 @@ def assert_local_resource(bundle: dict[str, bytes], origin: str, value: str) -> 
         return
     path = PurePosixPath(origin).parent / unquote(parsed.path)
     # O modo e o painel de observações usam os mesmos assets das páginas da réplica.
-    if origin == "consulta-sites.html" and value in {"../assets/modo-visat.js", OBSERVACOES_SCRIPT}:
+    if origin == "consulta-sites.html" and value in {
+        "../assets/modo-visat.js", "../assets/moldura-visat.js",
+        "../assets/moldura-visat.css", OBSERVACOES_SCRIPT,
+    }:
         return
     # Recursos executáveis/mídia nunca devem sair da cópia; links de navegação
     # são verificados pelo portal, não entram nesta lista de recursos.
@@ -334,6 +338,21 @@ def agrupar_recursos(html: str, bundle: dict[str, bytes], endpoint: str) -> str:
     return replace_once(html, "</head>", recursos + "</head>", "recursos de abertura")
 
 
+def cabecalho_replica(root: Path) -> str:
+    inicio = (root / "portal/conteudo/index.html").read_text(encoding="utf-8")
+    moldura = re.search(r'<div data-visat-moldura="cabecalho">.*?</template></div>', inicio, re.S)
+    if not moldura:
+        raise ReplicaError("Cabeçalho do portal ausente na página inicial.")
+    html = moldura.group()
+    html = re.sub(r'<p class="notice">.*?</p>', "", html, count=1, flags=re.S)
+    html = html.replace('href="../fichas/assets/tema-pmf.css"', 'href="assets/tema-pmf.css"')
+    html = re.sub(r'(<a\b[^>]*?\bhref=")([a-z-]+\.html")', r'\1../conteudo/\2', html)
+    html = replace_once(html, 'href="../conteudo/index.html" aria-current="page"',
+                        'href="../conteudo/index.html"', "página ativa no menu")
+    return replace_once(html, 'href="../conteudo/como-notificar.html"',
+                        'href="../conteudo/como-notificar.html" aria-current="page"', "menu das fichas")
+
+
 def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     sources = read_sources(root)
     bundle = dict(sources)
@@ -386,7 +405,10 @@ def prepare_bundle(root: Path = ROOT) -> dict[str, bytes]:
     html = replace_once(html, "<title>", "<title>RÉPLICA PARA TESTES · ", "título")
     # Faixa "Réplica para testes" retirada da tela (05/12/2026).
     banner = '<p class="protocolo-impressao">A ficha é enviada diretamente à VISAT. Guarde o número do protocolo.</p>'
-    html = replace_once(html, "<body>", "<body>\n" + banner, "início da página")
+    html = replace_once(html, "<body>", "<body>\n" + banner + "\n" + cabecalho_replica(root),
+                        "início da página")
+    html = replace_once(html, "</head>", '<script src="../assets/moldura-visat.js" defer></script>\n</head>',
+                        "menu das fichas")
     # Os modelos e os dois pequenos catálogos viajam na primeira resposta HTML.
     modelos = bundle["formularios-inline-teste.html"].decode()
     for nome in ("data/agravos.json", "data/direcionamentos.json"):

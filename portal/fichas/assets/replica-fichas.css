@@ -1,4 +1,5 @@
 .visat-aviso-replica{box-sizing:border-box;padding:12px 18px;background:#E6F6FD;color:#283747;border-bottom:2px solid #0079B8;font:16px/1.45 Roboto,Arial,sans-serif}
 .visat-aviso-replica p{margin:4px 0}.visat-aviso-replica a{color:#0A1F5C;font-weight:700}
+html:not([data-modo="replica"]) [data-visat-moldura="cabecalho"]{display:none}
 @media print{.visat-aviso-replica{display:none}}
 .visat-indice-ficha button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start}.visat-indice-ficha{min-width:0;max-width:100%;flex-wrap:wrap}
