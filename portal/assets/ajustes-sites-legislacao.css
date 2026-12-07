@@ -93,6 +93,21 @@ main.legislacao {
   }
   #legislacao-nrs-lista a:hover,
   #legislacao-nrs-lista a:focus-visible { background: #f8f2eb; text-decoration: underline; }
+  @media (min-width: 720px) {
+    .legislacao-nrs #legislacao-nrs-lista {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: .75rem;
+    }
+    #legislacao-nrs-lista a > span:nth-child(2) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  @media (min-width: 1024px) {
+    .legislacao-nrs #legislacao-nrs-lista {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
   .legislacao-nrs-numero {
     white-space: nowrap;
     color: #0079B8;

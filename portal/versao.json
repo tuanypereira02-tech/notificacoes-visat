@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "3f9747daad683774",
-  "sha256": "3f9747daad683774c6c8458d4ad40c17988d9bbbb2d6b95bbc180fcfd6423440",
+  "versao": "0f934e0be5202ea3",
+  "sha256": "0f934e0be5202ea38d928b8e14076e818c7f9bd8c3a598013f5d574325e52743",
   "paginas": [
     "index",
     "como-notificar",
@@ -26,10 +26,10 @@
     "assets/ajustes-sites-doencas.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-index.css": "de6618a69a80e555b80df838b7eac50f932e61f179de6f634a5ec17d697761d3",
     "assets/ajustes-sites-inspecoes.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
-    "assets/ajustes-sites-legislacao.css": "2c9c3ce6cb3ad249ee82a0d70b9f39b8fe004fde01c124896e754c355a8940f4",
+    "assets/ajustes-sites-legislacao.css": "6f10f6b3506004e76fce6d6ce459a59e23571656ab335d5060682b1c68bb9067",
     "assets/ajustes-sites-materiais.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/entrada-visat.js": "25bf8d1dc5e65d3bbbdae0a652ed34095dc59641d6b85ff46e0508fa44f56891",
-    "assets/filtrar-nrs.js": "520d02cf260f2c5c3109dbc958a75d40206a863c9bf8a52d5f0da3779372728b",
+    "assets/filtrar-nrs.js": "971bc7c64555e887833ebdeb5d0cabd56db860d12f4ff7444b88e8d69487ba48",
     "assets/inicio-profissional.webp": "4e1298e1cf64f7626f5d08f837abe17e4aea6eafd24f5031011418a249ceb472",
     "assets/logos/pmf.png": "afc90a31e6577a32bc25f1db21130b2d6a469d66a97500f2bd05afb6ca0467af",
     "assets/logos/visat.png": "8ce2a73bfebbab236760b346c8330db8e03a5b45d93b260229bfc3d6671aef06",
