@@ -194,7 +194,8 @@
 
 <div>
 <label class="field-label" for="sinan-sus">Cartão SUS</label>
-<input class="input input-lg" id="sinan-sus" type="text" data-key="cartaoSus" inputmode="numeric">
+<input class="input input-lg" id="sinan-sus" type="text" data-key="cartaoSus" inputmode="numeric" pattern="[0-9]{15}" aria-describedby="sinan-sus-ajuda">
+<p id="sinan-sus-ajuda" class="field-help">Informe os 15 dígitos do Cartão SUS.</p>
 </div><div>
 <label class="field-label" for="sinan-mae">Nome da mãe</label>
 <input class="input input-lg" id="sinan-mae" type="text" data-key="nomeMae">
