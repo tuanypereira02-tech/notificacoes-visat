@@ -92,9 +92,8 @@ html.visat-inicio .apresentacao::before {
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  /* Dimensionada pela altura: capacete e prancheta aparecem inteiros. */
-  background: url("inicio-visat-epi-amplo.webp?v=branco") right bottom / auto 118% no-repeat;
-  mask-image: linear-gradient(to right, transparent 62%, #000 84%);
+  background: url("inicio-visat-epi-amplo.webp?v=branco") right 78% / 68% auto no-repeat;
+  mask-image: linear-gradient(to right, transparent 66%, #000 73%);
 }
 
 .visat-inicio .atalhos-iniciais { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
