@@ -108,7 +108,11 @@ html.visat-inicio .apresentacao {
   padding: clamp(16px, 3vw, 36px);
   border: 1px solid #cfe3f0;
   border-radius: 14px;
-  background: linear-gradient(90deg, #fff 44%, #f3f8fc 53%, transparent 70%),
+  background: linear-gradient(90deg,
+      #fff 28%, #fbfcfe 37%, #f3f8fc 43%,
+      rgb(243 248 252 / 92%) 49%, rgb(243 248 252 / 68%) 56%,
+      rgb(243 248 252 / 32%) 63%, rgb(243 248 252 / 8%) 70%,
+      rgb(243 248 252 / 0%) 76%),
     url("inicio-visat-epi-amplo.webp") right 86% / 64% auto no-repeat #f3f8fc;
 }
 .visat-inicio .apresentacao-logos {
