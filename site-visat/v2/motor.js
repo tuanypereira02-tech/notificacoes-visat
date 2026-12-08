@@ -108,6 +108,14 @@
 
   FICHA.blocos.forEach(b => {
     const grade = el("div", { class: "grade" }, b.campos.map(montarCampo).filter(Boolean));
+    const cns = grade.querySelector('input[name="cns"]');
+    if (cns) {
+      const consulta = el("a", {
+        href: "https://cadastro.saude.gov.br/", target: "_blank", rel: "noopener noreferrer"
+      }, "Consultar CADSUS");
+      cns.closest("label").after(el("div", { class: "c12" },
+        el("small", {}, consulta, " · Acesso para operadores autorizados. Após a consulta, preencha os dados na ficha.")));
+    }
     form.insertBefore(el("section", { class: "bloco", "data-se": b.se && b.se.join("=") }, el("h2", {}, b.titulo), grade), $("#avisos"));
   });
 
