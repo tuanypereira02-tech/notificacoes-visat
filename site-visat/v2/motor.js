@@ -465,7 +465,16 @@
       ...coletar().map(([t, itens]) => el("section", {}, el("h3", {}, t.toUpperCase()), el("dl", {}, itens.flatMap(([r, v]) => [el("dt", {}, r), el("dd", {}, v)])))));
     $("#visualizacao").hidden = false; $("#fechar-ver").focus();
   });
-  $("#fechar-ver").addEventListener("click", () => { $("#visualizacao").hidden = true; $("#btn-ver").focus(); });
+  function fecharVisualizacao() {
+    $("#visualizacao").hidden = true;
+    $("#btn-ver").focus();
+  }
+  $("#fechar-ver").addEventListener("click", fecharVisualizacao);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || $("#visualizacao").hidden || e.defaultPrevented) return;
+    e.preventDefault();
+    fecharVisualizacao();
+  });
   $("#visualizacao").addEventListener("contextmenu", e => e.preventDefault());
 
   // Envio pelo serviço de protocolo da VISAT (Apps Script + planilha de controle)
