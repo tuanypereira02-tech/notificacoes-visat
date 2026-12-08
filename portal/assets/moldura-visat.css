@@ -149,3 +149,8 @@
   .nav .nav-filhas a { padding-inline: 16px; }
 }
 @media print { :host { display: none; } }
+/* Menu superior sem quebra de linha: itens numa só linha, com texto um pouco menor em telas mais estreitas */
+@media (min-width:1120px) {
+  .bar .nav { flex-wrap: nowrap; }
+  .nav a, .nav-secao button { white-space: nowrap; font-size: clamp(.82rem, .78vw, .94rem); }
+}
