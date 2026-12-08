@@ -277,7 +277,7 @@
     { titulo: "O diagnóstico", campos: [regime, tempoExp()] },
     { titulo: "Exposição ao longo da vida profissional", campos: [
       C("expos_vida", "Exposição na vida profissional a algum agente abaixo?", "chips1", { op: SNI, larg: 12 }),
-      C("expos_cancer", "Agentes de exposição", "marcar", { op: ["Asbesto ou amianto", "Sílica livre, arsênico e compostos arsenicais", "Aminas aromáticas", "Benzeno ou seus homólogos tóxicos", "Alcatrão, breu, betume, hulha mineral, parafina e resíduos", "Hidrocarbonetos alifáticos ou aromáticos (derivados halogenados tóxicos)", "Óleos minerais", "Berílio e compostos tóxicos", "Cádmio ou seus compostos", "Cromo ou seus compostos tóxicos", "Compostos de níquel", "Radiações ionizantes", "Radiações não ionizantes", "Hormônios", "Antineoplásicos", "Outros"], larg: 12, se: ["expos_vida", "Sim"] }),
+      C("expos_cancer", "Agentes de exposição", "marcar", { op: ["Asbesto ou amianto", "Sílica livre, arsênico e compostos arsenicais", "Aminas aromáticas", "Benzeno ou seus homólogos tóxicos", "Alcatrão, breu, betume, hulha mineral, parafina e resíduos", "Hidrocarbonetos alifáticos ou aromáticos (derivados halogenados tóxicos)", "Óleos minerais", "Berílio e compostos tóxicos", "Cádmio ou seus compostos", "Cromo ou seus compostos tóxicos", "Compostos de níquel", "Radiações ionizantes", "Radiações não ionizantes", "Hormônios", "Antineoplásicos", "Outros"], larg: 12 }),
       outro("expos_outros", "Especifique outros agentes", "expos_cancer", "Outros")
     ]},
     { titulo: "Tabagismo e outros trabalhadores", campos: [...tabaco, outrosTrab] },

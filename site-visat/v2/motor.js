@@ -172,6 +172,17 @@
   // ---------------- Condicionais ----------------
   function valor(nome) { const c = form.elements[nome]; return c ? (c.value || "") : ""; }
   form.addEventListener("change", e => { const o = e.target.dataset.outro; if (o) { const t = form.elements[o + "__outro"]; t.hidden = !e.target.checked; if (!e.target.checked) t.value = ""; } });
+  if (form.elements.expos_vida) {
+    const exposicao = form.elements.expos_vida;
+    const agentes = form.querySelectorAll('input[name="expos_cancer"]');
+    form.addEventListener("change", ({ target }) => {
+      if (target.name === "expos_cancer" && target.checked) exposicao.value = "Sim";
+      if (target === exposicao && exposicao.value !== "Sim") {
+        agentes.forEach(agente => { agente.checked = false; });
+      }
+    });
+  }
+
   function condicionais() {
     form.querySelectorAll("[data-se],[data-se-inicio],[data-se-em],[data-se-marcado]").forEach(b => {
       let mostra = true;
