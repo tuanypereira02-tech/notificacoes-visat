@@ -167,6 +167,9 @@
   }
   form.addEventListener("change", () => { condicionais(); balancear(); }); condicionais(); balancear();
   addEventListener("resize", balancear);
+  // Campos que aparecem ou somem por preenchimento automático (CNPJ, CEP etc.) também reorganizam as linhas, sem espaços vazios
+  let reb = 0; new MutationObserver(() => { cancelAnimationFrame(reb); reb = requestAnimationFrame(balancear); })
+    .observe(form, { subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
 
   // ---------------- Idade ----------------
   function idade() {

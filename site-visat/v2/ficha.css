@@ -17,7 +17,7 @@ body{margin:0;font-family:Roboto,Arial,sans-serif;font-size:16px;color:#1d2733;b
 .grade>*{grid-column:span 12}
 @media(min-width:900px){
  .c1{grid-column:span 1}.c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}
- .c6{grid-column:span 6}.c8{grid-column:span 8}.c12{grid-column:span 12}}
+ .c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c9{grid-column:span 9}.c10{grid-column:span 10}.c11{grid-column:span 11}.c12{grid-column:span 12}}
 @media(min-width:560px) and (max-width:899px){.c1,.c2,.c3,.c4{grid-column:span 6}}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--cinza);font-weight:500}
 input,select,textarea,output{font:inherit;font-size:15px;color:#1d2733;padding:8px 10px;border:1px solid var(--linha);border-radius:4px;background:#fff;width:100%}
