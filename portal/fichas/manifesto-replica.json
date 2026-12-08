@@ -19,13 +19,13 @@
     "site-visat/data/empresas-visat.json": "96e2a7c8510ab029750b920a8673429beab7b1bdb057654fe1beedff7d3ca40a",
     "site-visat/data/municipios.json": "b6dce0e08f446fd70a161155b6b3b4e071cbc8b96ac8a90d38e5bf544786f79c",
     "site-visat/v2/LICENCA-jspdf.txt": "2d26bfab8a36d2250602c7a7597237e180c5cd3517acc108126e3cb399f483c8",
-    "site-visat/v2/como-notificar.html": "3817077497f3adb4f4395243aae9c8705bb581f628bb838d582e9d18c12a2adb",
+    "site-visat/v2/como-notificar.html": "e16540adb8ceff3e3a03ed6a20bdd178252ca61ef8cff25c1bac0e3b5e5cf2f9",
     "site-visat/v2/config.js": "1b9a11356163f5b4b4643589f6878f3a131fe664caaa1b0dfcb4d271425552f3",
-    "site-visat/v2/ficha.css": "21be86a042ef9f2483e7c70c61b60f87bbbf1aa986f3d1bfeb8dc29bab30512f",
-    "site-visat/v2/ficha.html": "894f8d6273140cc2b2b9f24c010e1eb386241f0e569f13fefee8da74f04fb3a2",
+    "site-visat/v2/ficha.css": "bb0a4965675ab1fa81b07fa9af68d779016d1c6d31002aab6b42954d7165acff",
+    "site-visat/v2/ficha.html": "21a308b18c33584a7282859787246fb765127235db61694338bd2a64218d6fac",
     "site-visat/v2/fichas.js": "e09f3a27782b286efa871d0cbcf326e60ffeb29412bed68b82993a3ae013faf1",
     "site-visat/v2/jspdf.umd.min.js": "98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875",
-    "site-visat/v2/motor.js": "e076762baa0b33a636bd84d1d0559a05963c6b77328148694f74282616b3d894",
+    "site-visat/v2/motor.js": "e182a9172a85239f8ef61fe6f3ef729bd3191b84cc16e86f7718ecb90a41ebaa",
     "site-visat/v2/validacoes.js": "82e0b7cc351edd200bc755104da726522df79c652d70a98979514cb36ad0f927"
   },
   "saida_sha256": {
@@ -41,7 +41,7 @@
     "assets/rodape-portal.css": "6abe29f767f1870c18d7acf90d9e570c39eaaf16c13c9cf83bebe84275056bec",
     "assets/tema-pmf.css": "1376deaebac5f385e741c2cc1c79827a5be6536da83dcdf321cde0a5c309d701",
     "config.js": "43cdeb3dea2e16707a964801fc2f856294eca98b43db44bec96742db54a36574",
-    "consulta-sites.html": "3817077497f3adb4f4395243aae9c8705bb581f628bb838d582e9d18c12a2adb",
+    "consulta-sites.html": "e16540adb8ceff3e3a03ed6a20bdd178252ca61ef8cff25c1bac0e3b5e5cf2f9",
     "data/cbo-ocupacoes.json": "81792ceb3a9c02dd5efcecd1404c97ea8fae73026b09d0084d6c4ac58b974a6f",
     "data/cid-at.json": "e36403667bae095bd30c10c6f01c02f6866e965fd68d07957ffd6a237d749ab4",
     "data/cid-dart.json": "6f1a29612f7dd4829dd86a1e98afd1f5be8ccd9f2cf4f1afba8d6b31b4b29d58",
@@ -49,11 +49,11 @@
     "data/cnes-atendimento.json": "99d7e8282a8c1460631aaf0d93c9a07c9f5af44f2fe66818aff17e1dede75866",
     "data/empresas-visat.json": "96e2a7c8510ab029750b920a8673429beab7b1bdb057654fe1beedff7d3ca40a",
     "data/municipios.json": "b6dce0e08f446fd70a161155b6b3b4e071cbc8b96ac8a90d38e5bf544786f79c",
-    "ficha.css": "21be86a042ef9f2483e7c70c61b60f87bbbf1aa986f3d1bfeb8dc29bab30512f",
-    "ficha.html": "3172e28f0e6dbb88ae80b5ba22a6f2be40d88703c9a8c08f0a840bbea9c439a7",
+    "ficha.css": "bb0a4965675ab1fa81b07fa9af68d779016d1c6d31002aab6b42954d7165acff",
+    "ficha.html": "9c4e54065e1da05da9231a20e78835fe062ae434fab6a65011aae3aac8b749d6",
     "fichas.js": "e09f3a27782b286efa871d0cbcf326e60ffeb29412bed68b82993a3ae013faf1",
     "jspdf.umd.min.js": "98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875",
-    "motor.js": "e076762baa0b33a636bd84d1d0559a05963c6b77328148694f74282616b3d894",
+    "motor.js": "e182a9172a85239f8ef61fe6f3ef729bd3191b84cc16e86f7718ecb90a41ebaa",
     "validacoes.js": "82e0b7cc351edd200bc755104da726522df79c652d70a98979514cb36ad0f927"
   }
 }

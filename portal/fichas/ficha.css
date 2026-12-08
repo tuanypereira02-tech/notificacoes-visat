@@ -61,7 +61,7 @@ fieldset.chips legend{padding:0;margin-bottom:6px}
 @media(max-width:760px){.grade-chips{grid-template-columns:repeat(2,1fr)}}
 .chip{position:relative;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;text-align:center;min-height:38px;padding:6px 10px;border:1px solid #c9d6e2;border-radius:4px;background:#fff;color:#1d2733!important;font-weight:400!important;font-size:13px!important;cursor:pointer;line-height:1.25}
 .chip input{position:absolute;opacity:0;pointer-events:none}
-.chip:has(input:checked){background:#CFE3F0;border-color:#0079B8;color:#0A1F5C!important;font-weight:500!important}
+.chip:has(input:checked){background:#B5D3E8;border-color:#0079B8;color:#0A1F5C!important;font-weight:500!important}
 .chip:has(input:focus-visible){outline:2px solid #0079B8;outline-offset:1px}
 input.outro{margin-top:8px}
 .linha-res{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px dashed var(--linha);font-size:14px;color:#1d2733;font-weight:400}

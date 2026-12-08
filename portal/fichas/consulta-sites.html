@@ -12,16 +12,16 @@ body{margin:0;font-family:Roboto,Arial,sans-serif;background:#fff;color:#1d2733}
 main{max-width:1080px;margin:auto;padding:22px 24px}
 .passo{display:flex;align-items:center;gap:10px;margin:6px 0 12px;font-weight:500;color:var(--azul);font-size:18px}
 .passo b{background:var(--laranja);color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:14px}
-.perfis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:26px}
-.perfis button{font:inherit;text-align:left;border:1px solid var(--linha);background:#fff;color:var(--azul);padding:12px 14px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:12px}
+.perfis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:12px;margin-bottom:26px}
+.perfis button{font:inherit;text-align:left;border:1px solid var(--linha);background:#fff;color:var(--azul);padding:12px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px;height:100%;box-sizing:border-box}
 .perfis .ic{flex:none;width:40px;height:40px;border-radius:8px;background:#eef3f8;display:grid;place-items:center;color:var(--azul)}
 .perfis .ic svg{width:22px;height:22px}
-.perfis .tx{flex:1;display:flex;flex-direction:column;gap:3px}
-.perfis button small{color:var(--cinza);font-size:13px}
-.perfis button strong{white-space:nowrap;font-size:15px}
+.perfis .tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.perfis button small{color:var(--cinza);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.perfis button strong{white-space:nowrap;font-size:14.5px;overflow:hidden;text-overflow:ellipsis}
 .perfis .tx{min-width:0}
 .perfis .radio{flex:none;width:20px;height:20px;border:2px solid #b8c4d0;border-radius:50%}
-.perfis button.ativo{border-color:var(--laranja);box-shadow:0 0 0 1px var(--laranja)}
+.perfis button.ativo{border-color:var(--laranja);box-shadow:0 0 0 1px var(--laranja);background:#B5D3E8}
 .perfis button.ativo .radio{border-color:var(--laranja);background:radial-gradient(var(--laranja) 45%,#fff 50%)}
 .layout{display:grid;grid-template-columns:1fr 360px;gap:28px;align-items:start}
 .lado{position:sticky;top:16px}
@@ -41,7 +41,7 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .item h3{margin:0;font-size:15px;color:var(--azul);display:flex;justify-content:space-between;align-items:center}
 .item h3 span{font-size:12px;color:var(--laranja);font-weight:500}
 .item p{margin:6px 0 0;font-size:13.5px;color:var(--cinza);line-height:1.45}
-.item.sel{background:#eef5fa;margin:0 -12px;padding:12px;border-left:3px solid var(--laranja)}
+.item.sel{background:#DCEAF5;margin:0 -12px;padding:12px;border-left:3px solid var(--laranja)}
 .destino{margin-top:22px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--laranja);border-radius:6px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .destino p{margin:2px 0 0;color:var(--cinza);font-size:14px}
 .destino a{background:var(--laranja);color:#fff;text-decoration:none;padding:11px 20px;border-radius:4px;font-weight:500;white-space:nowrap}
