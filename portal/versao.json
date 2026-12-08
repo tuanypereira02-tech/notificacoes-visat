@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "5574572ce76b44c7",
-  "sha256": "5574572ce76b44c7d05bc851f27f632fd047285f651eebfcf226108ebdb0c602",
+  "versao": "ad49ba0e20f4fa54",
+  "sha256": "ad49ba0e20f4fa549ed5dd041486042f791255e486816a7d1fa89e2630c438b1",
   "paginas": [
     "index",
     "como-notificar",
@@ -106,7 +106,7 @@
     "fichas/assets/tema-pmf.css": "1376deaebac5f385e741c2cc1c79827a5be6536da83dcdf321cde0a5c309d701",
     "fichas/causas-acidente-dados.js": "f2fb632af808e129acb747cd11187dea67d1bde32bbc283ded193f5e4ce4cbc8",
     "fichas/config.js": "282a62274be2fa4c0e587954eb5b5b849f2d647adb8365ce5900a1366a553209",
-    "fichas/consulta-sites.html": "1c66e52359258c3353926939e0d85f13f6ed3c28f3e132fe9e643a232c0b2180",
+    "fichas/consulta-sites.html": "a955e7347f756a8a380c0b5a7377dc8120039c69684a65d7973e1ad5246929d5",
     "fichas/data/cbo-ocupacoes.json": "81792ceb3a9c02dd5efcecd1404c97ea8fae73026b09d0084d6c4ac58b974a6f",
     "fichas/data/cid-at.json": "e36403667bae095bd30c10c6f01c02f6866e965fd68d07957ffd6a237d749ab4",
     "fichas/data/cid-dart.json": "6f1a29612f7dd4829dd86a1e98afd1f5be8ccd9f2cf4f1afba8d6b31b4b29d58",
@@ -125,7 +125,7 @@
     "fichas/fontkit-1.1.1.min.js": "d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6",
     "fichas/localizador-empregador.css": "3d9dc372cdda8ef0e88875ea8d6d64abad3233f18d1671ddfa4295d01e9f84ec",
     "fichas/localizador-empregador.js": "9de65e2569b044559f629075e235dab64f8aeb8d91a9a21bfc04be01d367ac28",
-    "fichas/manifesto-replica.json": "f8d3e2b70c44ba14cc1b2949276bc852f325552fc589b9fd578fb5b5d6e77302",
+    "fichas/manifesto-replica.json": "6399b7e1360fbc291a70090edcf58268d5e586429fc2fa8599f636e1736b642a",
     "fichas/motor.js": "ba47a5b43b3cefadcb2686191508936c2d142893a08b86438ba9c86d7ea48b52",
     "fichas/pdf-ficha.js": "b1bbe0ff1cdc5b833b5f497e2f8c2c8558095252dc9aa3204fe6d623c62c1475",
     "fichas/pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
