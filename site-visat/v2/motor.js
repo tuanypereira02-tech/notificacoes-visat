@@ -383,7 +383,7 @@
     b.disabled = true; b.textContent = "Enviando…"; st.textContent = "Enviando a notificação. Aguarde.";
     const pais = valor("pais").trim(), exterior = !!pais && normal(pais) !== "brasil";
     const email = ($("#email-envio").value || "").trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { st.textContent = "Informe um e-mail válido para receber o comprovante."; b.disabled = false; b.textContent = "Enviar por e-mail à VISAT"; $("#email-envio").focus(); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { st.textContent = "Informe um e-mail válido para receber o comprovante."; b.disabled = false; b.textContent = "Enviar à VISAT"; $("#email-envio").focus(); return; }
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
     try {
       const r = await fetch(CFG.urlEnvio, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
