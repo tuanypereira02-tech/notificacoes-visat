@@ -1,0 +1,361 @@
+// Notifica VISAT – Ficha Digital v2 · Motor das fichas
+// Monta a ficha a partir de fichas.js, aplica as regras de preenchimento e validação, gera o PDF e envia.
+(function () {
+  const CFG = window.NOTIFICA_CONFIG, V = window.Validacoes;
+  // Canal de envio (serviço de protocolo): ativo no site oficial (GitHub Pages) e na réplica do Posit Connect; desativado em outros endereços
+  const params = new URLSearchParams(location.search);
+  const oficial = (location.hostname === "tuanypereira02-tech.github.io" && (params.get("modo") === "oficial" || location.pathname.includes("/site-visat/v2/"))) ||
+    location.hostname === "01a21622-b3d6-40e8-d434-347e3a615066.share.connect.posit.cloud";
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+  if (!oficial && !local) CFG.urlEnvio = "";
+  const chave = new URLSearchParams(location.search).get("agravo") || "at";
+  const FICHA = window.FICHAS[chave] || window.FICHAS.at;
+  const $ = s => document.querySelector(s);
+  const form = $("#ficha"), avisos = $("#avisos");
+  const el = (tag, attrs = {}, ...filhos) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== false) e.setAttribute(k, v === true ? "" : v);
+    filhos.flat().forEach(f => e.append(f));
+    return e;
+  };
+  let pdfFinal = null;
+  const hojeLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+  // ---------------- Bases de dados (carregadas sob demanda) ----------------
+  const BASES = {};
+  const carregar = async nome => {
+    if (BASES[nome]) return BASES[nome];
+    const arq = { cnes: "cnes-atendimento", municipios: "municipios", cbo: "cbo-ocupacoes", cnae: "cnae-sinan", cidat: "cid-at", ciddrt: "cid-dart", empresas: "empresas-visat" }[nome];
+    try { BASES[nome] = await (await fetch(`${CFG.dados || "data"}/${arq}.json`)).json(); } catch (_) { BASES[nome] = null; }
+    return BASES[nome];
+  };
+  // Converte cada base em pares [código, descrição]
+  const PARES = {
+    cnes: b => b.map(r => [r[0], r[1]]),
+    municipios: b => b.map(r => [r[0], `${r[1]} – ${r[2]}`]),
+    cbo: b => b.ocupacoes,
+    cnae: b => b.classes.map(r => [r[0], r[2]])
+  };
+
+  // ---------------- Montagem ----------------
+  document.title = `Notifica VISAT – ${FICHA.titulo}`;
+  { const p = new URLSearchParams(location.search); p.delete("agravo"); const v = document.getElementById("voltar");
+    if (v) v.href = v.getAttribute("href") + (p.toString() ? "?" + p : ""); }
+  $("#titulo-agravo").textContent = FICHA.titulo.toUpperCase();
+  $("#cid-agravo").textContent = `Notificação individual · CID-10 ${FICHA.cid}`;
+
+  function rotulo(c) { return el("span", { class: "rot" }, c.rotulo); }
+
+  function montarCampo(c) {
+    if (c.tipo === "nada") return null;
+    const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep };
+    let controle;
+    switch (c.tipo) {
+      case "data": controle = el("input", { ...attrs, type: "date" }); if (c.hoje) controle.value = hojeLocal(); break;
+      case "hora": controle = el("input", { ...attrs, type: "time" }); break;
+      case "num": controle = el("input", { ...attrs, type: "number", min: 0 }); break;
+      case "area": controle = el("textarea", { ...attrs, rows: 3 }); break;
+      case "idade": controle = el("output", { name: c.nome, class: "calc" }, "—"); break;
+      case "sel":
+        controle = el("select", attrs, el("option", { value: "" }), c.op.map(o => el("option", {}, o))); break;
+      case "tempo":
+        controle = el("div", { class: "tempo" },
+          el("input", { name: c.nome, type: "number", min: 0, inputmode: "numeric" }),
+          el("select", { name: c.nome + "_un" }, el("option", { value: "" }), ["Hora", "Dia", "Mês", "Ano"].map(u => el("option", {}, u))));
+        break;
+      case "lista":
+        controle = el("input", { ...attrs, list: "dl-" + c.nome, "data-base": c.base, "data-alvo": c.alvo, "data-uf": c.uf, autocomplete: "off", placeholder: "Digite para buscar" });
+        controle.after; break;
+      case "cid":
+        controle = el("div", { class: "cid" },
+          el("input", { ...attrs, "data-cid": c.at || c.ficha || "livre", list: "dl-" + c.nome, autocomplete: "off", placeholder: "Código ou nome" }),
+          el("small", { class: "cid-info", id: "info-" + c.nome }));
+        break;
+      case "marcar":
+      case "itens": {
+        // Seleção por botões marcáveis (padrão visual do portal VISAT)
+        const ops = c.itens || c.op;
+        const botoes = ops.map(o => el("label", { class: "chip" }, el("input", { type: "checkbox", name: c.nome, value: o }), el("span", {}, o)));
+        if (c.outro) botoes.push(el("label", { class: "chip" }, el("input", { type: "checkbox", name: c.nome, value: "Outro", "data-outro": c.nome }), el("span", {}, "Outro")));
+        const fs = el("fieldset", { class: `c${c.larg || 12} chips`, "data-max": c.max, "data-nome": c.nome, "data-se": c.se && c.se.join("=") },
+          el("legend", {}, c.rotulo), el("div", { class: "grade-chips" }, botoes));
+        if (c.outro) fs.append(el("input", { name: c.nome + "__outro", class: "outro", placeholder: "Especificar outro", hidden: true }));
+        if (c.op && c.itens) { // itens com resultado (ex.: exames): uma escolha por item
+          fs.replaceChildren(el("legend", {}, c.rotulo), ...c.itens.map((it, i) => el("div", { class: "linha-res" }, el("span", {}, it),
+            el("select", { name: `${c.nome}__${i}`, "data-item": it }, el("option", { value: "" }), c.op.map(o => el("option", {}, o))))));
+        }
+        return fs;
+      }
+      case "chips1":
+        return el("fieldset", { class: `c${c.larg || 12} chips`, "data-nome": c.nome, "data-se": c.se && c.se.join("=") }, el("legend", {}, c.rotulo),
+          el("div", { class: "grade-chips" }, c.op.map(o => el("label", { class: "chip" }, el("input", { type: "radio", name: c.nome, value: o, checked: c.valor === o }), el("span", {}, o)))));
+      default: controle = el("input", attrs);
+    }
+    const lab = el("label", { class: `c${c.larg || 12}`, "data-se": c.se && c.se.join("="), "data-se-inicio": c.seInicio && c.seInicio.join("="), "data-se-em": c.seEm && `${c.seEm[0]}=${c.seEm[1].join("|")}` }, rotulo(c), controle);
+    if (c.tipo === "lista" || c.tipo === "cid") lab.append(el("datalist", { id: "dl-" + c.nome }));
+    return lab;
+  }
+
+  FICHA.blocos.forEach(b => {
+    const grade = el("div", { class: "grade" }, b.campos.map(montarCampo).filter(Boolean));
+    form.insertBefore(el("section", { class: "bloco" }, el("h2", {}, b.titulo), grade), $("#avisos"));
+  });
+  // Quem notifica (único campo de e-mail)
+  form.insertBefore(el("section", { class: "bloco" }, el("h2", {}, "Quem notifica"), el("div", { class: "grade" },
+    montarCampo({ nome: "notificador", rotulo: "Nome de quem notifica", tipo: "txt", obrig: true, larg: 6 }),
+    montarCampo({ nome: "email_notificador", rotulo: "Seu e-mail", tipo: "txt", obrig: true, larg: 6 }))), $("#avisos"));
+  form.email_notificador.type = "email";
+
+  // ---------------- Condicionais ----------------
+  function valor(nome) { const c = form.elements[nome]; return c ? (c.value || "") : ""; }
+  form.addEventListener("change", e => { const o = e.target.dataset.outro; if (o) { const t = form.elements[o + "__outro"]; t.hidden = !e.target.checked; if (!e.target.checked) t.value = ""; } });
+  function condicionais() {
+    form.querySelectorAll("[data-se],[data-se-inicio],[data-se-em]").forEach(b => {
+      let mostra = true;
+      if (b.dataset.se) { const [n, v] = b.dataset.se.split("="); mostra = valor(n) === v; }
+      if (b.dataset.seInicio) { const [n, v] = b.dataset.seInicio.split("="); mostra = valor(n).startsWith(v); }
+      if (b.dataset.seEm) { const [n, v] = b.dataset.seEm.split("="); mostra = v.split("|").includes(valor(n)); }
+      b.hidden = !mostra;
+    });
+  }
+  form.addEventListener("change", condicionais); condicionais();
+
+  // ---------------- Idade ----------------
+  function idade() {
+    const ref = valor("dt_evento") || valor("dt_notificacao");
+    const i = V.idadeEmAnos(valor("dt_nascimento"), ref);
+    if (form.elements.idade) form.elements.idade.value = i === null ? "—" : i + (i === 1 ? " Ano" : " Anos");
+  }
+  form.addEventListener("change", e => { if (["dt_nascimento", "dt_evento", "dt_notificacao"].includes(e.target.name)) idade(); });
+
+  // ---------------- Limite de marcações ----------------
+  form.querySelectorAll("fieldset[data-max]").forEach(f => f.addEventListener("change", e => {
+    if (f.querySelectorAll("input:checked").length > +f.dataset.max) e.target.checked = false;
+  }));
+
+  // ---------------- Listas (CNES, municípios, CBO, CNAE) ----------------
+  const normal = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  form.querySelectorAll("input[data-base]").forEach(inp => {
+    const dl = document.getElementById(inp.getAttribute("list"));
+    let pares = null;
+    inp.addEventListener("input", async () => {
+      if (!pares) { const b = await carregar(inp.dataset.base); pares = b ? PARES[inp.dataset.base](b) : []; }
+      const t = normal(inp.value); if (t.length < 2) { dl.replaceChildren(); return; }
+      const achados = pares.filter(([c, d]) => c.startsWith(t) || normal(d).includes(t)).slice(0, 30);
+      dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
+    });
+    inp.addEventListener("change", () => {
+      const m = inp.value.match(/\((\d+)\)\s*$/);
+      inp.dataset.codigo = m ? m[1] : "";
+      if (m && inp.dataset.alvo && form.elements[inp.dataset.alvo]) form.elements[inp.dataset.alvo].value = m[1];
+      if (m && inp.dataset.uf && form.elements[inp.dataset.uf]) { const uf = inp.value.match(/–\s*([A-Z]{2})\s*\(/); if (uf) form.elements[inp.dataset.uf].value = uf[1]; }
+    });
+  });
+
+  // ---------------- CID-10 (tabela DATASUS e base LDRT/CELK da VISAT) ----------------
+  const faixa = (cod, ini, fim) => { const c = cod.replace(".", ""); return c.slice(0, ini.length) >= ini && c.slice(0, fim.length) <= fim; };
+  async function listaCid(tipo) {
+    if (tipo === "causa" || tipo === "lesao") { const b = await carregar("cidat"); return b ? b[tipo].map(([c, d]) => ({ c, d })) : []; }
+    const b = await carregar("ciddrt"); if (!b) return [];
+    if (tipo === "livre") return b.cid;
+    return b.cid.filter(r => (r.f || []).includes(tipo));
+  }
+  async function checarCid(inp) {
+    const tipo = inp.dataset.cid, info = document.getElementById("info-" + inp.name);
+    const cod = (inp.value.match(/^[A-Za-z]\d{2}(\.\d)?/) || [""])[0].toUpperCase();
+    info.textContent = ""; inp.dataset.cidOk = "";
+    if (!cod) return;
+    const lista = await listaCid(tipo);
+    const r = lista.find(x => x.c === cod);
+    if (tipo === "causa" || tipo === "lesao") {
+      inp.dataset.cidOk = r ? "1" : "";
+      info.textContent = r ? r.d : "Código não encontrado na CID-10 para este campo.";
+      return;
+    }
+    if (tipo === "livre") { inp.dataset.cidOk = "1"; info.textContent = r ? r.d : ""; return; }
+    const b = BASES.ciddrt, faixas = b.fichas[tipo].faixas;
+    const noEscopo = faixas.some(([i, f]) => faixa(cod, i, f));
+    if (!noEscopo) { info.textContent = `CID fora do escopo desta ficha (${faixas.map(f => f[0] === f[1] ? f[0] : f.join("–")).join(", ")}).`; return; }
+    inp.dataset.cidOk = "1";
+    if (r && r.l) {
+      const ag = (r.a || []).map(i => b.agentes[i]).slice(0, 3).join("; ");
+      info.textContent = `${r.d} · Consta da LDRT (cap. ${r.cap}, p. ${r.p})${ag ? " · Agentes: " + ag : ""}`;
+    } else info.textContent = `${r ? r.d + " · " : ""}Atenção: CID do escopo, mas fora da LDRT.`;
+  }
+  form.querySelectorAll("input[data-cid]").forEach(inp => {
+    const dl = document.getElementById(inp.getAttribute("list"));
+    inp.addEventListener("input", async () => {
+      const t = normal(inp.value); if (t.length < 2) return;
+      const lista = await listaCid(inp.dataset.cid);
+      dl.replaceChildren(...lista.filter(x => normal(x.c).startsWith(t) || normal(x.d).includes(t)).slice(0, 30).map(x => el("option", { value: `${x.c} ${x.d}` })));
+    });
+    inp.addEventListener("change", () => checarCid(inp));
+  });
+
+  // ---------------- CNPJ (base VISAT) e CEP (ViaCEP) ----------------
+  form.addEventListener("focusout", async e => {
+    const inp = e.target;
+    if (inp.name === "doc_empresa" && V.soDigitos(inp.value).length === 14) {
+      const b = await carregar("empresas"); const r = b && b.find(x => x[0] === V.soDigitos(inp.value));
+      if (r) {
+        const set = (n, v) => { if (form.elements[n] && !form.elements[n].value && v) form.elements[n].value = v; };
+        set("nome_empresa", r[2] || r[1]); set("logr_emp", r[8]); set("num_emp", r[9]); set("bairro_emp", r[11]);
+        set("cep_emp", r[12]); set("uf_emp", r[5]); set("mun_emp", r[4]);
+        if (r[7] && form.elements.cnae && !form.elements.cnae.value) form.elements.cnae.value = r[7];
+      }
+    }
+    if (inp.dataset.cep && V.soDigitos(inp.value).length === 8) {
+      try {
+        const r = await (await fetch(`https://viacep.com.br/ws/${V.soDigitos(inp.value)}/json/`)).json();
+        if (!r.erro) { const s = inp.dataset.cep, set = (n, v) => { const c = form.elements[`${n}_${s}`]; if (c && !c.value && v) c.value = v; };
+          set("uf", r.uf); set("mun", r.localidade); set("ibge", (r.ibge || "").slice(0, 6)); set("bairro", r.bairro); set("logr", r.logradouro); }
+      } catch (_) {}
+    }
+  });
+
+  // ---------------- Máscaras e validação ----------------
+  function mascarar(c) {
+    const d = V.soDigitos(c.value), r = c.dataset.regra || (c.dataset.cep ? "cep" : "");
+    if (r === "cpf" || (r === "cpfcnpj" && d.length === 11)) c.value = d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+    else if ((r === "cpfcnpj" || r === "cnpj") && d.length === 14) c.value = d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+    else if (r === "cep" && d.length === 8) c.value = d.replace(/(\d{5})(\d{3})$/, "$1-$2");
+  }
+  function erroDoCampo(c) {
+    if (c.closest("[hidden]") || c.type === "radio" || c.type === "checkbox") return "";
+    if (c.required && !c.value.trim()) return "Campo obrigatório.";
+    const regra = V.regras[c.dataset.regra]; if (regra && c.value) { const r = regra(c.value.trim()); if (r !== true) return r; }
+    if (c.dataset.cid && c.value && !c.dataset.cidOk) return "CID inválido ou fora do escopo desta ficha.";
+    return "";
+  }
+  function marcar(c, msg) {
+    c.classList.toggle("invalido", !!msg);
+    const lab = c.closest("label"); if (!lab) return;
+    let m = lab.querySelector(".msg-campo");
+    if (msg && !m) { m = el("span", { class: "msg-campo" }); lab.append(m); }
+    if (m) m.textContent = msg;
+  }
+  form.addEventListener("focusout", e => { if (e.target.matches("input,select,textarea")) { mascarar(e.target); setTimeout(() => marcar(e.target, erroDoCampo(e.target)), 50); } });
+
+  function datas() {
+    const hoje = hojeLocal(), e = [];
+    const ev = valor("dt_evento"), nasc = valor("dt_nascimento");
+    if (ev > hoje) e.push("A data do evento não pode ser futura.");
+    if (nasc && ev && nasc >= ev) e.push("A data de nascimento deve ser anterior à data do evento.");
+    if (valor("dt_atendimento") && ev && valor("dt_atendimento") < ev) e.push("O atendimento não pode ser anterior ao acidente.");
+    if (valor("dt_obito") && ev && valor("dt_obito") < ev) e.push("O óbito não pode ser anterior ao evento.");
+    return e;
+  }
+  function validar() {
+    const e = [];
+    form.querySelectorAll("input,select,textarea").forEach(c => {
+      const m = erroDoCampo(c); marcar(c, m);
+      if (m) e.push(`${c.closest("label")?.querySelector(".rot")?.textContent || c.name}: ${m}`);
+    });
+    return e.concat(datas());
+  }
+
+  // ---------------- Coleta, PDF e protocolo ----------------
+  function coletar() {
+    const out = [];
+    form.querySelectorAll("section.bloco").forEach(sec => {
+      const itens = [];
+      sec.querySelectorAll(".grade > label, .grade > fieldset").forEach(b => {
+        if (b.hidden) return;
+        if (b.querySelector(".linha-res")) {
+          const r = [...b.querySelectorAll("select")].filter(x => x.value).map(x => `${x.dataset.item}: ${x.value}`);
+          if (r.length) itens.push([b.querySelector("legend").textContent, r.join("; ")]); return;
+        }
+        if (b.tagName === "FIELDSET") {
+          let v = [...b.querySelectorAll("input:checked")].map(c => c.value).join(", ");
+          const ot = b.querySelector("input.outro")?.value; if (ot) v += ` (${ot})`;
+          if (v) itens.push([b.querySelector("legend").textContent, v]); return;
+        }
+        const rot = b.querySelector(".rot")?.textContent;
+        const cs = b.querySelectorAll("input:not([type=radio]):not([type=checkbox]),select,textarea,output");
+        let v = [...cs].map(c => c.type === "date" && c.value ? c.value.split("-").reverse().join("/") : c.value).filter(x => x && x !== "—").join(" ");
+        if (v) itens.push([rot, v]);
+      });
+      if (itens.length) out.push([sec.querySelector("h2").textContent, itens]);
+    });
+    return out;
+  }
+  const z = n => String(n).padStart(2, "0");
+
+  function pdf(previa) {
+    const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: "mm", format: "a4" });
+    const L = 15, W = 180; let y;
+    const quebra = h => { if (y + h > 282) { doc.addPage(); y = 16; } };
+    doc.setFillColor(10, 31, 92); doc.rect(0, 0, 210, 26, "F");
+    doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(12.5);
+    doc.text(`FICHA DE NOTIFICAÇÃO — ${FICHA.titulo.toUpperCase()}`.slice(0, 90), L, 12);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+    doc.text(`CID-10 ${FICHA.cid} · Modelo ${CFG.versaoModelo}`, L, 19);
+    if (!previa) {
+      // Espaço reservado para o número do protocolo, preenchido pelo serviço da VISAT no envio
+      doc.setFont("helvetica", "bold"); doc.text("Protocolo:", 138, 19);
+      const fonte = doc.internal.getFont().id, k = 72 / 25.4;
+      doc.internal.write(`BT /${fonte} 9 Tf 1 1 1 rg ${(156 * k).toFixed(2)} ${((297 - 19) * k).toFixed(2)} Td\n%VISAT-PROTOCOLO-V1\n(                    ) Tj\nET`);
+      doc.setFont("helvetica", "normal");
+    }
+    y = 34;
+    if (previa) { doc.setTextColor(179, 38, 30); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("PRÉVIA — NÃO ENCAMINHAR", L, y); y += 8; }
+    coletar().forEach(([t, itens]) => {
+      quebra(12); doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(0, 121, 184);
+      doc.text(t.toUpperCase(), L, y); y += 2; doc.setDrawColor(216, 227, 237); doc.line(L, y, L + W, y); y += 5;
+      doc.setTextColor(29, 39, 51); doc.setFontSize(9.5);
+      itens.forEach(([r, v]) => {
+        const lr = doc.splitTextToSize(r, 58), lv = doc.splitTextToSize(String(v), W - 62), h = Math.max(lr.length, lv.length) * 4.4 + 1.5;
+        quebra(h); doc.setFont("helvetica", "bold"); doc.text(lr, L, y); doc.setFont("helvetica", "normal"); doc.text(lv, L + 62, y); y += h;
+      });
+      y += 3;
+    });
+    const n = doc.getNumberOfPages();
+    for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(74, 93, 112);
+      doc.text(`VISAT · SMS Florianópolis · ${new Date().toLocaleString("pt-BR")} · página ${i}/${n}`, 105, 290, { align: "center" }); }
+    return doc;
+  }
+
+  $("#btn-previa").addEventListener("click", () => window.open(pdf(true).output("bloburl"), "_blank"));
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const erros = validar();
+    avisos.innerHTML = erros.length ? `<strong>Revise antes de finalizar:</strong><ul>${erros.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
+    if (erros.length) { avisos.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    pdfFinal = pdf(false);
+    form.hidden = true; $("#concluida").hidden = false;
+    $("#protocolo-texto").textContent = "Ficha pronta. Confira o destino e envie para receber o protocolo.";
+    $("#destino").textContent = CFG.emailDestino;
+    $("#concluida").scrollIntoView({ behavior: "smooth" });
+  });
+
+  // Envio pelo serviço de protocolo da VISAT (Apps Script + planilha de controle)
+  const TIPOS = { at: "Acidente de trabalho", biologico: "Acidente de trabalho com exposição a material biológico", obito: "Óbito por acidente de trabalho",
+    cancer: "Câncer relacionado ao trabalho", dermatose: "Dermatoses ocupacionais", voz: "Distúrbio de voz relacionado ao trabalho", lerdort: "LER/DORT",
+    pair: "PAIR — Perda auditiva induzida por ruído", pneumo: "Pneumoconioses", mental: "Transtornos mentais relacionados ao trabalho" };
+  $("#btn-enviar").addEventListener("click", async ev => {
+    const b = ev.currentTarget, st = $("#protocolo-texto");
+    if (!CFG.urlEnvio) { st.textContent = "Envio indisponível neste endereço. Use o portal da VISAT."; return; }
+    b.disabled = true; b.textContent = "Enviando…"; st.textContent = "Enviando a notificação. Aguarde.";
+    const pais = valor("pais").trim(), exterior = !!pais && normal(pais) !== "brasil";
+    const email = valor("email_notificador").trim();
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
+    try {
+      const r = await fetch(CFG.urlEnvio, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
+        credentials: "omit", referrerPolicy: "no-referrer", signal: ctl.signal,
+        body: JSON.stringify({ acao: "enviarProtocolo", tipo: TIPOS[chave], unidade: valor("unidade").replace(/\s*\(\d{7}\)\s*$/, "").slice(0, 180),
+          cnes: V.soDigitos(valor("cnes")), dataNotificacao: valor("dt_notificacao"),
+          ibgeResidencia: exterior ? "000000" : V.soDigitos(valor("ibge_res")).slice(0, 6), residenciaExterior: exterior,
+          email, confirmacaoEmail: email, formatoPdf: "visat-protocolo-v1", pdf: pdfFinal.output("datauristring").split(",")[1] }) });
+      const d = await r.json();
+      if (!r.ok || d.ok !== true || typeof d.protocolo !== "string") throw Error(d.erro || "");
+      b.textContent = "Enviado ✓";
+      st.textContent = `Notificação enviada. Protocolo ${d.protocolo}. O comprovante foi enviado para ${d.emailMascarado || email}.`;
+    } catch (e) {
+      b.disabled = false; b.textContent = "Tentar novamente";
+      st.textContent = (e && e.message) || "O envio à VISAT não foi confirmado. Não feche esta tela; tente novamente.";
+    } finally { clearTimeout(t); }
+  });
+
+  // Unidade escolhida na lista preenche o CNES
+  form.elements.unidade.addEventListener("change", () => { const m = form.elements.unidade.value.match(/\((\d{7})\)\s*$/); if (m) form.elements.cnes.value = m[1]; });
+})();
