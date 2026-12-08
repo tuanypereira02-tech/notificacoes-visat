@@ -47,8 +47,8 @@
   function rotulo(c) { return el("span", { class: "rot" }, c.rotulo); }
 
   function montarCampo(c) {
-    if (c.tipo === "nada") return null;
-    const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep };
+    if (c.tipo === "nada" || (c.fichas && !c.fichas.includes(chave))) return null;
+    const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep, "data-caixa-alta": c.caixaAlta, "data-tel": c.tel, "data-causas": c.causas, autocomplete: "visat-off" };
     let controle;
     switch (c.tipo) {
       case "data": controle = el("input", { ...attrs, type: "date" }); if (c.hoje) controle.value = hojeLocal(); break;
@@ -61,10 +61,10 @@
       case "tempo":
         controle = el("div", { class: "tempo" },
           el("input", { name: c.nome, type: "number", min: 0, inputmode: "numeric" }),
-          el("select", { name: c.nome + "_un" }, el("option", { value: "" }), ["Hora", "Dia", "Mês", "Ano"].map(u => el("option", {}, u))));
+          el("select", { name: c.nome + "_un", "data-unidade": "" }, el("option", { value: "" }), (c.un || ["Hora", "Dia", "Mês", "Ano"]).map(u => el("option", { value: u }, u))));
         break;
       case "lista":
-        controle = el("input", { ...attrs, list: "dl-" + c.nome, "data-base": c.base, "data-alvo": c.alvo, "data-uf": c.uf, autocomplete: "off", placeholder: "Digite para buscar" });
+        controle = el("input", { ...attrs, value: c.valor, list: "dl-" + c.nome, "data-base": c.base, "data-alvo": c.alvo, "data-uf": c.uf, autocomplete: "off", placeholder: "Digite para buscar" });
         controle.after; break;
       case "cid":
         controle = el("div", { class: "cid" },
@@ -90,6 +90,7 @@
         return el("fieldset", { class: `c${c.larg || 12} chips`, "data-nome": c.nome, "data-se": c.se && c.se.join("=") }, el("legend", {}, c.rotulo),
           el("div", { class: "grade-chips" }, c.op.map(o => el("label", { class: "chip" }, el("input", { type: "radio", name: c.nome, value: o, checked: c.valor === o }), el("span", {}, o)))));
       default: controle = el("input", attrs);
+        if (c.valor) controle.value = c.valor;
     }
     const lab = el("label", { class: `c${c.larg || 12}`, "data-se": c.se && c.se.join("="), "data-se-inicio": c.seInicio && c.seInicio.join("="), "data-se-em": c.seEm && `${c.seEm[0]}=${c.seEm[1].join("|")}` }, rotulo(c), controle);
     if (c.tipo === "lista" || c.tipo === "cid") lab.append(el("datalist", { id: "dl-" + c.nome }));
@@ -103,7 +104,8 @@
   // Quem notifica (único campo de e-mail)
   form.insertBefore(el("section", { class: "bloco" }, el("h2", {}, "Quem notifica"), el("div", { class: "grade" },
     montarCampo({ nome: "notificador", rotulo: "Nome de quem notifica", tipo: "txt", obrig: true, larg: 6 }),
-    montarCampo({ nome: "email_notificador", rotulo: "Seu e-mail", tipo: "txt", obrig: true, larg: 6 }))), $("#avisos"));
+    montarCampo({ nome: "funcao_notificador", rotulo: "Função", tipo: "txt", larg: 6 }),
+    montarCampo({ nome: "email_notificador", rotulo: "Seu e-mail", tipo: "txt", obrig: true, larg: 12 }))), $("#avisos"));
   form.email_notificador.type = "email";
 
   // ---------------- Condicionais ----------------
@@ -115,6 +117,8 @@
       if (b.dataset.se) { const [n, v] = b.dataset.se.split("="); mostra = valor(n) === v; }
       if (b.dataset.seInicio) { const [n, v] = b.dataset.seInicio.split("="); mostra = valor(n).startsWith(v); }
       if (b.dataset.seEm) { const [n, v] = b.dataset.seEm.split("="); mostra = v.split("|").includes(valor(n)); }
+      if (b.hidden !== !mostra && !mostra) // campo que some perde o valor: resposta oculta não vai para a ficha
+        b.querySelectorAll("input,select,textarea").forEach(x => { if (x.type === "radio" || x.type === "checkbox") x.checked = false; else x.value = ""; });
       b.hidden = !mostra;
     });
   }
@@ -140,7 +144,8 @@
     let pares = null;
     inp.addEventListener("input", async () => {
       if (!pares) { const b = await carregar(inp.dataset.base); pares = b ? PARES[inp.dataset.base](b) : []; }
-      const t = normal(inp.value); if (t.length < 2) { dl.replaceChildren(); return; }
+      let t = normal(inp.value); if (t.length < 2) { dl.replaceChildren(); return; }
+      if (inp.dataset.base === "cnes") t = t.replace(/^(centro de saude|posto de saude|unidade basica de saude|ubs)\b/, "cs");
       const achados = pares.filter(([c, d]) => c.startsWith(t) || normal(d).includes(t)).slice(0, 30);
       dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
     });
@@ -195,15 +200,6 @@
   // ---------------- CNPJ (base VISAT) e CEP (ViaCEP) ----------------
   form.addEventListener("focusout", async e => {
     const inp = e.target;
-    if (inp.name === "doc_empresa" && V.soDigitos(inp.value).length === 14) {
-      const b = await carregar("empresas"); const r = b && b.find(x => x[0] === V.soDigitos(inp.value));
-      if (r) {
-        const set = (n, v) => { if (form.elements[n] && !form.elements[n].value && v) form.elements[n].value = v; };
-        set("nome_empresa", r[2] || r[1]); set("logr_emp", r[8]); set("num_emp", r[9]); set("bairro_emp", r[11]);
-        set("cep_emp", r[12]); set("uf_emp", r[5]); set("mun_emp", r[4]);
-        if (r[7] && form.elements.cnae && !form.elements.cnae.value) form.elements.cnae.value = r[7];
-      }
-    }
     if (inp.dataset.cep && V.soDigitos(inp.value).length === 8) {
       try {
         const r = await (await fetch(`https://viacep.com.br/ws/${V.soDigitos(inp.value)}/json/`)).json();
@@ -236,8 +232,11 @@
   }
   form.addEventListener("focusout", e => { if (e.target.matches("input,select,textarea")) { mascarar(e.target); setTimeout(() => marcar(e.target, erroDoCampo(e.target)), 50); } });
 
+  form.querySelectorAll('input[type=date]').forEach(d => { d.min = "1900-01-01"; d.max = hojeLocal(); });
   function datas() {
     const hoje = hojeLocal(), e = [];
+    form.querySelectorAll('input[type=date]').forEach(d => { if (d.value && !d.closest("[hidden]") && (d.value < "1900-01-01" || d.value > hoje))
+      e.push(`${d.closest("label")?.querySelector(".rot")?.textContent}: data fora do intervalo (01/01/1900 a hoje).`); });
     const ev = valor("dt_evento"), nasc = valor("dt_nascimento");
     if (ev > hoje) e.push("A data do evento não pode ser futura.");
     if (nasc && ev && nasc >= ev) e.push("A data de nascimento deve ser anterior à data do evento.");
@@ -273,6 +272,8 @@
         const rot = b.querySelector(".rot")?.textContent;
         const cs = b.querySelectorAll("input:not([type=radio]):not([type=checkbox]),select,textarea,output");
         let v = [...cs].map(c => c.type === "date" && c.value ? c.value.split("-").reverse().join("/") : c.value).filter(x => x && x !== "—").join(" ");
+        const un = b.querySelector("[data-unidade]");
+        if (un && un.value) { const n = Number(b.querySelector(".tempo input").value); v = n ? `${n} ${plural(un.value, n)}` : ""; }
         if (v) itens.push([rot, v]);
       });
       if (itens.length) out.push([sec.querySelector("h2").textContent, itens]);
@@ -280,6 +281,7 @@
     return out;
   }
   const z = n => String(n).padStart(2, "0");
+  const plural = (u, n) => n === 1 ? u.toLowerCase() : ({ Hora: "horas", Dia: "dias", "Mês": "meses", Ano: "anos" })[u];
 
   function pdf(previa) {
     const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: "mm", format: "a4" });

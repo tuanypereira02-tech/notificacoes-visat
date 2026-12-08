@@ -11,12 +11,13 @@
   // ---------- Blocos comuns ----------
   const notificacao = { titulo: "Notificação", campos: [
     C("dt_notificacao", "Data da notificação", "data", { obrig: true, larg: 3, hoje: true }),
-    C("unidade", "Unidade de saúde (ou outra fonte notificadora)", "lista", { base: "cnes", obrig: true, larg: 6, alvo: "cnes" }),
-    C("cnes", "CNES", "txt", { obrig: true, larg: 3, regra: "cnes", num: true, max: 7 })
+    C("mun_notif", "Município / UF de notificação", "lista", { base: "municipios", obrig: true, larg: 3, valor: "Florianópolis – SC (420540)" }),
+    C("unidade", "Unidade de saúde (ou outra fonte notificadora)", "lista", { base: "cnes", obrig: true, larg: 4, alvo: "cnes" }),
+    C("cnes", "CNES", "txt", { obrig: true, larg: 2, regra: "cnes", num: true, max: 7 })
   ]};
 
   const pessoa = { titulo: "Pessoa notificada", campos: [
-    C("nome", "Nome", "txt", { obrig: true, larg: 8 }),
+    C("nome", "Nome completo", "txt", { obrig: true, larg: 8, caixaAlta: true }),
     C("dt_nascimento", "Data de nascimento", "data", { obrig: true, larg: 2 }),
     C("idade", "Idade", "idade", { larg: 2 }),
     C("sexo", "Sexo", "sel", { op: ["Masculino", "Feminino", "Ignorado"], obrig: true, larg: 3 }),
@@ -25,7 +26,7 @@
     C("escolaridade", "Escolaridade", "sel", { op: ["Analfabeto", "1ª a 4ª série incompleta do EF", "4ª série completa do EF", "5ª à 8ª série incompleta do EF", "Ensino fundamental completo", "Ensino médio incompleto", "Ensino médio completo", "Educação superior incompleta", "Educação superior completa", "Ignorado", "Não se aplica"], larg: 3 }),
     C("cns", "Cartão SUS", "txt", { regra: "cns", num: true, max: 15, larg: 4 }),
     C("cpf", "CPF", "txt", { regra: "cpf", num: true, max: 14, larg: 4 }),
-    C("nome_mae", "Nome da mãe", "txt", { larg: 4 })
+    C("nome_mae", "Nome da mãe", "txt", { larg: 4, caixaAlta: true })
   ]};
 
   const residencia = { titulo: "Residência", campos: [
@@ -37,7 +38,7 @@
     C("logr_res", "Logradouro", "txt", { larg: 6 }),
     C("num_res", "Número", "txt", { larg: 2 }),
     C("compl_res", "Complemento", "txt", { larg: 4 }),
-    C("tel_res", "Telefone", "txt", { larg: 3 }),
+    C("tel_res", "Telefone", "txt", { larg: 3, tel: true, num: true, max: 15 }),
     C("zona", "Zona", "sel", { op: ["Urbana", "Rural", "Periurbana", "Ignorado"], larg: 3 }),
     C("pais", "País (se residente fora do Brasil)", "txt", { larg: 6 })
   ]};
@@ -45,8 +46,11 @@
   const trabalho = { titulo: "Trabalho", campos: [
     C("ocupacao", "Ocupação (CBO)", "lista", { base: "cbo", obrig: true, larg: 6 }),
     C("situacao", "Situação no mercado de trabalho", "sel", { op: ["Empregado registrado com carteira assinada", "Empregado não registrado", "Autônomo/conta própria", "Servidor público estatutário", "Servidor público celetista", "Aposentado", "Desempregado", "Trabalho temporário", "Cooperativado", "Trabalhador avulso", "Empregador", "Outros", "Ignorado"], obrig: true, larg: 6 }),
-    C("tempo_ocup", "Tempo de trabalho na ocupação", "tempo", { larg: 6 }),
-    C("aplicativo", "Trabalha por aplicativo?", "sel", { op: SNI, larg: 6 })
+    C("tempo_ocup", "Tempo de trabalho na ocupação", "tempo", { larg: 6, un: ["Mês", "Ano"] }),
+    C("ocupacao_ant", "Ocupação anterior (CBO)", "lista", { base: "cbo", larg: 6 }),
+    C("local_atuacao", "Local de atuação (unidade, setor ou órgão)", "txt", { larg: 12, seEm: ["situacao", ["Servidor público estatutário", "Servidor público celetista"]] }),
+    C("aplicativo", "Trabalha por aplicativo?", "sel", { op: SNI, larg: 6, fichas: ["at", "obito", "lerdort", "mental"] }),
+    C("qual_app", "Qual aplicativo?", "txt", { larg: 6, se: ["aplicativo", "Sim"], fichas: ["at", "obito", "lerdort", "mental"] })
   ]};
 
   const empresa = { titulo: "Empresa contratante", campos: [
@@ -60,12 +64,12 @@
     C("bairro_emp", "Bairro", "txt", { larg: 4 }),
     C("logr_emp", "Endereço", "txt", { larg: 6 }),
     C("num_emp", "Número", "txt", { larg: 2 }),
-    C("tel_emp", "Telefone", "txt", { larg: 4 }),
+    C("tel_emp", "Telefone", "txt", { larg: 4, tel: true, num: true, max: 15 }),
     C("terceirizada", "O empregador é empresa terceirizada?", "sel", { op: SNNI, larg: 6 })
   ]};
 
   const agravosAssoc = C("agravos_assoc", "Agravos associados", "itens", { itens: ["Hipertensão arterial", "Diabetes mellitus", "Tuberculose", "Asma", "Hanseníase"], outro: true, larg: 12 });
-  const tempoExp = C("tempo_exp", "Tempo de exposição ao agente de risco", "tempo", { larg: 6 });
+  const tempoExp = C("tempo_exp", "Tempo de exposição ao agente de risco", "tempo", { larg: 6, un: ["Dia", "Mês", "Ano"] });
   const regime = C("regime", "Regime de tratamento", "sel", { op: ["Hospitalar", "Ambulatorial"], larg: 6 });
   const afast = [
     C("afastamento", "Houve afastamento do trabalho para tratamento?", "sel", { op: SNI, larg: 6 }),
@@ -84,7 +88,7 @@
   ];
   const cidDRT = ficha => C("cid_diag", "Diagnóstico específico (CID-10)", "cid", { ficha, obrig: true, larg: 6 });
 
-  const conclusao = extra => ({ titulo: "Conclusão", campos: [...extra, C("obs", "Informações complementares e observações", "area", { larg: 12 })] });
+  const conclusao = extra => ({ titulo: "Conclusão", campos: [...extra, C("obs", "Descrição do caso e observações", "area", { larg: 12 })] });
   const comuns = [notificacao, pessoa, residencia, trabalho, empresa];
 
   // ---------- Fichas ----------
@@ -96,11 +100,14 @@
       { titulo: "Acidente", campos: [
         C("dt_evento", "Data do acidente", "data", { obrig: true, larg: 3 }),
         C("hora_acidente", "Hora do acidente", "hora", { larg: 3 }),
-        C("horas_jornada", "Horas após o início da jornada", "hora", { larg: 3 }),
         C("local", "Local onde ocorreu o acidente", "sel", { op: ["Instalações do contratante", "Via pública", "Instalações de terceiros", "Domicílio próprio", "Ignorado"], obrig: true, larg: 3 }),
         C("mun_ocor", "Município de ocorrência", "lista", { base: "municipios", larg: 6, alvo: "ibge_ocor" }),
         C("ibge_ocor", "Código IBGE", "txt", { num: true, max: 7, larg: 2 }),
         C("tipo", "Tipo de acidente", "sel", { op: ["Típico", "Trajeto", "Ignorado"], obrig: true, larg: 4 }),
+        C("tipo_local", "Tipo de local", "sel", { op: ["Escola, hospital, unidade de saúde ou órgão público", "Comércio ou serviços", "Indústria ou construção", "Fazenda ou área rural produtiva", "Condomínio, alojamento ou habitação coletiva", "Área esportiva", "Outro"], larg: 6, seInicio: ["local", "Instalações"] }),
+        C("como", "Como ocorreu", "sel", { op: [], larg: 4, causas: true }),
+        C("como_detalhe", "Detalhe", "sel", { op: [], larg: 4 }),
+        C("papel", "Condição da vítima no veículo", "sel", { op: ["Pedestre", "Condutor", "Passageiro", "Subindo ou descendo do veículo", "Não informado"], larg: 4 }),
         C("cid_causa", "Causa do acidente (CID-10, V01 a Y98)", "cid", { at: "causa", obrig: true, larg: 6 }),
         C("outros", "Houve outros trabalhadores atingidos?", "sel", { op: SNI, larg: 4 }),
         C("quantos", "Quantos", "num", { larg: 2, se: ["outros", "Sim"] }),
@@ -138,6 +145,7 @@
       ]},
       conclusao([
         C("conduta_bio", "Conduta no momento do acidente", "itens", { itens: ["Sem indicação de quimioprofilaxia", "Recusou quimioprofilaxia indicada", "Esquema TDF/3TC + DTG", "Imunoglobulina humana contra hepatite B (HBIG)", "Vacina contra hepatite B"], outro: true, larg: 12 }),
+        C("virus", "Vírus da conversão sorológica", "txt", { larg: 6, se: ["evolucao", "Alta com conversão sorológica"] }),
         C("evolucao", "Evolução do caso", "chips1", { op: ["Alta com conversão sorológica", "Alta sem conversão sorológica", "Alta paciente-fonte negativo", "Abandono", "Óbito por acidente com exposição a material biológico", "Óbito por outra causa", "Ignorado"], larg: 12 }),
         obito, cat
       ])
@@ -145,7 +153,7 @@
 
   const drt = (chave, titulo, cid, especificos, concl, data = "Data do diagnóstico") => {
     F[chave] = { titulo, cid, blocos: [...comuns,
-      { titulo: "Antecedentes", campos: [C("dt_evento", data, "data", { obrig: true, larg: 3 }), ...especificos.antes] },
+      { titulo: "Antecedentes", campos: [C("dt_sintomas", "Data dos primeiros sintomas", "data", { larg: 3 }), C("dt_evento", data, "data", { obrig: true, larg: 3 }), ...especificos.antes] },
       { titulo, campos: especificos.agravo },
       conclusao(concl)
     ]};

@@ -78,3 +78,7 @@ input.outro{margin-top:8px}
 #conteudo-ver dl{display:grid;grid-template-columns:38% 1fr;gap:4px 12px;margin:0;font-size:13px}
 #conteudo-ver dt{font-weight:500;color:#4A5D70}#conteudo-ver dd{margin:0;color:#1d2733}
 @media print{body *{visibility:hidden!important}}
+
+.aviso-auto{font-size:12px;color:#0079B8;font-weight:400;line-height:1.35}
+.orientacao{font-size:12px;color:#4A5D70;font-weight:400;line-height:1.4;background:#eef5fa;border-left:3px solid #0079B8;padding:6px 8px;margin-top:4px}
+.orientacao a{color:#0079B8}
