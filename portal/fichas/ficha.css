@@ -111,3 +111,9 @@ label.oculto{display:none!important}
 @media (max-width:767px){.indice-titulo{display:none}.indice-alternar{display:block;border:0;padding:.75rem 1rem;background:linear-gradient(100deg,#0f2a63,#1a4683);color:#fff;font:inherit;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;text-align:left;cursor:pointer}
 .indice-alternar[aria-expanded="false"]+.indice-lista{display:none}}
 @media print{.indice-blocos{display:none}}
+
+/* Listas de apoio do localizador da empresa (mesmo padrão da versão anterior) */
+.visat-lista-apoio{margin-top:6px;border:1px solid var(--linha);border-radius:8px;padding:10px;background:#fff;position:relative;z-index:30}
+.visat-lista-apoio ul{display:grid;gap:4px;margin:6px 0 0;padding:0;list-style:none}
+.visat-lista-apoio .btn,.visat-loc-pesquisa-externa .btn,.visat-loc-mais{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid #0079B8;border-radius:6px;background:#fff;color:#0A1F5C;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;text-align:left}
+.visat-lista-apoio .btn:hover,.visat-loc-pesquisa-externa .btn:hover{background:#edf6fc}

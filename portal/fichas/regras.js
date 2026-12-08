@@ -171,6 +171,12 @@
     const linha = cod && tab && tab.classes.find(c => c[0] === cod);
     return linha ? `${window.VisatFrase(linha[2])} (${cod})` : "";
   }
+  async function cnaeCandidatos(sub) {
+    const d = V.soDigitos(sub); if (!d) return [];
+    const corr = await base("cnae-correspondencias"), tab = await base("cnae-sinan");
+    const r = corr && corr.subclasses[d.padEnd(7, "0").slice(0, 7)];
+    return r && tab ? r.codigos.map(c => tab.classes.find(x => x[0] === c)).filter(Boolean).map(l => `${window.VisatFrase(l[2])} (${l[0]})`) : [];
+  }
   const doc = campo("doc_empresa");
   if (doc) doc.addEventListener("blur", async () => {
     const d = V.soDigitos(doc.value); if (d.length !== 14) return;
@@ -195,14 +201,33 @@
     const m = muns && muns.find(x => V.soDigitos(x[0]) && x[2] === r.uf && x[1].normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase() === String(r.mun || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase());
     if (m) { set("mun_emp", `${m[1]} – ${m[2]} (${m[0]})`); set("ibge_emp", m[0]); } else set("mun_emp", r.mun);
     const cn = await cnaeSinan(r.cnae); if (cn) set("cnae", cn);
+    // Sem correspondência automática: opções do CNAE para escolher (como na versão anterior)
+    document.getElementById("opcoes-cnae")?.remove();
+    let msgCnae = "";
+    if (!cn) { const cand = await cnaeCandidatos(r.cnae), cc = campo("cnae");
+      if (cand.length && cc) { msgCnae = " Escolha o CNAE na lista.";
+        const box = document.createElement("div"); box.id = "opcoes-cnae"; box.className = "visat-lista-apoio"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Correspondências CNAE para conferir");
+        const pp = document.createElement("p"); pp.textContent = "Escolha a atividade:"; pp.style.margin = "0"; box.append(pp);
+        cand.forEach(t => { const bt = document.createElement("button"); bt.type = "button"; bt.className = "btn"; bt.textContent = t;
+          bt.addEventListener("click", () => { cc.value = t; cc.dispatchEvent(new Event("input", { bubbles: true })); cc.dispatchEvent(new Event("change", { bubbles: true })); box.remove(); cc.focus(); }); box.append(bt); });
+        cc.closest("label").after(box); box.style.gridColumn = "1 / -1"; } }
+    // Base local: complementa com a Receita (BrasilAPI) as atividades secundárias, o telefone e a situação cadastral
+    if (fonte !== "Receita Federal (BrasilAPI)") fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`).then(x => x.ok ? x.json() : null).then(j => {
+      if (!j || V.soDigitos(doc.value) !== d) return;
+      r.secundarios = (j.cnaes_secundarios || []).map(x => [String(x.codigo), x.descricao]).filter(x => x[0] !== "0");
+      if (j.descricao_situacao_cadastral) { const c = campo("situacao_cad"); if (c) { c.value = j.descricao_situacao_cadastral.charAt(0) + j.descricao_situacao_cadastral.slice(1).toLowerCase(); c.closest("label").classList.remove("oculto"); } }
+      const tel = campo("tel_emp"), t = V.soDigitos(j.ddd_telefone_1 || ""); if (tel && !tel.value && t.length >= 10) { tel.value = t; tel.dispatchEvent(new Event("input", { bubbles: true })); tel.dispatchEvent(new Event("blur")); }
+      secundarias(r.secundarios);
+    }).catch(() => {});
     const mostrar = (n, v) => { const c = campo(n); if (!c) return; c.value = v || ""; c.closest("label").classList.toggle("oculto", !v); };
     mostrar("situacao_cad", r.situacao ? r.situacao.charAt(0) + r.situacao.slice(1).toLowerCase() : ""); mostrar("matriz_filial", r.tipo === "Matriz" || r.tipo === "1" ? "Matriz" : r.tipo === "Filial" || r.tipo === "2" ? "Filial" : r.tipo);
-    const sec = campo("cnae_sec");
-    if (sec) { sec.replaceChildren(new Option("Usar se a atividade da pessoa for outra", ""));
-      for (const [cod, desc] of r.secundarios || []) { const s = await cnaeSinan(cod); if (s) sec.append(new Option(s, s)); }
-      sec.closest("label").classList.toggle("oculto", sec.options.length < 2);
-      sec.onchange = () => { if (sec.value) { const c = campo("cnae"); c.value = sec.value; } }; }
-    avisar(doc, `Empresa identificada (${fonte})${r.tipo ? " · " + r.tipo : ""}${r.situacao && r.situacao !== "ATIVA" ? " · situação: " + r.situacao : ""}.`);
+    async function secundarias(lista) { const sec = campo("cnae_sec");
+      if (sec) { sec.replaceChildren(new Option("Usar se a atividade da pessoa for outra", ""));
+        for (const [cod] of lista || []) { const s = await cnaeSinan(cod); if (s && ![...sec.options].some(o => o.value === s)) sec.append(new Option(s, s)); }
+        sec.closest("label").classList.toggle("oculto", sec.options.length < 2);
+        sec.onchange = () => { if (sec.value) { const c = campo("cnae"); c.value = sec.value; document.getElementById("opcoes-cnae")?.remove(); } }; } }
+    await secundarias(r.secundarios);
+    avisar(doc, `Empresa identificada (${fonte})${r.tipo ? " · " + r.tipo : ""}${r.situacao && r.situacao !== "ATIVA" ? " · situação: " + r.situacao : ""}.${msgCnae}`);
     setTimeout(() => avisar(doc, ""), 6000);
   });
 
@@ -224,47 +249,13 @@
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
   const lista = (inp, id) => { let dl = document.getElementById(id); if (!dl) { dl = document.createElement("datalist"); dl.id = id; inp.after(dl); inp.setAttribute("list", id); } return dl; };
 
-  // 1. Localizador cruzado (como na versão anterior): nos próprios campos da empresa, qualquer dado já conhecido,
-  //    em qualquer ordem (nome, CNPJ, CEP, bairro, endereço, número, município), filtra os demais.
-  //    As sugestões aparecem no campo que está sendo digitado; escolher uma empresa preenche todo o bloco.
-  const CAMPOS = { nome_empresa: r => [r[1], r[2]], bairro_emp: r => [r[11]], logr_emp: r => [r[8]], cep_emp: r => [r[12]], num_emp: r => [r[9]], mun_emp: r => [r[4]], doc_empresa: r => [r[0]] };
-  let emp = null;
-  const carregarEmp = async () => emp || (emp = await fetch(`${CFG.dados || "data"}/empresas-visat.json`).then(r => r.json()).catch(() => []));
-  const chaveTxt = (n, v) => n === "cep_emp" || n === "doc_empresa" ? V.soDigitos(v) : norm(v.replace(/\s*\(\d+\)\s*$/, "").replace(/\s+–\s+[A-Z]{2}$/, ""));
-  Object.keys(CAMPOS).forEach(n => {
-    const inp = campo(n); if (!inp) return;
-    const dl = n === "mun_emp" ? null : lista(inp, "dl-loc-" + n);
-    inp.addEventListener("focus", carregarEmp, { once: true });
-    if (!dl) return;
-    inp.addEventListener("input", async () => {
-      if (inp.value.includes(" · ")) return;
-      await carregarEmp();
-      const filtros = Object.keys(CAMPOS).map(k => [k, chaveTxt(k, val(k))]).filter(([k, v]) => v && (k === n ? v.length >= 2 : true));
-      if (!filtros.some(([k]) => k === n)) { dl.replaceChildren(); return; }
-      const achados = [];
-      for (const r of emp) {
-        if (filtros.every(([k, v]) => CAMPOS[k](r).some(x => chaveTxt(k, String(x || "")).includes(v)))) { achados.push(r); if (achados.length >= 25) break; }
-      }
-      const opcoes = achados.map(r => new Option(`${r[2] || r[1]} · ${[r[8], r[9]].filter(Boolean).join(", ")} · ${r[11] || ""} · ${r[4]}/${r[5]} · ${r[0]}`));
-      dl.replaceChildren(...opcoes);
-      // Nome: completa com a base regional da Receita Federal (Grande Florianópolis)
-      if (n === "nome_empresa" && achados.length < 25 && window.VisatReceitaRegional && chaveTxt(n, inp.value).length >= 3) {
-        const consulta = inp.value, vistos = new Set(achados.map(r => r[0]));
-        const regs = await window.VisatReceitaRegional.porNome(consulta, 25 - achados.length, () => inp.value === consulta).catch(() => []);
-        if (inp.value !== consulta) return;
-        const extra = regs.filter(g => !vistos.has(g.cnpj) && filtros.every(([k, v]) => k === n || ({ bairro_emp: [g.bairro], logr_emp: [g.logr], cep_emp: [g.cep], num_emp: [g.num], mun_emp: [g.mun], doc_empresa: [g.cnpj] })[k]?.some(x => chaveTxt(k, String(x || "")).includes(v)) !== false))
-          .map(g => new Option(`${g.fantasia || g.nome} · ${[g.logr, g.num].filter(Boolean).join(", ")} · ${g.bairro || ""} · ${g.mun}/${g.uf} · ${g.cnpj}`));
-        if (extra.length) { dl.append(...extra); inp.dispatchEvent(new CustomEvent("sugestoes-atualizadas", { bubbles: true })); }
-      }
-    });
-    inp.addEventListener("change", () => {
-      const m = inp.value.match(/ · (\d{14})$/); if (!m) return;
-      const doc = campo("doc_empresa");
-      ["nome_empresa", "cnae", "logr_emp", "num_emp", "bairro_emp", "cep_emp", "uf_emp", "mun_emp", "ibge_emp"].forEach(k => campo(k) && (campo(k).value = ""));
-      doc.value = m[1].replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
-      doc.dispatchEvent(new Event("blur"));
-    });
-  });
+  // 1. Localizador cruzado da empresa (módulo da versão anterior: localizador-empregador.js).
+  //    Os campos recebem as mesmas chaves (data-key) usadas antes; escolher uma empresa preenche o bloco pelo CNPJ.
+  const CHAVES = { doc_empresa: "cnpj", nome_empresa: "empresa", cnae: "cnae", mun_emp: "munEmp", ibge_emp: "ibgeEmp", uf_emp: "ufEmp",
+    cep_emp: "cepEmp", bairro_emp: "bairroEmp", logr_emp: "endEmp", num_emp: "numEmp",
+    cnpj_principal: "cnpjPrincipal", nome_principal: "empresaPrincipal", cnae_principal: "cnaePrincipal" };
+  Object.entries(CHAVES).forEach(([n, k]) => { const c = campo(n); if (c) { c.dataset.key = k; c.setAttribute("autocomplete", "visat-sem-preenchimento"); } });
+  ["doc_empresa", "cnpj_principal"].forEach(n => { const c = campo(n); if (c) c.addEventListener("visat:empresa-selecionada", () => c.dispatchEvent(new Event("blur"))); });
 
   // 2. CEP pelo endereço (ViaCEP): sugestões de rua ao digitar o logradouro; escolher preenche rua, bairro e CEP
   [["res", "logr_res"]].forEach(([s, n]) => {
