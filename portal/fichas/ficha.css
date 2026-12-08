@@ -100,7 +100,7 @@ label.oculto{display:none!important}
 .indice-blocos{background:#fff;border:1px solid var(--linha);border-radius:12px;overflow:hidden;margin-bottom:14px;display:flex;flex-direction:column}
 .indice-titulo{padding:.75rem 1rem;background:linear-gradient(100deg,#0f2a63,#1a4683);color:#fff;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase}
 .indice-lista{display:flex;flex-direction:column}
-.indice-lista button{display:flex;align-items:center;gap:.55rem;min-height:44px;padding:.45rem .8rem;text-align:left;white-space:nowrap;border:0;border-top:1px solid #eef2f6;background:#fff;color:#0A1F5C;font:inherit;font-size:.9rem;cursor:pointer}
+.indice-lista button{display:flex;align-items:center;gap:.55rem;min-height:44px;padding:.45rem .8rem;text-align:left;white-space:nowrap;border:0;border-top:1px solid #eef2f6;background:#fff;color:#0A1F5C;font:inherit;font-size:.8rem;cursor:pointer}
 .indice-lista button::before{content:"";flex:0 0 .65rem;height:.65rem;border:2px solid #0079b8;border-radius:50%}
 .indice-lista button:hover{background:#f4f9fd}
 .indice-lista button[aria-current="location"]{background:#edf6fc;font-weight:700}
