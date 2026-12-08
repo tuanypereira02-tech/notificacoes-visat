@@ -315,7 +315,6 @@
     return doc;
   }
 
-  $("#btn-previa").addEventListener("click", () => window.open(pdf(true).output("bloburl"), "_blank"));
   form.addEventListener("submit", e => {
     e.preventDefault();
     const erros = validar();
