@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta content="width=device-width,initial-scale=1" name="viewport">
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow"><meta content="width=device-width,initial-scale=1" name="viewport">
 <title>Como notificar – VISAT (proposta v2)</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -79,12 +80,13 @@ summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 // Fluxo de trabalho da SMS Florianópolis (orientação oficial da Secretaria)
 const FLUXO={
  rede:a=>`<h4>3 · ${a}</h4><p>Acesse o sistema de registro de agravos.</p><a class="btn" href="https://florianopolis.celk.com.br/vigilancia/registroagravo/cadastroRegistroAgravo" target="_blank" rel="noopener">Acessar Celk Saúde ↗</a>`,
- externo:a=>`<h4>3 · ${a}</h4><p>Ao concluir, revise os dados e confirme o envio para receber o protocolo.</p><a class="btn" href="ficha.html?agravo=${CHAVES[a]||'at'}">Abrir formulário</a>
+ externo:a=>`<h4>3 · ${a}</h4><p>Ao concluir, revise os dados e confirme o envio para receber o protocolo.</p><a class="btn" href="${linkFicha(CHAVES[a]||'at')}">Abrir formulário</a>
  <p><strong>Atendimento em hospital com Núcleo de Vigilância Hospitalar:</strong> o núcleo deve ser comunicado imediatamente.</p>
  <div class="hosp"><span>Hospital Florianópolis<em>(48) 3380-8700</em></span><span>Hospital Governador Celso Ramos<em>(48) 3664-3600</em></span><span>Hospital Infantil Joana de Gusmão<em>(48) 3664-3200</em></span><span>Hospital Nereu Ramos<em>(48) 3665-9401</em></span><span>Hospital Universitário<em>(48) 3721-2067</em></span></div>`,
  cidadao:a=>`<h4>3 · ${a}</h4><p>Entre em contato com o <strong>CIEVS Florianópolis</strong>: +55 (48) 93300-9983</p><a class="btn" href="tel:+5548933009983">Ligar agora</a>`
 };
 const CHAVES={"Acidente de trabalho": "at", "Acidente de trabalho com exposição a material biológico": "biologico", "LER/DORT – lesões e distúrbios osteomusculares": "lerdort", "PAIR – perda auditiva induzida por ruído": "pair", "Transtorno mental relacionado ao trabalho": "mental", "Dermatose ocupacional": "dermatose", "Pneumoconiose": "pneumo", "Câncer relacionado ao trabalho": "cancer", "Distúrbio de voz relacionado ao trabalho": "voz", "Óbito relacionado ao trabalho": "obito"};
+const linkFicha=k=>{const p=new URLSearchParams(location.search);p.set("agravo",k);return "ficha.html?"+p.toString();};
 let perfil="rede",agravo="Acidente de trabalho";
 const desenhar=()=>document.getElementById("destino").innerHTML=FLUXO[perfil](agravo);
 document.querySelectorAll(".perfis button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".perfis button").forEach(x=>x.classList.toggle("ativo",x===b));perfil=b.dataset.perfil;desenhar();});

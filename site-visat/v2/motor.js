@@ -2,6 +2,12 @@
 // Monta a ficha a partir de fichas.js, aplica as regras de preenchimento e validação, gera o PDF e envia.
 (function () {
   const CFG = window.NOTIFICA_CONFIG, V = window.Validacoes;
+  // Canal de envio (serviço de protocolo): ativo no site oficial (GitHub Pages) e na réplica do Posit Connect; desativado em outros endereços
+  const params = new URLSearchParams(location.search);
+  const oficial = (location.hostname === "tuanypereira02-tech.github.io" && (params.get("modo") === "oficial" || location.pathname.includes("/site-visat/v2/"))) ||
+    location.hostname === "01a21622-b3d6-40e8-d434-347e3a615066.share.connect.posit.cloud";
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+  if (!oficial && !local) CFG.urlEnvio = "";
   const chave = new URLSearchParams(location.search).get("agravo") || "at";
   const FICHA = window.FICHAS[chave] || window.FICHAS.at;
   const $ = s => document.querySelector(s);
@@ -33,6 +39,8 @@
 
   // ---------------- Montagem ----------------
   document.title = `Notifica VISAT – ${FICHA.titulo}`;
+  { const p = new URLSearchParams(location.search); p.delete("agravo"); const v = document.getElementById("voltar");
+    if (v) v.href = v.getAttribute("href") + (p.toString() ? "?" + p : ""); }
   $("#titulo-agravo").textContent = FICHA.titulo.toUpperCase();
   $("#cid-agravo").textContent = `Notificação individual · CID-10 ${FICHA.cid}`;
 
@@ -326,7 +334,7 @@
     pair: "PAIR — Perda auditiva induzida por ruído", pneumo: "Pneumoconioses", mental: "Transtornos mentais relacionados ao trabalho" };
   $("#btn-enviar").addEventListener("click", async ev => {
     const b = ev.currentTarget, st = $("#protocolo-texto");
-    if (!CFG.urlEnvio) { st.textContent = "Envio ainda não configurado. Contate a VISAT."; return; }
+    if (!CFG.urlEnvio) { st.textContent = "Envio indisponível neste endereço. Use o portal da VISAT."; return; }
     b.disabled = true; b.textContent = "Enviando…"; st.textContent = "Enviando a notificação. Aguarde.";
     const pais = valor("pais").trim(), exterior = !!pais && normal(pais) !== "brasil";
     const email = valor("email_notificador").trim();
