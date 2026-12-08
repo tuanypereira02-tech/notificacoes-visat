@@ -337,41 +337,7 @@
   const z = n => String(n).padStart(2, "0");
   const plural = (u, n) => n === 1 ? u.toLowerCase() : ({ Hora: "horas", Dia: "dias", "Mês": "meses", Ano: "anos" })[u];
 
-  function pdf(previa) {
-    const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: "mm", format: "a4" });
-    const L = 15, W = 180; let y;
-    const quebra = h => { if (y + h > 282) { doc.addPage(); y = 16; } };
-    doc.setFillColor(10, 31, 92); doc.rect(0, 0, 210, 26, "F");
-    doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(12.5);
-    doc.text(`FICHA DE NOTIFICAÇÃO — ${FICHA.titulo.toUpperCase()}`.slice(0, 90), L, 12);
-    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
-    doc.text(`CID-10 ${FICHA.cid} · Modelo ${CFG.versaoModelo}`, L, 19);
-    if (!previa) {
-      // Espaço reservado para o número do protocolo, preenchido pelo serviço da VISAT no envio
-      doc.setFont("helvetica", "bold"); doc.text("Protocolo:", 138, 19);
-      const fonte = doc.internal.getFont().id, k = 72 / 25.4;
-      doc.internal.write(`BT /${fonte} 9 Tf 1 1 1 rg ${(156 * k).toFixed(2)} ${((297 - 19) * k).toFixed(2)} Td\n%VISAT-PROTOCOLO-V1\n(                    ) Tj\nET`);
-      doc.setFont("helvetica", "normal");
-    }
-    y = 34;
-    if (previa) { doc.setTextColor(179, 38, 30); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("PRÉVIA — NÃO ENCAMINHAR", L, y); y += 8; }
-    coletar().forEach(([t, itens]) => {
-      quebra(12); doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(0, 121, 184);
-      doc.text(t.toUpperCase(), L, y); y += 2; doc.setDrawColor(216, 227, 237); doc.line(L, y, L + W, y); y += 5;
-      doc.setTextColor(29, 39, 51); doc.setFontSize(9.5);
-      itens.forEach(([r, v]) => {
-        const lr = doc.splitTextToSize(r, 58), lv = doc.splitTextToSize(String(v), W - 62), h = Math.max(lr.length, lv.length) * 4.4 + 1.5;
-        quebra(h); doc.setFont("helvetica", "bold"); doc.text(lr, L, y); doc.setFont("helvetica", "normal"); doc.text(lv, L + 62, y); y += h;
-      });
-      y += 3;
-    });
-    const n = doc.getNumberOfPages();
-    for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(74, 93, 112);
-      doc.text(`VISAT · SMS Florianópolis · ${new Date().toLocaleString("pt-BR")} · página ${i}/${n}`, 105, 290, { align: "center" }); }
-    return doc;
-  }
-
-  form.addEventListener("submit", e => {
+  form.addEventListener("submit", async e => {
     e.preventDefault();
     const erros = validar();
     avisos.innerHTML = erros.length ? `<strong>Revise antes de finalizar:</strong><ul>${erros.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
@@ -380,7 +346,8 @@
     if (conf.length && !form.dataset.conferido) { form.dataset.conferido = "1";
       avisos.innerHTML = `<strong>Confira antes de finalizar (clique em Finalizar novamente para manter):</strong><ul>${conf.map(x => `<li>${x}</li>`).join("")}</ul>`;
       avisos.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-    pdfFinal = pdf(false);
+    try { pdfFinal = await window.VisatPdfFicha.gerar(coletar(), FICHA.titulo, FICHA.cid); }
+    catch (err) { avisos.innerHTML = "<strong>Não foi possível montar a ficha em PDF. Recarregue a página (Ctrl+F5) e tente novamente.</strong>"; return; }
     form.hidden = true; $("#concluida").hidden = false;
     $("#protocolo-texto").textContent = "Ficha pronta. Confira o destino e envie para receber o protocolo.";
     $("#destino").textContent = CFG.emailDestino;
@@ -415,7 +382,7 @@
         body: JSON.stringify({ acao: "enviarProtocolo", tipo: TIPOS[chave], unidade: valor("unidade").replace(/\s*\(\d{7}\)\s*$/, "").slice(0, 180),
           cnes: V.soDigitos(valor("cnes")), dataNotificacao: valor("dt_notificacao"),
           ibgeResidencia: exterior ? "000000" : V.soDigitos(valor("ibge_res")).slice(0, 6), residenciaExterior: exterior,
-          email, confirmacaoEmail: email, formatoPdf: "visat-protocolo-v1", pdf: pdfFinal.output("datauristring").split(",")[1] }) });
+          email, confirmacaoEmail: email, formatoPdf: "visat-protocolo-v1", pdf: (() => { let s = ""; for (let i = 0; i < pdfFinal.length; i += 0x8000) s += String.fromCharCode.apply(null, pdfFinal.subarray(i, i + 0x8000)); return btoa(s); })() }) });
       const d = await r.json();
       if (!r.ok || d.ok !== true || typeof d.protocolo !== "string") throw Error(d.erro || "");
       b.textContent = "Enviado ✓";
