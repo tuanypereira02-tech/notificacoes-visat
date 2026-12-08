@@ -269,7 +269,6 @@
           const ot = b.querySelector("input.outro")?.value; if (ot) v += ` (${ot})`;
           if (v) itens.push([b.querySelector("legend").textContent, v]); return;
         }
-        if (b.querySelector("[data-localizador]")) return; // ferramenta de busca, não é dado da ficha
         const rot = b.querySelector(".rot")?.textContent;
         const cs = b.querySelectorAll("input:not([type=radio]):not([type=checkbox]),select,textarea,output");
         let v = [...cs].map(c => c.type === "date" && c.value ? c.value.split("-").reverse().join("/") : c.value).filter(x => x && x !== "—").join(" ");

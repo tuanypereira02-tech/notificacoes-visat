@@ -164,33 +164,40 @@
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
   const lista = (inp, id) => { let dl = document.getElementById(id); if (!dl) { dl = document.createElement("datalist"); dl.id = id; inp.after(dl); inp.setAttribute("list", id); } return dl; };
 
-  // 1. Localizador cruzado: qualquer dado (nome, fantasia, bairro, rua, CEP, município, CNAE) filtra a lista VISAT
-  const busca = form.querySelector("[data-localizador]");
-  if (busca) {
-    let emp = null; const dl = lista(busca, "dl-busca-empresa");
-    busca.placeholder = "Ex.: padaria centro, 88010400, hospital trindade";
-    busca.addEventListener("focus", async () => { emp = emp || await fetch(`${CFG.dados || "data"}/empresas-visat.json`).then(r => r.json()).catch(() => []); }, { once: true });
-    busca.addEventListener("input", async () => {
-      emp = emp || await fetch(`${CFG.dados || "data"}/empresas-visat.json`).then(r => r.json()).catch(() => []);
-      const termos = norm(busca.value).split(/\s+/).filter(t => t.length >= 2);
-      if (!termos.length) { dl.replaceChildren(); return; }
+  // 1. Localizador cruzado (como na versão anterior): nos próprios campos da empresa, qualquer dado já conhecido,
+  //    em qualquer ordem (nome, CNPJ, CEP, bairro, endereço, número, município), filtra os demais.
+  //    As sugestões aparecem no campo que está sendo digitado; escolher uma empresa preenche todo o bloco.
+  const CAMPOS = { nome_empresa: r => [r[1], r[2]], bairro_emp: r => [r[11]], logr_emp: r => [r[8]], cep_emp: r => [r[12]], num_emp: r => [r[9]], mun_emp: r => [r[4]], doc_empresa: r => [r[0]] };
+  let emp = null;
+  const carregarEmp = async () => emp || (emp = await fetch(`${CFG.dados || "data"}/empresas-visat.json`).then(r => r.json()).catch(() => []));
+  const chaveTxt = (n, v) => n === "cep_emp" || n === "doc_empresa" ? V.soDigitos(v) : norm(v.replace(/\s*\(\d+\)\s*$/, "").replace(/\s+–\s+[A-Z]{2}$/, ""));
+  Object.keys(CAMPOS).forEach(n => {
+    const inp = campo(n); if (!inp) return;
+    const dl = n === "mun_emp" ? null : lista(inp, "dl-loc-" + n);
+    inp.addEventListener("focus", carregarEmp, { once: true });
+    if (!dl) return;
+    inp.addEventListener("input", async () => {
+      if (inp.value.includes(" · ")) return;
+      await carregarEmp();
+      const filtros = Object.keys(CAMPOS).map(k => [k, chaveTxt(k, val(k))]).filter(([k, v]) => v && (k === n ? v.length >= 2 : true));
+      if (!filtros.some(([k]) => k === n)) { dl.replaceChildren(); return; }
       const achados = [];
       for (const r of emp) {
-        const alvo = norm([r[1], r[2], r[4], r[7], r[8], r[9], r[11], r[12]].join(" "));
-        if (termos.every(t => alvo.includes(t))) { achados.push(r); if (achados.length >= 30) break; }
+        if (filtros.every(([k, v]) => CAMPOS[k](r).some(x => chaveTxt(k, String(x || "")).includes(v)))) { achados.push(r); if (achados.length >= 25) break; }
       }
-      dl.replaceChildren(...achados.map(r => new Option(`${r[2] || r[1]} · ${[r[8], r[9]].filter(Boolean).join(", ")} · ${r[11] || ""} · ${r[4]}/${r[5]} [${r[0]}]`)));
+      dl.replaceChildren(...achados.map(r => new Option(`${r[2] || r[1]} · ${[r[8], r[9]].filter(Boolean).join(", ")} · ${r[11] || ""} · ${r[4]}/${r[5]} · ${r[0]}`)));
     });
-    busca.addEventListener("change", () => {
-      const m = busca.value.match(/\[(\d{14})\]\s*$/); if (!m) return;
-      const doc = campo("doc_empresa"); doc.value = m[1].replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
-      ["nome_empresa", "cnae", "logr_emp", "num_emp", "bairro_emp", "cep_emp", "uf_emp", "mun_emp", "ibge_emp"].forEach(n => campo(n) && (campo(n).value = ""));
-      doc.dispatchEvent(new Event("blur")); busca.value = "";
+    inp.addEventListener("change", () => {
+      const m = inp.value.match(/ · (\d{14})$/); if (!m) return;
+      const doc = campo("doc_empresa");
+      ["nome_empresa", "cnae", "logr_emp", "num_emp", "bairro_emp", "cep_emp", "uf_emp", "mun_emp", "ibge_emp"].forEach(k => campo(k) && (campo(k).value = ""));
+      doc.value = m[1].replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+      doc.dispatchEvent(new Event("blur"));
     });
-  }
+  });
 
   // 2. CEP pelo endereço (ViaCEP): sugestões de rua ao digitar o logradouro; escolher preenche rua, bairro e CEP
-  [["res", "logr_res"], ["emp", "logr_emp"]].forEach(([s, n]) => {
+  [["res", "logr_res"]].forEach(([s, n]) => {
     const inp = campo(n); if (!inp) return;
     const dl = lista(inp, "dl-rua-" + s); let tempo;
     const cidadeUf = () => { const m = val("mun_" + s).match(/^(.+?)\s+–\s+([A-Z]{2})/); return m ? [m[1], m[2]] : [val("mun_" + s), val("uf_" + s)]; };
