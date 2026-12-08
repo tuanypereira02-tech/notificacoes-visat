@@ -300,12 +300,18 @@
       const t = normal(inp.value.trim());
       if (t.length < 2) { dl.replaceChildren(); return; }
       const lista = await listaCid(inp.dataset.cid);
-      if (t !== normal(inp.value.trim())) return;
+      if (inp.dataset.listaCompleta === "1" || t !== normal(inp.value.trim())) return;
       const porCodigo = /^[a-z]\d/.test(t);
       const achados = lista.filter(x => normal(x.c).startsWith(t) || normal(x.d).includes(t))
         .sort((a, b) => (porCodigo ? Number(normal(b.c).startsWith(t)) - Number(normal(a.c).startsWith(t)) : 0)
           || ordemAlfabetica.compare(a.d, b.d) || ordemAlfabetica.compare(a.c, b.c));
       dl.replaceChildren(...achados.slice(0, 30).map(x => el("option", { value: `${x.c} ${x.d}` })));
+    });
+    if (inp.name === "cid_diag") inp.addEventListener("visat:abrir-cid", async () => {
+      const lista = await listaCid(inp.dataset.cid);
+      if (inp.dataset.listaCompleta !== "1") return;
+      const ordenada = [...lista].sort((a, b) => ordemAlfabetica.compare(a.c, b.c));
+      dl.replaceChildren(...ordenada.map(x => el("option", { value: `${x.c} ${x.d}` })));
     });
     inp.addEventListener("change", () => checarEMarcar(inp));
   });

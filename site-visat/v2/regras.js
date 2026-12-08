@@ -370,16 +370,51 @@
     const ul = document.createElement("ul"); ul.className = "sugestoes"; ul.setAttribute("role", "listbox"); ul.hidden = true;
     inp.after(ul); inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list");
     let ativo = -1, porDigitacao = false;
-    const fechar = () => { ul.hidden = true; ativo = -1; };
+    const botao = inp.name === "cid_diag" ? document.createElement("button") : null;
+    ul.id = `sugestoes-${inp.name}`;
+    inp.setAttribute("aria-controls", ul.id);
+    function mostrar(aberta) {
+      ul.hidden = !aberta;
+      inp.setAttribute("aria-expanded", String(aberta));
+      botao?.setAttribute("aria-expanded", String(aberta));
+    }
+    const fechar = () => {
+      mostrar(false);
+      ativo = -1;
+      porDigitacao = false;
+      delete inp.dataset.listaCompleta;
+      inp.removeAttribute("aria-activedescendant");
+    };
+    const abrirCid = () => {
+      inp.focus();
+      porDigitacao = true;
+      inp.dataset.listaCompleta = "1";
+      inp.dispatchEvent(new Event("visat:abrir-cid"));
+    };
+    if (botao) {
+      botao.type = "button";
+      botao.className = "cid-abrir";
+      botao.setAttribute("aria-label", "Abrir opções de CID-10");
+      botao.setAttribute("aria-controls", ul.id);
+      botao.addEventListener("mousedown", e => e.preventDefault());
+      botao.addEventListener("click", () => {
+        if (ul.hidden) abrirCid();
+        else { fechar(); inp.focus(); }
+      });
+      inp.after(botao);
+    }
+    mostrar(false);
     const escolher = li => { inp.value = li.dataset.valor; fechar(); inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); };
     const desenhar = () => {
       const ops = [...dl.options].map(o => o.value).filter(Boolean);
-      ul.replaceChildren(...ops.slice(0, 30).map((v, i) => { const li = document.createElement("li"); li.setAttribute("role", "option"); li.id = `${inp.name}-op-${i}`;
+      ul.replaceChildren(...ops.map((v, i) => { const li = document.createElement("li"); li.setAttribute("role", "option"); li.id = `${inp.name}-op-${i}`;
         li.dataset.valor = v; li.textContent = mostrarTexto(v); li.addEventListener("mousedown", e => { e.preventDefault(); escolher(li); }); return li; }));
-      ativo = -1; ul.hidden = !(ops.length && porDigitacao && document.activeElement === inp);
+      ativo = -1;
+      inp.removeAttribute("aria-activedescendant");
+      mostrar(Boolean(ops.length && porDigitacao && document.activeElement === inp));
     };
     new MutationObserver(desenhar).observe(dl, { childList: true });
-    inp.addEventListener("input", e => { porDigitacao = e.isTrusted || inp.dataset.abrindo === "1"; delete inp.dataset.abrindo; if (!porDigitacao) fechar(); });
+    inp.addEventListener("input", e => { delete inp.dataset.listaCompleta; porDigitacao = e.isTrusted || inp.dataset.abrindo === "1"; delete inp.dataset.abrindo; if (!porDigitacao) fechar(); });
     // Clique no campo já preenchido: abre a lista de opções parecidas para trocar a escolha
     inp.addEventListener("click", () => {
       if (!inp.value || !ul.hidden) return;
@@ -388,9 +423,12 @@
       inp.dataset.busca = base; inp.dataset.abrindo = "1";
       inp.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    inp.addEventListener("blur", () => setTimeout(fechar, 100));
+    inp.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== inp) fechar(); }, 100));
     inp.addEventListener("keydown", e => {
-      if (ul.hidden) return;
+      if (ul.hidden) {
+        if (botao && e.key === "ArrowDown") { e.preventDefault(); abrirCid(); }
+        return;
+      }
       const n = ul.children.length;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault();
         if (ativo >= 0) ul.children[ativo].classList.remove("ativo");

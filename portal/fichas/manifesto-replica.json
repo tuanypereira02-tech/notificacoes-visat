@@ -24,8 +24,8 @@
     "site-visat/v2/causas-acidente-dados.js": "f2fb632af808e129acb747cd11187dea67d1bde32bbc283ded193f5e4ce4cbc8",
     "site-visat/v2/como-notificar.html": "de7723174ce45bc1ded9f392bec2746a3f09b6386562d0d365affc0bb716761c",
     "site-visat/v2/config.js": "a5f96cbfa372e0f57853b1fec62d631dbcf1a15972abdbffc89b2c03657c0b77",
-    "site-visat/v2/ficha.css": "2f51c9f6479922726d39caf98cb78841b7df1de22cb6ec8f10cb0c68dd136e5f",
-    "site-visat/v2/ficha.html": "49ce54e5fa50e90989b4add7ff0203ec76a9ae19bb49bf25a0d3995d5b9f6ae5",
+    "site-visat/v2/ficha.css": "bf56a7af1d1a2b4d1cdcb914085e4e0f2a3f3fb2efb15f9f666d4912ebae8c1d",
+    "site-visat/v2/ficha.html": "8088b1080ce80694ec65b30db8a7f48e4bd8cafe41048276cb3ddc5fed85d924",
     "site-visat/v2/fichas.js": "daab1d35bf35ad1210a5be17505e201eefcc946660083b0ea5a87d931191f3e3",
     "site-visat/v2/fontes/LICENCA-OpenSans.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "site-visat/v2/fontes/OpenSans-Bold.ttf": "5894a3649b213cf5b2d673b6e7a871815fd1d120fa68a463592f27db14eae323",
@@ -33,10 +33,10 @@
     "site-visat/v2/fontkit-1.1.1.min.js": "d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6",
     "site-visat/v2/localizador-empregador.css": "3d9dc372cdda8ef0e88875ea8d6d64abad3233f18d1671ddfa4295d01e9f84ec",
     "site-visat/v2/localizador-empregador.js": "9de65e2569b044559f629075e235dab64f8aeb8d91a9a21bfc04be01d367ac28",
-    "site-visat/v2/motor.js": "66d3792ef56ce0bec0869f06714e478b44acf789dbae67bb13c7a90d5c02a219",
+    "site-visat/v2/motor.js": "62704691486df31f9b421d4c8a050e6dc3521b21c539a66a091cc4537f2ac079",
     "site-visat/v2/pdf-ficha.js": "b1bbe0ff1cdc5b833b5f497e2f8c2c8558095252dc9aa3204fe6d623c62c1475",
     "site-visat/v2/pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
-    "site-visat/v2/regras.js": "c167d8ba2540e2a52236c8c3490796fb31412ca886da98072733b8d5af07f113",
+    "site-visat/v2/regras.js": "1fc809e90342c90cc12ce63803d8edf0b49b5265351320e7f354ad06731a37bc",
     "site-visat/v2/validacoes.js": "993e032eb7c32d262c6b2c4bb41d9a00defdaa2f475d48d43f7108f0315bf0c0"
   },
   "saida_sha256": {
@@ -63,8 +63,8 @@
     "data/cnes-florianopolis.json": "734e1e2e03f1cce39abb182d3a2ab7e2c4ee97abaf9e32d0d8ade9feb5e2401e",
     "data/empresas-visat.json": "96e2a7c8510ab029750b920a8673429beab7b1bdb057654fe1beedff7d3ca40a",
     "data/municipios.json": "b6dce0e08f446fd70a161155b6b3b4e071cbc8b96ac8a90d38e5bf544786f79c",
-    "ficha.css": "2f51c9f6479922726d39caf98cb78841b7df1de22cb6ec8f10cb0c68dd136e5f",
-    "ficha.html": "9b3f346eb0efc87cfef9e6baa0c32d3fe8eacaeb0659ea0bd47d2f3c9a740c09",
+    "ficha.css": "bf56a7af1d1a2b4d1cdcb914085e4e0f2a3f3fb2efb15f9f666d4912ebae8c1d",
+    "ficha.html": "d2d6d272ffa2a82a12dfbefb7bb7dcca52152d58de8581f36d75804708db9adf",
     "fichas.js": "daab1d35bf35ad1210a5be17505e201eefcc946660083b0ea5a87d931191f3e3",
     "fontes/LICENCA-OpenSans.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "fontes/OpenSans-Bold.ttf": "5894a3649b213cf5b2d673b6e7a871815fd1d120fa68a463592f27db14eae323",
@@ -72,10 +72,10 @@
     "fontkit-1.1.1.min.js": "d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6",
     "localizador-empregador.css": "3d9dc372cdda8ef0e88875ea8d6d64abad3233f18d1671ddfa4295d01e9f84ec",
     "localizador-empregador.js": "9de65e2569b044559f629075e235dab64f8aeb8d91a9a21bfc04be01d367ac28",
-    "motor.js": "66d3792ef56ce0bec0869f06714e478b44acf789dbae67bb13c7a90d5c02a219",
+    "motor.js": "62704691486df31f9b421d4c8a050e6dc3521b21c539a66a091cc4537f2ac079",
     "pdf-ficha.js": "b1bbe0ff1cdc5b833b5f497e2f8c2c8558095252dc9aa3204fe6d623c62c1475",
     "pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
-    "regras.js": "c167d8ba2540e2a52236c8c3490796fb31412ca886da98072733b8d5af07f113",
+    "regras.js": "1fc809e90342c90cc12ce63803d8edf0b49b5265351320e7f354ad06731a37bc",
     "validacoes.js": "993e032eb7c32d262c6b2c4bb41d9a00defdaa2f475d48d43f7108f0315bf0c0"
   }
 }
