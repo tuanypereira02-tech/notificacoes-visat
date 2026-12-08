@@ -21,7 +21,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 FONTE = RAIZ / "site-visat"
 DESTINO = RAIZ / "portal" / "fichas"
 V2 = ("como-notificar.html", "ficha.html", "ficha.css", "config.js", "validacoes.js",
-      "fichas.js", "motor.js", "regras.js", "causas-acidente-dados.js", "jspdf.umd.min.js", "LICENCA-jspdf.txt")
+      "fichas.js", "motor.js", "regras.js", "causas-acidente-dados.js", "pdf-lib.min.js", "fontkit-1.1.1.min.js", "LICENCA-fontkit.txt", "pdf-ficha.js",
+      "fontes/OpenSans-Regular.ttf", "fontes/OpenSans-Bold.ttf", "fontes/LICENCA-OpenSans.txt")
 DADOS = ("cbo-ocupacoes.json", "cnae-sinan.json", "cnes-atendimento.json", "municipios.json",
          "cid-at.json", "cid-dart.json", "empresas-visat.json", "cnae-correspondencias.json", "cnes-florianopolis.json")
 # Estilos e fontes compartilhados com as páginas do portal (portal/conteudo usa ../fichas/assets/)
