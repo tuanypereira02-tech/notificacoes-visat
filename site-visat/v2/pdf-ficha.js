@@ -126,7 +126,21 @@
       { id: 'Tipo notificação', chave: 'Tipo notificação', rotulo: 'Tipo de notificação', valor: '2 – Individual' },
       { id: 'Agravo / doença', chave: 'Agravo / doença', rotulo: 'Agravo ou doença', valor: tipo },
       { id: 'CID-10 agravo', chave: 'CID-10 agravo', rotulo: 'CID-10 do agravo', valor: cidAgravo }]);
-    for (const [original, itens] of secoesFicha) {
+    // Ficha de material biológico: exames da pessoa acidentada e da pessoa-fonte no quadro do modelo aprovado
+    const EXAMES = { 'Anti-HIV': 'AntiHIV', 'HBsAg': 'HBsAg', 'Anti-HBs': 'AntiHBs', 'Anti-HBc': 'AntiHBc', 'Anti-HCV': 'AntiHCV' };
+    const BIO = 'Pessoa-fonte, exames e conduta';
+    if (secoesFicha.some(([t]) => t === 'Exames do acidentado (data zero)')) {
+      const exames = [];
+      for (const [t, itens] of secoesFicha) {
+        if (t === 'Exames do acidentado (data zero)') itens.forEach(([n, v]) => EXAMES[n] && v && exames.push({ id: 'sor' + EXAMES[n], chave: n, rotulo: n, valor: v }));
+        if (t === BIO) itens.forEach(([n, v]) => { if (!v) return;
+          if (EXAMES[n]) exames.push({ id: 'fonte' + EXAMES[n], chave: n, rotulo: n, valor: v });
+          else if (/^Pessoa-fonte conhecida/i.test(n)) exames.push({ id: 'fonte', chave: n, rotulo: n, valor: v }); });
+      }
+      secoesFicha = secoesFicha.filter(([t]) => t !== 'Exames do acidentado (data zero)').map(([t, itens]) => t === BIO ? [t, itens.filter(([n]) => !EXAMES[n] && !/^Pessoa-fonte conhecida/i.test(n)), exames] : [t, itens]);
+    }
+    for (const [original, itens, extras] of secoesFicha) {
+      if (extras && extras.length) { if (!secoes.has(original)) secoes.set(original, []); secoes.get(original).push(...extras); }
       let secao = mapaV2[original] || nomesSecoes[original] || original;
       if (acidente && original === 'Fechamento') secao = atendimento;
       for (const [nome, valor] of itens) {
