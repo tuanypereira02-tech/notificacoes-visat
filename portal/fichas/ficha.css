@@ -2,11 +2,12 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Roboto,Arial,sans-serif;font-size:16px;color:#1d2733;background:var(--fundo)}
 @media(min-width:900px){body{font-size:15px}}
-.topo{background:var(--azul);color:#fff;padding:28px 16px 22px;border-bottom:4px solid var(--laranja)}
-.topo-interno,.ficha{max-width:1080px;margin:0 auto}
-.selo{margin:0;font-size:12px;letter-spacing:.12em;color:#CFE3F0;font-weight:500}
-.topo h1{margin:6px 0 4px;font-size:22px;letter-spacing:.04em}
-.cid-agravo{margin:0;font-size:14px;opacity:.85}
+.topo{max-width:1080px;margin:0 auto;padding:20px 16px 0}
+.topo-interno{background:#fff;border:1px solid var(--linha);border-left:4px solid var(--laranja);border-radius:12px;padding:14px 18px;box-shadow:0 1px 3px rgba(10,31,92,.06)}
+.ficha{max-width:1080px;margin:0 auto}
+.selo{margin:0;font-size:11px;letter-spacing:.12em;color:var(--cinza);font-weight:500}
+.topo h1{margin:4px 0 2px;font-size:18px;letter-spacing:.02em;color:var(--azul)}
+.cid-agravo{margin:0;font-size:12.5px;color:var(--cinza)}
 .ficha{padding:20px 16px 8px}
 .definicao{background:#fff;border-left:4px solid var(--laranja);padding:10px 16px;margin-bottom:16px;border-radius:4px}
 .definicao summary{font-weight:500;cursor:pointer;color:var(--azul)}
