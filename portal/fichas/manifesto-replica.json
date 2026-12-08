@@ -25,10 +25,10 @@
     "site-visat/v2/config.js": "1b9a11356163f5b4b4643589f6878f3a131fe664caaa1b0dfcb4d271425552f3",
     "site-visat/v2/ficha.css": "dac08b7f11067f664cc77cd6a6c0b4d8cc5e7d6bdb9a37bd57a7fe3b348bc8b8",
     "site-visat/v2/ficha.html": "a02064dce4ce5090ae0123a5adaac7829fb59f1107ee3c441c2ec36f88cb97ad",
-    "site-visat/v2/fichas.js": "a9c31c7206f3c02d371f67426493f11fea64e6b1872045ff79fb9b8b225947fc",
+    "site-visat/v2/fichas.js": "b02225eb3c54e035236770191393f6841e8d37dfcd117696ba97c28d0626bdf1",
     "site-visat/v2/jspdf.umd.min.js": "98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875",
-    "site-visat/v2/motor.js": "417aaa458bbff2a7fedc821db792b44edaf010753caa167437446d93e9642a93",
-    "site-visat/v2/regras.js": "7f6d35d3c5ad7c694ae4a9ed9f026f4126cd2858ea1f9d833e6f6eb64fb238ec",
+    "site-visat/v2/motor.js": "984327ad34273221f3cf4f8de571cdf8be3cca84673121f4bd830145cc8c3d5b",
+    "site-visat/v2/regras.js": "9e96f17ba19c0dac7d83f00c6cf2ac4903c6233c442238f8cdb89a3ba07b2cc2",
     "site-visat/v2/validacoes.js": "82e0b7cc351edd200bc755104da726522df79c652d70a98979514cb36ad0f927"
   },
   "saida_sha256": {
@@ -56,10 +56,10 @@
     "data/municipios.json": "b6dce0e08f446fd70a161155b6b3b4e071cbc8b96ac8a90d38e5bf544786f79c",
     "ficha.css": "dac08b7f11067f664cc77cd6a6c0b4d8cc5e7d6bdb9a37bd57a7fe3b348bc8b8",
     "ficha.html": "2ab7555701dc2cf707ea5116fa0103cf7664ce858200e07cf215c58ea004a9d0",
-    "fichas.js": "a9c31c7206f3c02d371f67426493f11fea64e6b1872045ff79fb9b8b225947fc",
+    "fichas.js": "b02225eb3c54e035236770191393f6841e8d37dfcd117696ba97c28d0626bdf1",
     "jspdf.umd.min.js": "98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875",
-    "motor.js": "417aaa458bbff2a7fedc821db792b44edaf010753caa167437446d93e9642a93",
-    "regras.js": "7f6d35d3c5ad7c694ae4a9ed9f026f4126cd2858ea1f9d833e6f6eb64fb238ec",
+    "motor.js": "984327ad34273221f3cf4f8de571cdf8be3cca84673121f4bd830145cc8c3d5b",
+    "regras.js": "9e96f17ba19c0dac7d83f00c6cf2ac4903c6233c442238f8cdb89a3ba07b2cc2",
     "validacoes.js": "82e0b7cc351edd200bc755104da726522df79c652d70a98979514cb36ad0f927"
   }
 }

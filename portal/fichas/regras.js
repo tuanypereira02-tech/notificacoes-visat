@@ -153,3 +153,102 @@
 
   // 10. Município de residência sem CEP: lista de bairros não é exigida; CEP com 8 dígitos → endereço (ViaCEP, já no motor)
 })();
+
+// ---------- Localizador de empresa, CEP pelo endereço e coerência (VISAT) ----------
+(function () {
+  const form = document.getElementById("ficha");
+  if (!form) return;
+  const CFG = window.NOTIFICA_CONFIG, V = window.Validacoes;
+  const campo = n => form.elements[n];
+  const val = n => (campo(n) && campo(n).value) || "";
+  const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+  const lista = (inp, id) => { let dl = document.getElementById(id); if (!dl) { dl = document.createElement("datalist"); dl.id = id; inp.after(dl); inp.setAttribute("list", id); } return dl; };
+
+  // 1. Localizador cruzado: qualquer dado (nome, fantasia, bairro, rua, CEP, município, CNAE) filtra a lista VISAT
+  const busca = form.querySelector("[data-localizador]");
+  if (busca) {
+    let emp = null; const dl = lista(busca, "dl-busca-empresa");
+    busca.placeholder = "Ex.: padaria centro, 88010400, hospital trindade";
+    busca.addEventListener("focus", async () => { emp = emp || await fetch(`${CFG.dados || "data"}/empresas-visat.json`).then(r => r.json()).catch(() => []); }, { once: true });
+    busca.addEventListener("input", async () => {
+      emp = emp || await fetch(`${CFG.dados || "data"}/empresas-visat.json`).then(r => r.json()).catch(() => []);
+      const termos = norm(busca.value).split(/\s+/).filter(t => t.length >= 2);
+      if (!termos.length) { dl.replaceChildren(); return; }
+      const achados = [];
+      for (const r of emp) {
+        const alvo = norm([r[1], r[2], r[4], r[7], r[8], r[9], r[11], r[12]].join(" "));
+        if (termos.every(t => alvo.includes(t))) { achados.push(r); if (achados.length >= 30) break; }
+      }
+      dl.replaceChildren(...achados.map(r => new Option(`${r[2] || r[1]} · ${[r[8], r[9]].filter(Boolean).join(", ")} · ${r[11] || ""} · ${r[4]}/${r[5]} [${r[0]}]`)));
+    });
+    busca.addEventListener("change", () => {
+      const m = busca.value.match(/\[(\d{14})\]\s*$/); if (!m) return;
+      const doc = campo("doc_empresa"); doc.value = m[1].replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+      ["nome_empresa", "cnae", "logr_emp", "num_emp", "bairro_emp", "cep_emp", "uf_emp", "mun_emp", "ibge_emp"].forEach(n => campo(n) && (campo(n).value = ""));
+      doc.dispatchEvent(new Event("blur")); busca.value = "";
+    });
+  }
+
+  // 2. CEP pelo endereço (ViaCEP): sugestões de rua ao digitar o logradouro; escolher preenche rua, bairro e CEP
+  [["res", "logr_res"], ["emp", "logr_emp"]].forEach(([s, n]) => {
+    const inp = campo(n); if (!inp) return;
+    const dl = lista(inp, "dl-rua-" + s); let tempo;
+    const cidadeUf = () => { const m = val("mun_" + s).match(/^(.+?)\s+–\s+([A-Z]{2})/); return m ? [m[1], m[2]] : [val("mun_" + s), val("uf_" + s)]; };
+    inp.addEventListener("input", () => {
+      clearTimeout(tempo);
+      tempo = setTimeout(async () => {
+        const [cid, uf] = cidadeUf(), rua = inp.value.replace(/\s*·.*$/, "").trim();
+        if (!cid || !uf || rua.length < 3) return;
+        try {
+          const r = await (await fetch(`https://viacep.com.br/ws/${uf}/${encodeURIComponent(cid)}/${encodeURIComponent(rua)}/json/`)).json();
+          if (Array.isArray(r)) dl.replaceChildren(...r.filter(x => x.logradouro && !x.unidade).slice(0, 25)
+            .map(x => new Option(`${x.logradouro} · ${x.bairro} · ${x.cep}${x.complemento ? " (" + x.complemento + ")" : ""}`)));
+        } catch (_) {}
+      }, 350);
+    });
+    inp.addEventListener("change", () => {
+      const m = inp.value.match(/^(.+?) · (.*?) · (\d{5}-\d{3})/); if (!m) return;
+      inp.value = m[1];
+      const b = campo("bairro_" + s), c = campo("cep_" + s);
+      if (b) b.value = m[2]; if (c) c.value = m[3];
+    });
+  });
+
+  // 3. Coerência da ficha (decisões VISAT)
+  const anos = (de, ate) => { if (!de || !ate) return null; const a = new Date(de + "T00:00"), b = new Date(ate + "T00:00");
+    let n = b.getFullYear() - a.getFullYear(); if (b < new Date(b.getFullYear(), a.getMonth(), a.getDate())) n--; return n; };
+  const emAnos = (n, u) => ({ Hora: n / 8760, Dia: n / 365.25, "Mês": n / 12, Ano: n })[u];
+  window.VisatCoerencia = {
+    // Bloqueantes: tempo de exposição (agente ou tabaco) maior que a idade da pessoa
+    erros() {
+      const e = [], ref = val("dt_evento") || val("dt_notificacao"), idade = anos(val("dt_nascimento"), ref);
+      if (idade === null) return e;
+      [["tempo_exp", "Tempo de exposição ao agente de risco"], ["tempo_fumo", "Tempo de exposição ao tabaco"], ["tempo_ocup", "Tempo de trabalho na ocupação"]].forEach(([n, r]) => {
+        const c = campo(n); if (!c || c.closest("[hidden]") || !c.value) return;
+        const t = emAnos(Number(c.value), val(n + "_un")); if (t !== undefined && t > idade + 1e-9) e.push(`${r} ultrapassa a idade da pessoa. Confira o valor e a unidade.`);
+      });
+      return e;
+    },
+    // Avisos de conferência (não bloqueiam)
+    avisos() {
+      const a = [];
+      if (/\((223[2-9]|225[123]|214[1-9]|2410|234[1-9]|2515|2516)\d{2}\)\s*$/.test(val("ocupacao")) &&
+          /^(Analfabeto|[145]ª|Ensino fundamental|Ensino médio|Educação superior incompleta)/i.test(val("escolaridade")))
+        a.push("Confira a ocupação (CBO) e a escolaridade: a família ocupacional indicada é de nível superior.");
+      const cid = val("cid_lesao").toUpperCase().match(/^([ST]\d{2})/);
+      if (cid) {
+        const g = { S0: "cabeça", S1: "pescoço", S2: "tórax", S3: "abdome", S4: "superior", S5: "superior", S6: "superior", S7: "inferior", S8: "inferior", S9: "inferior", T15: "cabeça", T26: "cabeça" };
+        const reg = g[cid[1]] || g[cid[1].slice(0, 2)];
+        const P = { Olho: "cabeça", Cabeça: "cabeça", Pescoço: "pescoço", Tórax: "tórax", Abdome: "abdome", Mão: "superior", "Membro superior": "superior", Pé: "inferior", "Membro inferior": "inferior" };
+        const partes = [...form.querySelectorAll('input[name="partes"]:checked')].map(x => P[x.value]).filter(Boolean);
+        if (reg && partes.length && !partes.includes(reg)) a.push(`Confira o CID da lesão ${cid[1]} e as partes do corpo indicadas: as regiões são diferentes.`);
+        const txt = norm(val("atividade") + " " + val("obs")).toLowerCase();
+        const L = { pe: "inferior", tornozelo: "inferior", joelho: "inferior", perna: "inferior", mao: "superior", punho: "superior", braco: "superior", cotovelo: "superior", olho: "cabeça", cabeca: "cabeça" };
+        const desc = new Set([...txt.matchAll(/\b(?:fratura|ferimento|corte|queimadura|contusao|lesao|amputacao) (?:d[ao]|n[ao]) (pe|tornozelo|joelho|perna|mao|punho|braco|cotovelo|olho|cabeca)\b/g)].map(m => L[m[1]]));
+        if (reg && desc.size === 1 && !desc.has(reg) && !/\b(sem|nao|nega|descartad\w*)\b/.test(txt)) a.push("A descrição menciona lesão em região diferente da indicada pelo CID. Confira os dois campos.");
+      }
+      return a;
+    }
+  };
+  form.addEventListener("change", () => { delete form.dataset.conferido; });
+})();

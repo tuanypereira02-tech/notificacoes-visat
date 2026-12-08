@@ -54,6 +54,7 @@
   ]};
 
   const empresa = { titulo: "Empresa contratante", campos: [
+    C("busca_empresa", "Localizar empresa (nome, bairro, rua ou CEP)", "txt", { larg: 12, localizador: true }),
     C("doc_empresa", "CNPJ ou CPF", "txt", { regra: "cpfcnpj", num: true, max: 18, larg: 4, cnpj: true }),
     C("nome_empresa", "Nome da empresa ou empregador", "txt", { larg: 8 }),
     C("cnae", "Atividade econômica (CNAE)", "lista", { base: "cnae", larg: 6 }),
@@ -111,7 +112,9 @@
         C("cid_causa", "Causa do acidente (CID-10, V01 a Y98)", "cid", { at: "causa", obrig: true, larg: 6 }),
         C("outros", "Houve outros trabalhadores atingidos?", "sel", { op: SNI, larg: 4 }),
         C("quantos", "Quantos", "num", { larg: 2, se: ["outros", "Sim"] }),
-        C("descricao", "Como ocorreu (descrição breve)", "area", { larg: 12 })
+        C("atividade", "Atividade que realizava no momento do acidente", "area", { larg: 6 }),
+        C("maquina", "Máquina, equipamento ou substância envolvida", "area", { larg: 6 }),
+        C("fatores", "Fatores que contribuíram", "marcar", { op: ["Falta de EPI", "EPI inadequado", "Falta de treinamento", "Manutenção deficiente", "Ritmo ou pressão por produtividade", "Organização do trabalho", "Falta de sinalização"], outro: true, larg: 12 })
       ]},
       { titulo: "Atendimento médico", campos: [
         C("atendimento", "Ocorreu atendimento médico?", "sel", { op: SNI, obrig: true, larg: 4 }),
