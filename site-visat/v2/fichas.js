@@ -131,9 +131,9 @@
       C("cnes_atend", "Código CNES estabelecimento", "txt", { num: true, max: 7, larg: 3, oculto: true })
     ]},
     { titulo: "Como ocorreu", campos: [
-      C("como", "Forma", "chips1", { op: [], causas: true, larg: 12 }),
+      C("como", "Forma", "chips1", { op: [], causas: true, larg: 6 }),
       C("como_detalhe", "Detalhe de como ocorreu", "sel", { op: [], larg: 6 }),
-      C("local", "Local ocorrência", "chips1", { op: ["Instalações do contratante", "Via pública", "Instalações de terceiros", "Domicílio próprio", "Ignorado"], obrig: true, larg: 12 }),
+      C("local", "Local ocorrência", "chips1", { op: ["Instalações do contratante", "Via pública", "Instalações de terceiros", "Domicílio próprio", "Ignorado"], obrig: true, larg: 6 }),
       C("tipo_local", "Tipo de local", "sel", { op: ["Escola, hospital, unidade de saúde ou órgão público", "Comércio ou serviços", "Indústria ou construção", "Fazenda ou área rural produtiva", "Condomínio, alojamento ou habitação coletiva", "Área esportiva", "Outro"], larg: 6, seInicio: ["local", "Instalações"] }),
       C("papel", "Na hora do acidente, a pessoa era", "sel", { op: ["Condutor", "Passageiro", "Subindo ou descendo do veículo", "Não informado"], larg: 6 }),
       C("cid_causa", "CID-10 da causa", "cid", { at: "causa", obrig: true, larg: 6 })
