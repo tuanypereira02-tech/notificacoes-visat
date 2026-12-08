@@ -249,7 +249,9 @@
       const termos = t.split(/\s+/).filter(Boolean);
       const casa = d => { const p = normal(d).split(/[^a-z0-9]+/); return termos.every(x => p.some(w => w.startsWith(x))); };
       const achados = pares.filter(([c, d]) => c.startsWith(t) || casa(d))
-        .sort(([ca, a], [cb, b]) => ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
+        .sort(([ca, a], [cb, b]) => inp.dataset.base === "cbo"
+          ? ordemAlfabetica.compare(ca, cb)
+          : ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
         .slice(0, 30);
       dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
     });
