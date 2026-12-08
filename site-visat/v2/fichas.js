@@ -120,7 +120,7 @@
     { titulo: "O acidente", campos: [
       C("hora_acidente", "Hora acidente", "hora", { larg: 3 }),
       C("tipo", "Tipo acidente", "chips1", { op: ["Típico", "Trajeto", "Ignorado"], obrig: true, larg: 6 }),
-      C("mun_ocor", "Município / UF ocorrência", "lista", { base: "municipios", larg: 6, alvo: "ibge_ocor", valor: "Florianópolis – SC (420540)" }),
+      C("mun_ocor", "Município / UF ocorrência", "lista", { base: "municipios", larg: 6, alvo: "ibge_ocor" }),
       C("ibge_ocor", "Código IBGE ocorrência", "txt", { num: true, max: 7, larg: 2, oculto: true }),
       C("outros", "Outros trabalhadores atingidos?", "sel", { op: SNI, larg: 4 }),
       C("quantos", "Quantos trabalhadores?", "num", { larg: 2, se: ["outros", "Sim"] }),

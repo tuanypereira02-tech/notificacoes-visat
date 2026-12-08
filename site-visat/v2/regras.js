@@ -183,34 +183,50 @@
     return r && tab ? r.codigos.map(c => tab.classes.find(x => x[0] === c)).filter(Boolean).map(l => `${window.VisatFrase(l[2])} (${l[0]})`) : [];
   }
   const doc = campo("doc_empresa");
-  if (doc) doc.addEventListener("blur", async () => {
-    const d = V.soDigitos(doc.value);
+  async function preencherEmpregador(evento) {
+    const cnpjAtual = () => doc.value.toUpperCase().replace(/[.\s/\-]/g, "");
+    const d = cnpjAtual();
     avisar(doc, "");
-    if (!/^[0-9.\s/\-]+$/.test(doc.value) || d.length !== 14 || !V.cnpjValido(d)) return;
+    if (!V.cnpjValido(d)) return;
     avisar(doc, "Consultando…");
     let r = null, fonte = "";
-    const emp = await base("empresas-visat"); const e = emp && emp.find(x => x[0] === d);
-    if (e) { r = { nome: e[2] || e[1], cnae: e[7], logr: e[8], num: e[9], bairro: e[11], cep: e[12], uf: e[5], mun: e[4], tipo: e[6] }; fonte = "base VISAT"; }
+    const cadastro = evento.detail?.c === d ? evento.detail : null;
+    if (cadastro) {
+      r = { nome: cadastro.rs || cadastro.nf, cnae: cadastro.cp,
+        logr: [cadastro.tl, cadastro.l].filter(Boolean).join(" "), num: cadastro.n,
+        bairro: cadastro.ba, cep: cadastro.cep, uf: cadastro.uf, mun: cadastro.mu, tipo: cadastro.mf };
+      fonte = "cadastro localizado";
+    }
     if (!r) { const g = await RECEITA.porCnpj(d).catch(() => null);
-      if (g) { r = { nome: g.nome, cnae: g.cnae, logr: g.logr, num: g.num, bairro: g.bairro, cep: g.cep, uf: g.uf, mun: g.mun, tipo: g.tipo, situacao: "ATIVA" }; fonte = "base regional da Receita Federal"; } }
+      if (g) { r = { nome: g.nome, cnae: g.cnae, logr: g.logr, num: g.num, bairro: g.bairro, cep: g.cep, uf: g.uf, mun: g.mun, tipo: g.tipo }; fonte = "base regional da Receita Federal"; } }
+    if (!r) {
+      const emp = await base("empresas-visat");
+      const e = emp?.find(x => x[0] === d);
+      if (e) { r = { nome: e[2] || e[1], cnae: e[7], logr: e[8], num: e[9], bairro: e[11], cep: e[12], uf: e[5], mun: e[4], tipo: e[6] }; fonte = "base VISAT"; }
+    }
     if (!r) try {
       const j = await (await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`)).json();
       if (j && j.razao_social) { r = { nome: j.razao_social, cnae: String(j.cnae_fiscal || ""), logr: [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(" "),
         num: j.numero, bairro: j.bairro, cep: j.cep, uf: j.uf, mun: j.municipio, tipo: j.identificador_matriz_filial === 1 ? "Matriz" : "Filial", situacao: j.descricao_situacao_cadastral,
         secundarios: (j.cnaes_secundarios || []).map(x => [String(x.codigo), x.descricao]).filter(x => x[0] !== "0") }; fonte = "Receita Federal (BrasilAPI)"; }
     } catch (_) {}
+    if (cnpjAtual() !== d) return;
     if (!r) { avisar(doc, "CNPJ não encontrado nas bases. Preencha os dados da empresa."); return; }
     const set = (n, v) => { const c = campo(n); if (c && v) { c.value = v; c.dispatchEvent(new Event("input", { bubbles: true })); } };
     set("nome_empresa", r.nome); set("logr_emp", r.logr); set("num_emp", r.num); set("bairro_emp", r.bairro);
     set("cep_emp", r.cep && V.soDigitos(r.cep).replace(/(\d{5})(\d{3})/, "$1-$2")); set("uf_emp", r.uf);
     const muns = await base("municipios");
+    if (cnpjAtual() !== d) return;
     const m = muns && muns.find(x => V.soDigitos(x[0]) && x[2] === r.uf && x[1].normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase() === String(r.mun || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase());
     if (m) { set("mun_emp", `${m[1]} – ${m[2]} (${m[0]})`); set("ibge_emp", m[0]); } else set("mun_emp", r.mun);
-    const cn = await cnaeSinan(r.cnae); if (cn) set("cnae", cn);
+    const cn = await cnaeSinan(r.cnae);
+    if (cnpjAtual() !== d) return;
+    if (cn) set("cnae", cn);
     // Sem correspondência automática: opções do CNAE para escolher (como na versão anterior)
     document.getElementById("opcoes-cnae")?.remove();
     let msgCnae = "";
     if (!cn) { const cand = await cnaeCandidatos(r.cnae), cc = campo("cnae");
+      if (cnpjAtual() !== d) return;
       if (cand.length && cc) { msgCnae = " Escolha o CNAE na lista.";
         const box = document.createElement("div"); box.id = "opcoes-cnae"; box.className = "visat-lista-apoio"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Correspondências CNAE para conferir");
         const pp = document.createElement("p"); pp.textContent = "Escolha a atividade:"; pp.style.margin = "0"; box.append(pp);
@@ -219,7 +235,7 @@
         cc.closest("label").after(box); box.style.gridColumn = "1 / -1"; } }
     // Base local: complementa com a Receita (BrasilAPI) as atividades secundárias, o telefone e a situação cadastral
     if (fonte !== "Receita Federal (BrasilAPI)") fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`).then(x => x.ok ? x.json() : null).then(j => {
-      if (!j || V.soDigitos(doc.value) !== d) return;
+      if (!j || cnpjAtual() !== d) return;
       r.secundarios = (j.cnaes_secundarios || []).map(x => [String(x.codigo), x.descricao]).filter(x => x[0] !== "0");
       if (j.descricao_situacao_cadastral) { const c = campo("situacao_cad"); if (c) { c.value = j.descricao_situacao_cadastral.charAt(0) + j.descricao_situacao_cadastral.slice(1).toLowerCase(); c.closest("label").classList.remove("oculto"); } }
       const tel = campo("tel_emp"), t = V.soDigitos(j.ddd_telefone_1 || ""); if (tel && !tel.value && t.length >= 10) { tel.value = t; tel.dispatchEvent(new Event("input", { bubbles: true })); tel.dispatchEvent(new Event("blur")); }
@@ -233,9 +249,12 @@
         sec.closest("label").classList.toggle("oculto", sec.options.length < 2);
         sec.onchange = () => { if (sec.value) { const c = campo("cnae"); c.value = sec.value; document.getElementById("opcoes-cnae")?.remove(); } }; } }
     await secundarias(r.secundarios);
+    if (cnpjAtual() !== d) return;
     avisar(doc, `Empresa identificada (${fonte})${r.tipo ? " · " + r.tipo : ""}${r.situacao && r.situacao !== "ATIVA" ? " · situação: " + r.situacao : ""}.${msgCnae}`);
-    setTimeout(() => avisar(doc, ""), 6000);
-  });
+    setTimeout(() => { if (cnpjAtual() === d) avisar(doc, ""); }, 6000);
+  }
+  doc?.addEventListener("blur", preencherEmpregador);
+  doc?.addEventListener("visat:empresa-selecionada", preencherEmpregador);
 
   // 9. Confirmações curtas da unidade e do município (somem após 2,5 s)
   ["unidade", "mun_res", "mun_emp", "mun_ocor"].forEach(n => { const c = campo(n); if (c) c.addEventListener("change", () => {
@@ -261,7 +280,8 @@
     cep_emp: "cepEmp", bairro_emp: "bairroEmp", logr_emp: "endEmp", num_emp: "numEmp",
     cnpj_principal: "cnpjPrincipal", nome_principal: "empresaPrincipal", cnae_principal: "cnaePrincipal" };
   Object.entries(CHAVES).forEach(([n, k]) => { const c = campo(n); if (c) { c.dataset.key = k; c.setAttribute("autocomplete", "visat-sem-preenchimento"); } });
-  ["doc_empresa", "cnpj_principal"].forEach(n => { const c = campo(n); if (c) c.addEventListener("visat:empresa-selecionada", () => c.dispatchEvent(new Event("blur"))); });
+  const cnpjPrincipal = campo("cnpj_principal");
+  cnpjPrincipal?.addEventListener("visat:empresa-selecionada", () => cnpjPrincipal.dispatchEvent(new Event("blur")));
 
   // 2. CEP pelo endereço (ViaCEP): sugestões de rua ao digitar o logradouro; escolher preenche rua, bairro e CEP
   [["res", "logr_res"]].forEach(([s, n]) => {

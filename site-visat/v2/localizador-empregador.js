@@ -433,7 +433,8 @@
     if (end.length) f.end = end;
     var num = norm(c.num && c.num.value);
     if (num) f.num = num;
-    var mun = norm(String(c.mun && c.mun.value || '').split('/')[0]);
+    var municipio = String(c.mun?.value || '').replace(/\s*\(\d{6,7}\)\s*$/, '');
+    var mun = norm(municipio.replace(/\s*(?:\/|[–—]|\s-\s)\s*[A-Z]{2}\s*$/i, ''));
     if (mun.length >= 3) f.mun = mun;
     if (c.uf?.value) f.uf = norm(c.uf.value);
     return f;
@@ -738,7 +739,7 @@
         b.append(el('span', 'visat-loc-linha', [tipo, titulo(r.ba), [regiao.get(norm(r.mu)) || titulo(r.mu), r.uf].filter(Boolean).join(' – '), fmtCnpj(r.c)].filter(Boolean).join(' · ')));
         b.addEventListener('pointerdown', ev => ev.preventDefault());
         b.addEventListener('click', () => {
-          if (escolherCnpj(r.c, titulo(r.rs || r.nf)) && r.ba)
+          if (escolherCnpj(r.c, titulo(r.rs || r.nf), r) && r.ba)
             c.cnpj.dispatchEvent(new CustomEvent('visat:bairro-sugerido', { detail: r.ba }));
         });
         return b;
@@ -800,7 +801,7 @@
       mais.textContent = 'Mostrar mais (' + Math.min(MAX_LISTA, res.length - limite) + ' de ' + (res.length - limite).toLocaleString('pt-BR') + ' restantes)';
     }
 
-    function escolherCnpj(cnpj, nome) {
+    function escolherCnpj(cnpj, nome, cadastro) {
       var atual = normalizarCnpj(c.cnpj.value);
       if (atual && !cnpj.startsWith(atual)) {
         avisoMunicipio.textContent = 'Confira o CNPJ já informado antes de selecionar outra empresa.';
@@ -811,7 +812,7 @@
         escolhido = cnpj;
         if (nomeRegistro && nome) escrever(nomeRegistro, nome);
         escrever(c.cnpj, fmtCnpj(cnpj));
-        c.cnpj.dispatchEvent(new Event('visat:empresa-selecionada'));
+        c.cnpj.dispatchEvent(new CustomEvent('visat:empresa-selecionada', { detail: cadastro }));
       } finally {
         aplicando = false;
       }
