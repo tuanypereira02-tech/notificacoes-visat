@@ -576,6 +576,13 @@
     botoesPesquisa.append(ampliar, manual);
     pesquisaExterna.append(orientacao, botoesPesquisa, acoesExternas, fonte, avisoCopia);
     if (c.nome) c.nome.after(pesquisaExterna);
+    if (!principal && !buscaUnificada && c.cnpj.name === 'doc_empresa') {
+      const controles = el('div', 'visat-loc-pesquisa-externa');
+      controles.append(manual);
+      pesquisaExterna.after(controles);
+      manual.setAttribute('aria-pressed', 'false');
+    }
+    const emModoManual = () => c.cnpj.dataset.preenchimentoManual === '1';
     let consultaBrasil = null, empresasBrasil = null;
     function cancelarBrasil() {
       consultaBrasil?.abort();
@@ -586,7 +593,16 @@
     manual.addEventListener('click', () => {
       fecharSugestoes();
       limparLista();
-      (buscaUnificada || c.cnpj).focus();
+      if (!manual.hasAttribute('aria-pressed')) {
+        (buscaUnificada || c.cnpj).focus();
+        return;
+      }
+      const ativo = !emModoManual();
+      c.cnpj.dataset.preenchimentoManual = ativo ? '1' : '0';
+      manual.setAttribute('aria-pressed', String(ativo));
+      manual.textContent = ativo ? 'Voltar à busca automática' : 'Preencher manualmente';
+      c.cnpj.dispatchEvent(new Event('visat:modo-empregador'));
+      c.nome.focus();
     });
     ampliar.addEventListener('click', async () => {
       const nome = c.nome.value.trim();
@@ -670,7 +686,7 @@
     }
 
     function atualizar(evento) {
-      if (aplicando) return;
+      if (aplicando || emModoManual()) return;
       cancelarBrasil();
       if (evento?.isTrusted && evento.type === 'input') {
         limite = MAX_LISTA;
@@ -684,6 +700,7 @@
     }
 
     async function executar() {
+      if (emModoManual()) return;
       var consulta = ++revisao;
       var f = lerFiltros(c);
       if (escolhido && normalizarCnpj(c.cnpj.value) === escolhido) return;
@@ -943,6 +960,7 @@
     // Carrega a base ao primeiro foco no bloco, antes da digitação.
     c.cnpj.addEventListener('focus', garantirBase, { once: true });
     if (c.nome) c.nome.addEventListener('focus', function () {
+      if (emModoManual()) return;
       carregarReceita('indice.json').catch(() => {});
       carregarPrioridade();
       if (c.nome.value.trim() || c.mun?.value && c.cnae?.value || principal && c.cnae?.value) {

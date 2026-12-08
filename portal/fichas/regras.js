@@ -183,11 +183,50 @@
     return r && tab ? r.codigos.map(c => tab.classes.find(x => x[0] === c)).filter(Boolean).map(l => `${window.VisatFrase(l[2])} (${l[0]})`) : [];
   }
   const doc = campo("doc_empresa");
+  let revisaoEmpregador = 0;
+  const chavesEmpregador = ["nome_empresa", "doc_empresa", "mun_emp"];
+
+  function limparEmpregador(exceto) {
+    revisaoEmpregador++;
+    for (const nome of [...chavesEmpregador, "cnae", "cnae_sec", "situacao_cad", "matriz_filial",
+      "cep_emp", "bairro_emp", "logr_emp", "num_emp", "tel_emp", "uf_emp", "ibge_emp", "terceirizada"]) {
+      const controle = campo(nome);
+      if (!controle || controle === exceto) continue;
+      controle.value = "";
+      delete controle.dataset.codigo;
+      controle.classList.remove("invalido");
+      const rotulo = controle.closest("label");
+      for (const aviso of rotulo.querySelectorAll(".msg-campo, .aviso-auto")) aviso.textContent = "";
+      if (["cnae_sec", "situacao_cad", "matriz_filial"].includes(nome)) rotulo.classList.add("oculto");
+    }
+    if (campo("cnae_sec")) campo("cnae_sec").replaceChildren(new Option("Usar se a atividade da pessoa for outra", ""));
+    document.getElementById("opcoes-cnae")?.remove();
+    campo("terceirizada")?.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  chavesEmpregador.forEach(nome => {
+    const controle = campo(nome);
+    if (!controle) return;
+    const normalizar = valor => nome === "doc_empresa" ? valor.replace(/[.\s/\-]/g, "").toUpperCase() : valor.trim();
+    let original = "";
+    controle.addEventListener("focus", () => { original = normalizar(controle.value); });
+    function aoEditar() {
+      if (!original || normalizar(controle.value) === original) return;
+      original = "";
+      limparEmpregador(controle);
+    }
+    controle.addEventListener("input", e => { if (e.isTrusted) aoEditar(); });
+    controle.addEventListener("visat:sugestao-selecionada", aoEditar);
+  });
+
+  doc?.addEventListener("visat:modo-empregador", () => { revisaoEmpregador++; avisar(doc, ""); });
   async function preencherEmpregador(evento) {
     const cnpjAtual = () => doc.value.toUpperCase().replace(/[.\s/\-]/g, "");
     const d = cnpjAtual();
+    const revisao = ++revisaoEmpregador;
+    const continua = () => revisao === revisaoEmpregador && cnpjAtual() === d && doc.dataset.preenchimentoManual !== "1";
     avisar(doc, "");
-    if (!V.cnpjValido(d)) return;
+    if (doc.dataset.preenchimentoManual === "1" || !V.cnpjValido(d)) return;
     avisar(doc, "Consultando…");
     let r = null, fonte = "";
     const cadastro = evento.detail?.c === d ? evento.detail : null;
@@ -210,23 +249,23 @@
         num: j.numero, bairro: j.bairro, cep: j.cep, uf: j.uf, mun: j.municipio, tipo: j.identificador_matriz_filial === 1 ? "Matriz" : "Filial", situacao: j.descricao_situacao_cadastral,
         secundarios: (j.cnaes_secundarios || []).map(x => [String(x.codigo), x.descricao]).filter(x => x[0] !== "0") }; fonte = "Receita Federal (BrasilAPI)"; }
     } catch (_) {}
-    if (cnpjAtual() !== d) return;
+    if (!continua()) return;
     if (!r) { avisar(doc, "CNPJ não encontrado nas bases. Preencha os dados da empresa."); return; }
     const set = (n, v) => { const c = campo(n); if (c && v) { c.value = v; c.dispatchEvent(new Event("input", { bubbles: true })); } };
     set("nome_empresa", r.nome); set("logr_emp", r.logr); set("num_emp", r.num); set("bairro_emp", r.bairro);
     set("cep_emp", r.cep && V.soDigitos(r.cep).replace(/(\d{5})(\d{3})/, "$1-$2")); set("uf_emp", r.uf);
     const muns = await base("municipios");
-    if (cnpjAtual() !== d) return;
+    if (!continua()) return;
     const m = muns && muns.find(x => V.soDigitos(x[0]) && x[2] === r.uf && x[1].normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase() === String(r.mun || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase());
     if (m) { set("mun_emp", `${m[1]} – ${m[2]} (${m[0]})`); set("ibge_emp", m[0]); } else set("mun_emp", r.mun);
     const cn = await cnaeSinan(r.cnae);
-    if (cnpjAtual() !== d) return;
+    if (!continua()) return;
     if (cn) set("cnae", cn);
     // Sem correspondência automática: opções do CNAE para escolher (como na versão anterior)
     document.getElementById("opcoes-cnae")?.remove();
     let msgCnae = "";
     if (!cn) { const cand = await cnaeCandidatos(r.cnae), cc = campo("cnae");
-      if (cnpjAtual() !== d) return;
+      if (!continua()) return;
       if (cand.length && cc) { msgCnae = " Escolha o CNAE na lista.";
         const box = document.createElement("div"); box.id = "opcoes-cnae"; box.className = "visat-lista-apoio"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Correspondências CNAE para conferir");
         const pp = document.createElement("p"); pp.textContent = "Escolha a atividade:"; pp.style.margin = "0"; box.append(pp);
@@ -235,7 +274,7 @@
         cc.closest("label").after(box); box.style.gridColumn = "1 / -1"; } }
     // Base local: complementa com a Receita (BrasilAPI) as atividades secundárias, o telefone e a situação cadastral
     if (fonte !== "Receita Federal (BrasilAPI)") fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`).then(x => x.ok ? x.json() : null).then(j => {
-      if (!j || cnpjAtual() !== d) return;
+      if (!j || !continua()) return;
       r.secundarios = (j.cnaes_secundarios || []).map(x => [String(x.codigo), x.descricao]).filter(x => x[0] !== "0");
       if (j.descricao_situacao_cadastral) { const c = campo("situacao_cad"); if (c) { c.value = j.descricao_situacao_cadastral.charAt(0) + j.descricao_situacao_cadastral.slice(1).toLowerCase(); c.closest("label").classList.remove("oculto"); } }
       const tel = campo("tel_emp"), t = V.soDigitos(j.ddd_telefone_1 || ""); if (tel && !tel.value && t.length >= 10) { tel.value = t; tel.dispatchEvent(new Event("input", { bubbles: true })); tel.dispatchEvent(new Event("blur")); }
@@ -245,13 +284,13 @@
     mostrar("situacao_cad", r.situacao ? r.situacao.charAt(0) + r.situacao.slice(1).toLowerCase() : ""); mostrar("matriz_filial", r.tipo === "Matriz" || r.tipo === "1" ? "Matriz" : r.tipo === "Filial" || r.tipo === "2" ? "Filial" : r.tipo);
     async function secundarias(lista) { const sec = campo("cnae_sec");
       if (sec) { sec.replaceChildren(new Option("Usar se a atividade da pessoa for outra", ""));
-        for (const [cod] of lista || []) { const s = await cnaeSinan(cod); if (s && ![...sec.options].some(o => o.value === s)) sec.append(new Option(s, s)); }
+        for (const [cod] of lista || []) { const s = await cnaeSinan(cod); if (!continua()) return; if (s && ![...sec.options].some(o => o.value === s)) sec.append(new Option(s, s)); }
         sec.closest("label").classList.toggle("oculto", sec.options.length < 2);
         sec.onchange = () => { if (sec.value) { const c = campo("cnae"); c.value = sec.value; document.getElementById("opcoes-cnae")?.remove(); } }; } }
     await secundarias(r.secundarios);
-    if (cnpjAtual() !== d) return;
+    if (!continua()) return;
     avisar(doc, `Empresa identificada (${fonte})${r.tipo ? " · " + r.tipo : ""}${r.situacao && r.situacao !== "ATIVA" ? " · situação: " + r.situacao : ""}.${msgCnae}`);
-    setTimeout(() => { if (cnpjAtual() === d) avisar(doc, ""); }, 6000);
+    setTimeout(() => { if (continua()) avisar(doc, ""); }, 6000);
   }
   doc?.addEventListener("blur", preencherEmpregador);
   doc?.addEventListener("visat:empresa-selecionada", preencherEmpregador);
@@ -404,7 +443,13 @@
       inp.after(botao);
     }
     mostrar(false);
-    const escolher = li => { inp.value = li.dataset.valor; fechar(); inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); };
+    const escolher = li => {
+      inp.value = li.dataset.valor;
+      fechar();
+      inp.dispatchEvent(new Event("visat:sugestao-selecionada"));
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+    };
     const desenhar = () => {
       const ops = [...dl.options].map(o => o.value).filter(Boolean);
       ul.replaceChildren(...ops.map((v, i) => { const li = document.createElement("li"); li.setAttribute("role", "option"); li.id = `${inp.name}-op-${i}`;

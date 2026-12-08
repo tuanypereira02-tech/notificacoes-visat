@@ -321,10 +321,13 @@
   // ---------------- CNPJ (base VISAT) e CEP (ViaCEP) ----------------
   form.addEventListener("focusout", async e => {
     const inp = e.target;
-    if (inp.dataset.cep && V.soDigitos(inp.value).length === 8) {
+    const s = inp.dataset.cep;
+    const cep = V.soDigitos(inp.value);
+    const manual = () => s === "emp" && form.elements.doc_empresa?.dataset.preenchimentoManual === "1";
+    if (s && cep.length === 8 && !manual()) {
       try {
-        const r = await (await fetch(`https://viacep.com.br/ws/${V.soDigitos(inp.value)}/json/`)).json();
-        if (!r.erro) { const s = inp.dataset.cep, set = (n, v) => { const c = form.elements[`${n}_${s}`]; if (c && !c.value && v) c.value = v; };
+        const r = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
+        if (!r.erro && V.soDigitos(inp.value) === cep && !manual()) { const set = (n, v) => { const c = form.elements[`${n}_${s}`]; if (c && !c.value && v) c.value = v; };
           set("uf", r.uf); set("mun", r.localidade); set("ibge", (r.ibge || "").slice(0, 6)); set("bairro", r.bairro); set("logr", r.logradouro); }
       } catch (_) {}
     }
