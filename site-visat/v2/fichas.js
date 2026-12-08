@@ -54,7 +54,6 @@
   ]};
 
   const empresa = { titulo: "Empresa contratante", campos: [
-    C("busca_empresa", "Localizar empresa (nome, bairro, rua ou CEP)", "txt", { larg: 12, localizador: true }),
     C("doc_empresa", "CNPJ ou CPF", "txt", { regra: "cpfcnpj", num: true, max: 18, larg: 4, cnpj: true }),
     C("nome_empresa", "Nome da empresa ou empregador", "txt", { larg: 8 }),
     C("cnae", "Atividade econômica (CNAE)", "lista", { base: "cnae", larg: 6 }),
