@@ -81,7 +81,7 @@
     C("cnae_principal", "CNAE", "lista", { base: "cnae", larg: 3 })
   ]};
 
-  const evolucaoDRT = C("evolucao", "Evolução", "chips1", { op: ["Cura", "Cura não confirmada", "Incapacidade temporária", "Incapacidade permanente parcial", "Incapacidade permanente total", "Óbito por doença relacionada ao trabalho", "Óbito por outra causa", "Outro", "Ignorado"], larg: 12 });
+  const evolucaoDRT = C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Cura", "Cura não confirmada", "Incapacidade temporária", "Incapacidade permanente parcial", "Incapacidade permanente total", "Óbito por doença relacionada ao trabalho", "Óbito por outra causa", "Outro", "Ignorado"], larg: 12 });
   const seObito = C("dt_obito", "Se óbito, data", "data", { larg: 3, seInicio: ["evolucao", "Óbito"] });
   const cat = C("cat", "CAT emitida?", "chips1", { op: SNNI, larg: 6 });
   const cias = C("cias", "CIAS emitida? (estatutário da PMF)", "sel", { op: SNNI, larg: 6, seEm: ["situacao", ["Servidor público estatutário", "Ignorado"]] });
@@ -103,7 +103,7 @@
     outro("conduta_outro", esp, "conduta", ult)
   ];
   const tabaco = [
-    C("fumo", "Tabagismo", "chips1", { op: ["Sim", "Não", "Ex-fumante", "Ignorado"], larg: 6 }),
+    C("fumo", "Tabagismo", "chips1", { botoes: true, op: ["Sim", "Não", "Ex-fumante", "Ignorado"], larg: 6 }),
     C("tempo_fumo", "Tempo exposição ao tabaco", "tempo", { larg: 6, seEm: ["fumo", ["Sim", "Ex-fumante"]] })
   ];
   const datasDRT = [C("dt_sintomas", "Data primeiros sintomas", "data", { larg: 3 }), C("dt_evento", "Data diagnóstico", "data", { obrig: true, larg: 3 })];
@@ -140,7 +140,7 @@
       C("cid_causa", "CID-10 da causa", "cid", { at: "causa", obrig: true, larg: 6 })
     ]},
     { titulo: "A lesão", campos: [
-      C("partes", "Parte do corpo atingida", "marcar", { op: ["Olho", "Cabeça", "Pescoço", "Tórax", "Abdome", "Mão", "Membro superior", "Membro inferior", "Pé", "Todo o corpo", "Outro", "Ignorado"], max: 3, larg: 12 }),
+      C("partes", "Parte do corpo atingida", "chips1", { botoes: true, op: ["Olho", "Cabeça", "Pescoço", "Tórax", "Abdome", "Mão", "Membro superior", "Membro inferior", "Pé", "Todo o corpo", "Outro", "Ignorado"], larg: 12 }),
       outro("partes_outro", "Outra parte do corpo", "partes"),
       regime
     ]},
@@ -148,8 +148,8 @@
       C("fatores", "Fatores que contribuíram", "marcar", { op: ["Falta de EPI", "EPI inadequado", "Falta de treinamento", "Manutenção deficiente", "Ritmo ou pressão por produtividade", "Organização do trabalho", "Falta de sinalização", "Outro"], larg: 12 })
     ]},
     { titulo: "Fechamento", campos: obito
-      ? [C("evolucao", "Evolução", "chips1", { op: ["Óbito por acidente de trabalho"], valor: "Óbito por acidente de trabalho", larg: 12 }), cat, cias, descricao("Descrição sumária do acidente e observações")]
-      : [C("evolucao", "Evolução", "chips1", { op: ["Cura", "Incapacidade temporária", "Incapacidade parcial permanente", "Incapacidade total permanente", "Óbito por acidente de trabalho", "Óbito por outras causas", "Outro", "Ignorado"], larg: 12 }), cat, cias, descricao("Descrição sumária do acidente e observações")] }
+      ? [C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Óbito por acidente de trabalho"], valor: "Óbito por acidente de trabalho", larg: 12 }), cat, cias, descricao("Descrição sumária do acidente e observações")]
+      : [C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Cura", "Incapacidade temporária", "Incapacidade parcial permanente", "Incapacidade total permanente", "Óbito por acidente de trabalho", "Óbito por outras causas", "Outro", "Ignorado"], larg: 12 }), cat, cias, descricao("Descrição sumária do acidente e observações")] }
   ];
   F.at = { titulo: "Acidente de trabalho", cid: "Y96", blocos: acidente(false) };
   F.obito = { titulo: "Óbito por acidente de trabalho", cid: "Y96", blocos: acidente(true) };
@@ -164,9 +164,9 @@
       outro("tipo_exp_outro", "Especifique o tipo de exposição", "tipo_exp", "Outros"),
       C("hora_acidente", "Hora acidente", "hora", { larg: 3 }),
       C("local", "Local ocorrência", "chips1", { op: ["Instalações do contratante", "Via pública", "Instalações de terceiros", "Domicílio próprio", "Ignorado"], larg: 12 }),
-      C("material", "Material orgânico", "chips1", { op: ["Sangue", "Líquor", "Líquido pleural", "Líquido ascítico", "Líquido amniótico", "Fluido com sangue", "Soro/plasma", "Outros", "Ignorado"], larg: 12 }),
+      C("material", "Material orgânico", "chips1", { botoes: true, op: ["Sangue", "Líquor", "Líquido pleural", "Líquido ascítico", "Líquido amniótico", "Fluido com sangue", "Soro/plasma", "Outros", "Ignorado"], larg: 12 }),
       outro("material_outro", "Especifique o material orgânico", "material", "Outros"),
-      C("agente", "Agente", "chips1", { op: ["Agulha com lúmen", "Agulha sem lúmen/maciça", "Intracath", "Vidros", "Lâmina/lanceta", "Outros", "Ignorado"], larg: 12 }),
+      C("agente", "Agente", "chips1", { botoes: true, op: ["Agulha com lúmen", "Agulha sem lúmen/maciça", "Intracath", "Vidros", "Lâmina/lanceta", "Outros", "Ignorado"], larg: 12 }),
       outro("agente_outro", "Especifique o agente", "agente", "Outros"),
       C("circunstancia", "Circunstância", "sel", { op: ["Administração de medicação endovenosa", "Administração de medicação subcutânea", "Administração de medicação intramuscular", "Administração de medicação intradérmica", "Punção venosa/arterial para coleta de sangue", "Punção venosa/arterial não especificada", "Descarte inadequado de material perfurocortante em saco de lixo", "Descarte inadequado de material perfurocortante em bancada, cama, chão etc.", "Lavanderia", "Lavagem de material", "Manipulação de caixa com material perfurocortante", "Procedimento cirúrgico", "Procedimento odontológico", "Procedimento laboratorial", "Dextro", "Reencape", "Outros", "Ignorado"], larg: 12 }),
       C("circunstancia_outro", "Especifique a circunstância", "txt", { larg: 12, se: ["circunstancia", "Outros"] })
@@ -191,7 +191,7 @@
       outro("arv_outro", "Outro esquema de ARV (especificar)", "conduta_bio", "Outro esquema de ARV")
     ]},
     { titulo: "Fechamento", campos: [
-      C("evolucao", "Evolução", "chips1", { op: ["Alta com conversão sorológica", "Alta sem conversão sorológica", "Alta paciente fonte negativo", "Abandono", "Óbito por acidente com material biológico", "Óbito por outra causa", "Ignorado"], larg: 12 }),
+      C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Alta com conversão sorológica", "Alta sem conversão sorológica", "Alta paciente fonte negativo", "Abandono", "Óbito por acidente com material biológico", "Óbito por outra causa", "Ignorado"], larg: 12 }),
       C("virus", "Vírus da conversão sorológica", "txt", { larg: 6, se: ["evolucao", "Alta com conversão sorológica"] }),
       seObito, cat, cias, descricao()
     ]}
@@ -240,7 +240,7 @@
 
   F.dermatose = { titulo: "Dermatoses ocupacionais", cid: "L98.9", blocos: [gerais(datasDRT, cidDRT("dermatose")), ...comuns(false),
     { titulo: "A dermatose", campos: [
-      C("agente_derm", "Agente causador principal", "chips1", { op: ["Cimento", "Borracha", "Plástico", "Solventes orgânicos", "Graxas", "Óleo de corte", "Resinas", "Níquel", "Cosméticos", "Madeiras", "Cromo", "Outros"], larg: 12 }),
+      C("agente_derm", "Agente causador principal", "chips1", { botoes: true, op: ["Cimento", "Borracha", "Plástico", "Solventes orgânicos", "Graxas", "Óleo de corte", "Resinas", "Níquel", "Cosméticos", "Madeiras", "Cromo", "Outros"], larg: 12 }),
       outro("agente_outro", "Especifique o agente", "agente_derm", "Outros"),
       C("local_lesao", "Localização lesão", "marcar", { op: ["Mão", "Membro superior", "Cabeça", "Pescoço", "Tórax", "Abdome", "Membro inferior", "Pé", "Todo o corpo", "Outro"], larg: 12 }),
       outro("local_lesao_outro", "Especifique a localização", "local_lesao"),
@@ -254,22 +254,22 @@
     { titulo: "Agentes de exposição", campos: [
       C("vinculos", "Exposição em mais de um vínculo?", "chips1", { op: SNI, larg: 6 }),
       C("vinculos_quais", "Especificar", "txt", { larg: 6, se: ["vinculos", "Sim"] }),
-      C("agentes_pneumo", "Agente de exposição", "marcar", { op: ["Sílica", "Asbesto", "Poeiras de carvão mineral", "Poeiras mistas (silicatos, talco)", "Metais duros (cobalto, titânio, tungstênio)", "Poeiras de abrasivos", "Berílio", "Poeiras orgânicas", "Outro", "Ignorado"], larg: 12 }),
+      C("agentes_pneumo", "Agente de exposição", "chips1", { botoes: true, op: ["Sílica", "Asbesto", "Poeiras de carvão mineral", "Poeiras mistas (silicatos, talco)", "Metais duros (cobalto, titânio, tungstênio)", "Poeiras de abrasivos", "Berílio", "Poeiras orgânicas", "Outro", "Ignorado"], larg: 12 }),
       tempoExp(), regime
     ]},
     { titulo: "Confirmação diagnóstica", campos: [
-      C("confirmacao", "Confirmação diagnóstica", "marcar", { op: ["Radiografia de tórax", "Biópsia pulmonar", "Tomografia de tórax de alta resolução", "Outro"], larg: 12 }),
+      C("confirmacao", "Confirmação diagnóstica", "chips1", { botoes: true, op: ["Radiografia de tórax", "Biópsia pulmonar", "Tomografia de tórax de alta resolução", "Outro"], larg: 12 }),
       outro("confirmacao_outro", "Outro exame", "confirmacao"),
       C("funcao_pulm", "Prova de função pulmonar", "chips1", { op: SNI, larg: 6 }),
       C("funcao_res", "Resultado avaliação funcional", "chips1", { op: ["Normal", "Alterada"], larg: 6, se: ["funcao_pulm", "Sim"] }),
       ...tabaco
     ]},
     { titulo: "Agravos e afastamento", campos: [
-      C("agravos_assoc", "Agravos associados", "marcar", { op: ["Limitação crônica ao fluxo aéreo", "Tuberculose", "Câncer", "Tireoidite", "Artrite reumatoide", "Outras", "Ignorado"], larg: 12 }),
+      C("agravos_assoc", "Agravos associados", "chips1", { botoes: true, op: ["Limitação crônica ao fluxo aéreo", "Tuberculose", "Câncer", "Tireoidite", "Artrite reumatoide", "Outras", "Ignorado"], larg: 12 }),
       outro("agravos_outros", "Outras", "agravos_assoc", "Outras"), outrosTrab
     ]},
     { titulo: "Conduta e fechamento", campos: [
-      C("conduta", "Conduta geral", "marcar", { op: ["Nenhum", "Afastamento do agente de risco com mudança de função e/ou posto de trabalho", "Adoção de proteção individual", "Adoção de mudança na organização do trabalho", "Adoção de proteção coletiva", "Afastamento do local de trabalho", "Outro"], larg: 12 }),
+      C("conduta", "Conduta geral", "chips1", { botoes: true, op: ["Nenhum", "Afastamento do agente de risco com mudança de função e/ou posto de trabalho", "Adoção de proteção individual", "Adoção de mudança na organização do trabalho", "Adoção de proteção coletiva", "Afastamento do local de trabalho", "Outro"], larg: 12 }),
       outro("conduta_outro", "Outros", "conduta"), evolucaoDRT, seObito, cat, cias, descricao()
     ]}
   ]};
@@ -283,7 +283,7 @@
     ]},
     { titulo: "Tabagismo e outros trabalhadores", campos: [...tabaco, outrosTrab] },
     { titulo: "Fechamento", campos: [
-      C("evolucao", "Evolução", "chips1", { op: ["Sem evidência da doença (remissão completa)", "Remissão parcial", "Doença estável", "Doença em progressão", "Fora de possibilidade terapêutica", "Óbito por câncer relacionado ao trabalho", "Óbito por outras causas", "Não se aplica", "Ignorado"], larg: 12 }),
+      C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Sem evidência da doença (remissão completa)", "Remissão parcial", "Doença estável", "Doença em progressão", "Fora de possibilidade terapêutica", "Óbito por câncer relacionado ao trabalho", "Óbito por outras causas", "Não se aplica", "Ignorado"], larg: 12 }),
       seObito, cat, cias, descricao()
     ]}
   ]};
