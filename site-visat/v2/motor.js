@@ -112,7 +112,7 @@
   });
 
   // Blocos da ficha: atalhos para cada bloco visível (como nas fichas anteriores)
-  const indice = el("nav", { class: "indice-blocos", "aria-label": "Blocos da ficha" }, el("strong", {}, "Blocos da ficha"));
+  const indice = el("nav", { class: "indice-blocos", "aria-label": "Blocos da ficha" }, el("strong", { class: "indice-titulo" }, "Blocos da ficha"));
   const alternarIndice = el("button", { type: "button", class: "indice-alternar", "aria-expanded": "false" }, "Blocos da ficha");
   alternarIndice.addEventListener("click", () => alternarIndice.setAttribute("aria-expanded", String(alternarIndice.getAttribute("aria-expanded") !== "true")));
   indice.append(alternarIndice);
@@ -123,8 +123,14 @@
       b.addEventListener("click", () => { listaIndice.querySelector("[aria-current]")?.removeAttribute("aria-current"); b.setAttribute("aria-current", "location");
         alternarIndice.setAttribute("aria-expanded", "false"); h.tabIndex = -1; h.focus({ preventScroll: true }); s.scrollIntoView({ block: "start", behavior: "smooth" }); });
       return b; }));
+    listaIndice.firstChild?.setAttribute("aria-current", "location");
   }
-  form.before(indice);
+  const layout = el("div", { class: "ficha-layout" }); form.before(layout); layout.append(indice, form);
+  // Bloco atual marcado durante a rolagem
+  const vistos = new IntersectionObserver(ents => ents.forEach(en => { if (!en.isIntersecting) return;
+    const i = [...form.querySelectorAll("section.bloco")].filter(s => !s.hidden).indexOf(en.target);
+    listaIndice.querySelector("[aria-current]")?.removeAttribute("aria-current"); listaIndice.children[i]?.setAttribute("aria-current", "location"); }), { rootMargin: "-10% 0px -80% 0px" });
+  form.querySelectorAll("section.bloco").forEach(s => vistos.observe(s));
   form.addEventListener("change", () => setTimeout(montarIndice, 0));
   setTimeout(montarIndice, 0);
 
