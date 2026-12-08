@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width,initial-scale=1" name="viewport">
+<title>Notifica VISAT – Ficha Digital</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ficha.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<header class="topo"><div class="topo-interno">
+  <p class="selo">NOTIFICA VISAT – FICHA DIGITAL</p>
+  <h1 id="titulo-agravo"></h1>
+  <p class="cid-agravo" id="cid-agravo"></p>
+</div></header>
+<main class="ficha">
+  <p class="voltar"><a href="como-notificar.html">← Como notificar</a></p>
+  <form id="ficha" novalidate>
+    <div id="avisos" role="alert" aria-live="polite"></div>
+    <div class="acoes">
+      <button type="button" id="btn-previa" class="secundario">Ver prévia em PDF</button>
+      <button type="submit">Finalizar ficha</button>
+    </div>
+  </form>
+  <section id="concluida" hidden class="bloco concluida">
+    <h2>Ficha concluída</h2>
+    <p id="protocolo-texto"></p>
+    <div class="acoes"><button type="button" id="btn-enviar">Enviar por e-mail à VISAT</button></div>
+    <p class="nota">Destino: <span id="destino"></span>. O protocolo segue para o e-mail informado por quem notifica.</p>
+  </section>
+</main>
+<footer class="rodape"><p>VISAT · Vigilância em Saúde do Trabalhador · SMS Florianópolis</p></footer>
+<script src="config.js"></script>
+<script src="validacoes.js"></script>
+<script src="fichas.js"></script>
+<script src="motor.js"></script>
+</body>
+</html>
