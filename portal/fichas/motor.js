@@ -30,12 +30,14 @@
     return BASES[nome];
   };
   // Converte cada base em pares [código, descrição]
+  const frase = s => { const t = String(s || "").toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  window.VisatFrase = frase;
   const PARES = {
     cnes: b => b.map(r => [r[0], r[1]]),
     cnesrede: b => b.map(r => [r[0], String(r[1]).split(" · ")[0]]),
     municipios: b => b.map(r => [r[0], `${r[1]} – ${r[2]}`]),
     cbo: b => b.ocupacoes,
-    cnae: b => b.classes.map(r => [r[0], r[2]])
+    cnae: b => b.classes.map(r => [r[0], frase(r[2])])
   };
 
   // ---------------- Montagem ----------------
@@ -169,7 +171,7 @@
           const ja = new Set(rede.map(x => x[0])); pares = rede.concat(pares.filter(x => !ja.has(x[0])));
         }
       }
-      let t = normal(inp.value); if (t.length < 2) { dl.replaceChildren(); return; }
+      let t = normal(inp.dataset.busca || inp.value); delete inp.dataset.busca; if (t.length < 2) { dl.replaceChildren(); return; }
       if (inp.dataset.base === "cnes") t = t.replace(/^(centro de saude|posto de saude|unidade basica de saude|ubs)\b/, "cs");
       // Busca pelo início das palavras (ex.: "ner" → NEREU RAMOS), com os resultados que começam pelo termo primeiro
       const termos = t.split(/\s+/).filter(Boolean);
@@ -201,19 +203,21 @@
     if (!cod) return;
     const lista = await listaCid(tipo);
     const r = lista.find(x => x.c === cod);
+    const completar = d => { if (d && !inp.value.toUpperCase().startsWith(cod + " ")) inp.value = `${cod} ${d}`; };
     if (tipo === "causa" || tipo === "lesao") {
       inp.dataset.cidOk = r ? "1" : "";
-      info.textContent = r ? r.d : "Código não encontrado na CID-10 para este campo.";
+      if (r) completar(r.d);
+      info.textContent = r ? "" : "Código não encontrado na CID-10 para este campo.";
       return;
     }
-    if (tipo === "livre") { inp.dataset.cidOk = "1"; info.textContent = r ? r.d : ""; return; }
+    if (tipo === "livre") { inp.dataset.cidOk = "1"; if (r) completar(r.d); info.textContent = ""; return; }
     const b = BASES.ciddrt, faixas = b.fichas[tipo].faixas;
     const noEscopo = faixas.some(([i, f]) => faixa(cod, i, f));
     if (!noEscopo) { info.textContent = `CID fora do escopo desta ficha (${faixas.map(f => f[0] === f[1] ? f[0] : f.join("–")).join(", ")}).`; return; }
-    inp.dataset.cidOk = "1";
+    inp.dataset.cidOk = "1"; if (r) completar(r.d);
     if (r && r.l) {
       const ag = (r.a || []).map(i => b.agentes[i]).slice(0, 3).join("; ");
-      info.textContent = `${r.d} · Consta da LDRT (cap. ${r.cap}, p. ${r.p})${ag ? " · Agentes: " + ag : ""}`;
+      info.textContent = `Consta da LDRT (cap. ${r.cap}, p. ${r.p})${ag ? " · Agentes: " + ag : ""}`;
     } else info.textContent = `${r ? r.d + " · " : ""}Atenção: CID do escopo, mas fora da LDRT.`;
   }
   const checarEMarcar = async inp => { await checarCid(inp); marcar(inp, erroDoCampo(inp)); };
@@ -261,6 +265,8 @@
     if (m) m.textContent = msg;
   }
   form.addEventListener("focusout", e => { if (e.target.matches("input,select,textarea")) { mascarar(e.target); setTimeout(() => marcar(e.target, erroDoCampo(e.target)), 50); } });
+  form.addEventListener("input", e => { if (e.target.classList.contains("invalido")) marcar(e.target, erroDoCampo(e.target)); }, true);
+  form.addEventListener("change", e => { const t = e.target; if (t.dataset && t.dataset.alvo) setTimeout(() => { const c = form.elements[t.dataset.alvo]; if (c) marcar(c, erroDoCampo(c)); marcar(t, erroDoCampo(t)); }, 0); });
 
   form.querySelectorAll('input[type=date]').forEach(d => { d.min = "1900-01-01"; d.max = hojeLocal(); });
   function datas() {

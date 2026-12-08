@@ -13,8 +13,8 @@
     C("dt_notificacao", "Data notificação", "data", { obrig: true, larg: 3, hoje: true }),
     ...datas,
     C("mun_notif", "Município / UF notificação", "lista", { base: "municipios", obrig: true, larg: 3, valor: "Florianópolis – SC (420540)" }),
-    C("unidade", "Serviço notificador", "lista", { base: "cnes", obrig: true, larg: 6, alvo: "cnes" }),
-    C("cnes", "Código unidade (CNES)", "txt", { obrig: true, larg: 3, regra: "cnes", num: true, max: 7 }),
+    C("unidade", "Serviço notificador", "lista", { base: "cnes", obrig: true, larg: 9, alvo: "cnes" }),
+    C("cnes", "Código unidade (CNES)", "txt", { obrig: true, larg: 3, regra: "cnes", num: true, max: 7, oculto: true }),
     ...(cidCaso ? [cidCaso] : [])
   ]});
 
@@ -61,8 +61,8 @@
     C("nome_empresa", "Nome da empresa ou empregador", "txt", { larg: 6, placeholder: "Nome fantasia ou razão social" }),
     C("doc_empresa", "CNPJ ou CPF", "txt", { regra: "documento", num: true, max: 18, larg: 3 }),
     C("tipo_doc", "Tipo de documento", "sel", { op: ["CNPJ", "CPF (empregador pessoa física)", "Cadastro do empregador"], larg: 3, valor: "CNPJ" }),
-    C("cnae", "Atividade Econômica (CNAE)", "lista", { base: "cnae", larg: 6 }),
-    C("cnae_sec", "Atividades secundárias do CNPJ", "sel", { op: [], larg: 6, vazio: "Usar se a atividade da pessoa for outra", somenteTela: true, oculto: true }),
+    C("cnae", "Atividade Econômica (CNAE)", "lista", { base: "cnae", larg: 12 }),
+    C("cnae_sec", "Atividades secundárias do CNPJ", "sel", { op: [], larg: 12, vazio: "Usar se a atividade da pessoa for outra", somenteTela: true, oculto: true }),
     C("situacao_cad", "Situação cadastral", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
     C("matriz_filial", "Matriz ou filial", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
     C("cep_emp", "CEP", "txt", { cep: "emp", num: true, max: 9, larg: 2 }),
@@ -128,8 +128,8 @@
       C("atendimento", "Atendimento médico?", "sel", { op: SNI, obrig: true, larg: 4 }),
       C("dt_atendimento", "Data atendimento médico", "data", { larg: 3, se: ["atendimento", "Sim"] }),
       C("mun_atend", "Município / UF atendimento", "lista", { base: "municipios", larg: 4, se: ["atendimento", "Sim"] }),
-      C("us_atendimento", "Estabelecimento atendimento", "lista", { base: "cnes", larg: 5, alvo: "cnes_atend", se: ["atendimento", "Sim"] }),
-      C("cnes_atend", "Código CNES estabelecimento", "txt", { num: true, max: 7, larg: 3, se: ["atendimento", "Sim"] })
+      C("us_atendimento", "Estabelecimento atendimento", "lista", { base: "cnes", larg: 8, alvo: "cnes_atend", se: ["atendimento", "Sim"] }),
+      C("cnes_atend", "Código CNES estabelecimento", "txt", { num: true, max: 7, larg: 3, oculto: true })
     ]},
     { titulo: "Como ocorreu", campos: [
       C("como", "Forma", "chips1", { op: [], causas: true, larg: 12 }),
