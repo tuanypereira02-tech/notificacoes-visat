@@ -103,6 +103,7 @@ html.visat-inicio .apresentacao::before {
   border-radius: inherit;
   pointer-events: none;
   background: url("inicio-visat-epi-horizontal-hd.webp") right top / 100% auto no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 30%);
 }
 
 .visat-inicio .atalhos-iniciais { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -134,6 +135,7 @@ html.visat-inicio .apresentacao::before {
   html.visat-inicio .apresentacao { grid-template-columns: 1fr; min-height: 0; padding-bottom: 150px; }
   html.visat-inicio .apresentacao::before {
     width: min(100%, 495px);
+    mask-image: linear-gradient(to bottom, transparent, #000 24%);
   }
   .visat-inicio .atalhos-iniciais { grid-template-columns: 1fr; }
 }
