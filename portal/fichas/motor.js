@@ -119,29 +119,57 @@
     form.insertBefore(el("section", { class: "bloco", "data-se": b.se && b.se.join("=") }, el("h2", {}, b.titulo), grade), $("#avisos"));
   });
 
-  // Blocos da ficha: atalhos para cada bloco visível (como nas fichas anteriores)
-  const indice = el("nav", { class: "indice-blocos", "aria-label": "Blocos da ficha" }, el("strong", { class: "indice-titulo" }, "Blocos da ficha"));
-  const alternarIndice = el("button", { type: "button", class: "indice-alternar", "aria-expanded": "false" }, "Blocos da ficha");
-  alternarIndice.addEventListener("click", () => alternarIndice.setAttribute("aria-expanded", String(alternarIndice.getAttribute("aria-expanded") !== "true")));
-  indice.append(alternarIndice);
-  const listaIndice = el("div", { class: "indice-lista" }); indice.append(listaIndice);
-  function montarIndice() {
-    listaIndice.replaceChildren(...[...form.querySelectorAll("section.bloco")].filter(s => !s.hidden).map(s => {
-      const h = s.querySelector("h2"), b = el("button", { type: "button" }, h.textContent);
-      b.addEventListener("click", () => { listaIndice.querySelector("[aria-current]")?.removeAttribute("aria-current"); b.setAttribute("aria-current", "location");
-        alternarIndice.setAttribute("aria-expanded", "false"); h.tabIndex = -1; h.focus({ preventScroll: true }); s.scrollIntoView({ block: "start", behavior: "smooth" }); });
-      return b; }));
-    listaIndice.firstChild?.setAttribute("aria-current", "location");
-  }
-  const layout = el("div", { class: "ficha-layout" }); form.before(layout); layout.append(indice, form);
-  // Bloco atual marcado durante a rolagem
-  const vistos = new IntersectionObserver(ents => ents.forEach(en => { if (!en.isIntersecting) return;
-    const i = [...form.querySelectorAll("section.bloco")].filter(s => !s.hidden).indexOf(en.target);
-    listaIndice.querySelector("[aria-current]")?.removeAttribute("aria-current"); listaIndice.children[i]?.setAttribute("aria-current", "location"); }), { rootMargin: "-10% 0px -80% 0px" });
-  form.querySelectorAll("section.bloco").forEach(s => vistos.observe(s));
-  form.addEventListener("change", () => setTimeout(montarIndice, 0));
-  setTimeout(montarIndice, 0);
+  // Blocos da ficha: índice horizontal com atalhos para as seções visíveis.
+  const indice = el("nav", { class: "indice-blocos", "aria-label": "Blocos da ficha" },
+    el("strong", { class: "indice-titulo" }, "Blocos da ficha"));
+  const alternarIndice = el("button", {
+    type: "button", class: "indice-alternar", "aria-controls": "indice-lista", "aria-expanded": "false"
+  }, "Ver todos");
+  const listaIndice = el("div", { id: "indice-lista", class: "indice-lista" });
+  indice.append(alternarIndice, listaIndice);
+  form.before(indice);
 
+  function expandirIndice(aberto) {
+    alternarIndice.setAttribute("aria-expanded", String(aberto));
+    alternarIndice.textContent = aberto ? "Recolher" : "Ver todos";
+  }
+  alternarIndice.addEventListener("click", () => expandirIndice(alternarIndice.getAttribute("aria-expanded") !== "true"));
+
+  const secoes = [...form.querySelectorAll("section.bloco")];
+  const atalhos = new Map();
+  function marcarSecao(secao) {
+    const atalho = atalhos.get(secao);
+    if (!atalho || atalho.hidden) return;
+    listaIndice.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    atalho.setAttribute("aria-current", "location");
+  }
+  secoes.forEach(secao => {
+    const titulo = secao.querySelector("h2");
+    const atalho = el("button", { type: "button" }, titulo.textContent);
+    atalho.addEventListener("click", () => {
+      marcarSecao(secao);
+      expandirIndice(false);
+      titulo.tabIndex = -1;
+      titulo.focus({ preventScroll: true });
+      secao.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+    atalhos.set(secao, atalho);
+    listaIndice.append(atalho);
+  });
+
+  function atualizarIndice() {
+    for (const [secao, atalho] of atalhos) atalho.hidden = secao.hidden;
+    const visiveis = secoes.filter(secao => !secao.hidden);
+    visiveis.forEach((secao, i) => { atalhos.get(secao).dataset.ordem = i + 1; });
+    if (!listaIndice.querySelector("[aria-current]:not([hidden])")) marcarSecao(visiveis[0]);
+  }
+
+  const vistos = new IntersectionObserver(entradas => {
+    for (const entrada of entradas) if (entrada.isIntersecting) marcarSecao(entrada.target);
+  }, { rootMargin: "-10% 0px -80% 0px" });
+  secoes.forEach(secao => vistos.observe(secao));
+  form.addEventListener("change", () => setTimeout(atualizarIndice, 0));
+  setTimeout(atualizarIndice, 0);
 
   // ---------------- Condicionais ----------------
   function valor(nome) { const c = form.elements[nome]; return c ? (c.value || "") : ""; }
