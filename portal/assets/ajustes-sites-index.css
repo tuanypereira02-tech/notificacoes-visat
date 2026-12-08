@@ -83,8 +83,15 @@ html.visat-inicio .apresentacao {
   position: relative;
   isolation: isolate;
   min-height: 188px;
-  background: #fff;
+  background: linear-gradient(100deg, #eaf6fc, #fff 85%);
 }
+@layer identidade-portal {
+  html.visat-inicio .apresentacao h1 {
+    background: none !important;
+    padding: 0 !important;
+  }
+}
+
 html.visat-inicio .apresentacao::before {
   content: "";
   position: absolute;
