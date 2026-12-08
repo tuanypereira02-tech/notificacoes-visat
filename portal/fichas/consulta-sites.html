@@ -39,7 +39,8 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .item{border-bottom:1px solid var(--linha);padding:12px 0}
 .item:nth-last-child(-n+2){border-bottom:none}
 .item h3{margin:0;font-size:15px;color:var(--azul);display:flex;justify-content:space-between;align-items:center}
-.item h3 span{font-size:12px;color:var(--laranja);font-weight:500}
+.item h3 button{width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.item h3 button:focus-visible{outline:2px solid var(--laranja);outline-offset:3px}
 .item p{margin:6px 0 0;font-size:13.5px;color:var(--cinza);line-height:1.45}
 .item.sel{background:#DCEAF5;margin:0 -12px;padding:12px;border-left:3px solid var(--laranja)}
 .destino{margin-top:22px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--laranja);border-radius:6px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px}
@@ -67,22 +68,50 @@ summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 
 <div class="passo"><b>2</b>Escolha o agravo</div>
 <div class="lista">
-<div class="item sel"><h3>Acidente de trabalho</h3><details><summary>Definição</summary><p>Caso de acidente ocorrido no exercício do trabalho ou a serviço da atividade laboral, que provoque lesão corporal ou perturbação funcional, com perda ou redução temporária ou permanente da capacidade para o trabalho ou morte, incluindo acidentes ocorridos no trajeto quando abrangidos pela definição adotada para vigilância.</p></details></div>
-<div class="item"><h3>Acidente de trabalho com exposição a material biológico</h3><details><summary>Definição</summary><p>Acidente ocorrido durante atividade laboral, com exposição percutânea, mucosa, pele não íntegra ou outra via relevante a sangue ou material biológico potencialmente infectante.</p></details></div>
-<div class="item"><h3>LER/DORT – lesões e distúrbios osteomusculares</h3><details><summary>Definição</summary><p>Pessoa com síndrome clínica caracterizada por dor, parestesia, fadiga, limitação funcional ou outros sintomas musculoesqueléticos, associada ou possivelmente relacionada a movimentos repetitivos, esforço, posturas inadequadas ou outras condições laborais.</p></details></div>
-<div class="item"><h3>PAIR – perda auditiva induzida por ruído</h3><details><summary>Definição</summary><p>Pessoa com perda auditiva suspeita ou confirmadamente relacionada à exposição ocupacional a ruído ou outros agentes ototóxicos, conforme avaliação clínica, audiológica e histórico ocupacional.</p></details></div>
-<div class="item"><h3>Transtorno mental relacionado ao trabalho</h3><details><summary>Definição</summary><p>Pessoa com sofrimento psíquico ou transtorno mental cuja ocorrência, agravamento ou manutenção apresente relação suspeita ou estabelecida com fatores e condições da atividade ou organização do trabalho.</p></details></div>
-<div class="item"><h3>Dermatose ocupacional</h3><details><summary>Definição</summary><p>Pessoa com alteração da pele ou mucosas, aguda ou crônica, suspeita ou comprovadamente relacionada à exposição a agentes ou condições presentes no ambiente ou processo de trabalho.</p></details></div>
-<div class="item"><h3>Pneumoconiose</h3><details><summary>Definição</summary><p>Pessoa com doença pulmonar decorrente da inalação e deposição de poeiras minerais ou outras partículas ocupacionais, com quadro clínico, radiológico e histórico de exposição compatíveis.</p></details></div>
-<div class="item"><h3>Câncer relacionado ao trabalho</h3><details><summary>Definição</summary><p>Pessoa com neoplasia maligna diagnosticada e suspeita ou evidência de relação com exposição ocupacional a agentes cancerígenos ou condições de trabalho, considerando história ocupacional, latência, evidências científicas e critérios de vigilância.</p></details></div>
-<div class="item"><h3>Distúrbio de voz relacionado ao trabalho</h3><details><summary>Definição</summary><p>Pessoa com alteração vocal, como disfonia, rouquidão, fadiga vocal ou perda da voz, associada ou possivelmente relacionada às condições, exigências ou organização do trabalho.</p></details></div>
-<div class="item"><h3>Óbito relacionado ao trabalho</h3><details><summary>Definição</summary><p>Morte decorrente de acidente relacionado ao trabalho, incluindo acidente típico ou outra modalidade abrangida pela definição de vigilância adotada, independentemente do tempo transcorrido entre o evento e o óbito, quando houver nexo causal.</p></details></div>
+<div class="item sel"><h3><button type="button" aria-pressed="true">Acidente de trabalho</button></h3><details><summary>Definição</summary><p>Caso de acidente ocorrido no exercício do trabalho ou a serviço da atividade laboral, que provoque lesão corporal ou perturbação funcional, com perda ou redução temporária ou permanente da capacidade para o trabalho ou morte, incluindo acidentes ocorridos no trajeto quando abrangidos pela definição adotada para vigilância.</p></details></div>
+<div class="item"><h3><button type="button" aria-pressed="false">Acidente de trabalho com exposição a material biológico</button></h3><details><summary>Definição</summary><p>Acidente ocorrido durante atividade laboral, com exposição percutânea, mucosa, pele não íntegra ou outra via relevante a sangue ou material biológico potencialmente infectante.</p></details></div>
+<div class="item"><h3><button type="button" aria-pressed="false">LER/DORT – lesões e distúrbios osteomusculares</button></h3><details><summary>Definição</summary><p>Pessoa com síndrome clínica caracterizada por dor, parestesia, fadiga, limitação funcional ou outros sintomas musculoesqueléticos, associada ou possivelmente relacionada a movimentos repetitivos, esforço, posturas inadequadas ou outras condições laborais.</p></details></div>
+<div class="item"><h3><button type="button" aria-pressed="false">PAIR – perda auditiva induzida por ruído</button></h3><details><summary>Definição</summary><p>Pessoa com perda auditiva suspeita ou confirmadamente relacionada à exposição ocupacional a ruído ou outros agentes ototóxicos, conforme avaliação clínica, audiológica e histórico ocupacional.</p></details></div>
+<div class="item"><h3><button type="button" aria-pressed="false">Transtorno mental relacionado ao trabalho</button></h3><details><summary>Definição</summary><p>Pessoa com sofrimento psíquico ou transtorno mental cuja ocorrência, agravamento ou manutenção apresente relação suspeita ou estabelecida com fatores e condições da atividade ou organização do trabalho.</p></details></div>
+<div class="item"><h3><button type="button" aria-pressed="false">Dermatose ocupacional</button></h3><details><summary>Definição</summary><p>Pessoa com alteração da pele ou mucosas, aguda ou crônica, suspeita ou comprovadamente relacionada à exposição a agentes ou condições presentes no ambiente ou processo de trabalho.</p></details></div>
+<div class="item"><h3><button type="button" aria-pressed="false">Pneumoconiose</button></h3><details><summary>Definição</summary><p>Pessoa com doença pulmonar decorrente da inalação e deposição de poeiras minerais ou outras partículas ocupacionais, com quadro clínico, radiológico e histórico de exposição compatíveis.</p></details></div>
+<div class="item"><h3><button type="button" aria-pressed="false">Câncer relacionado ao trabalho</button></h3><details><summary>Definição</summary><p>Pessoa com neoplasia maligna diagnosticada e suspeita ou evidência de relação com exposição ocupacional a agentes cancerígenos ou condições de trabalho, considerando história ocupacional, latência, evidências científicas e critérios de vigilância.</p></details></div>
+<div class="item"><h3><button type="button" aria-pressed="false">Distúrbio de voz relacionado ao trabalho</button></h3><details><summary>Definição</summary><p>Pessoa com alteração vocal, como disfonia, rouquidão, fadiga vocal ou perda da voz, associada ou possivelmente relacionada às condições, exigências ou organização do trabalho.</p></details></div>
+<div class="item"><h3><button type="button" aria-pressed="false">Óbito relacionado ao trabalho</button></h3><details><summary>Definição</summary><p>Morte decorrente de acidente relacionado ao trabalho, incluindo acidente típico ou outra modalidade abrangida pela definição de vigilância adotada, independentemente do tempo transcorrido entre o evento e o óbito, quando houver nexo causal.</p></details></div>
 </div>
 
 
 <div class="destino" id="destino"></div>
 <p class="obs">Intoxicação exógena e violências: notificação à Vigilância Epidemiológica, que encaminha à VISAT quando houver relação com o trabalho.</p>
-</main><script>
+</main>
+<div data-visat-moldura="rodape"><template shadowrootmode="open">
+  <link rel="stylesheet" href="../fichas/assets/rodape-portal.css?v=logo-pmf">
+  <footer>
+    <div class="rodape-conteudo">
+      <div class="identificacao">
+        <strong>Vigilância em Saúde do Trabalhador</strong>
+        <p>Secretaria Municipal de Saúde de Florianópolis</p>
+        <img class="logo-rodape-pmf" src="../assets/logos/pmf.png" width="394" height="106" loading="lazy" alt="Prefeitura de Florianópolis">
+      </div>
+      <nav aria-labelledby="rodape-servicos">
+        <h2 id="rodape-servicos">Serviços da VISAT</h2>
+        <ul>
+          <li><a href="../conteudo/como-notificar.html">Como notificar</a></li>
+          <li><a href="../conteudo/denuncias.html">Denúncias</a></li>
+          <li><a href="../conteudo/contatos.html">Contatos da VISAT</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="rodape-prefeitura">
+        <h2 id="rodape-prefeitura">Prefeitura de Florianópolis</h2>
+        <ul>
+          <li><a href="https://www.floripa.sc.gov.br/" target="_blank" rel="noopener noreferrer">Portal da Prefeitura</a></li>
+          <li><a href="https://www.floripa.sc.gov.br/ouvidoria/index.php" target="_blank" rel="noopener noreferrer">Ouvidoria Municipal</a></li>
+        </ul>
+      </nav>
+      <p class="credito">Desenvolvido por Tuany Pereira VISAT</p>
+    </div>
+  </footer>
+</template></div><script>
 // Fluxo de trabalho da SMS Florianópolis (orientação oficial da Secretaria)
 const FLUXO={
  rede:a=>`<h4>3 · ${a}</h4><p>Acesse o sistema de registro de agravos.</p><a class="btn" href="https://florianopolis.celk.com.br/vigilancia/registroagravo/cadastroRegistroAgravo" target="_blank" rel="noopener">Acessar Celk Saúde ↗</a>`,
@@ -96,7 +125,17 @@ const linkFicha=k=>{const p=new URLSearchParams(location.search);p.set("agravo",
 let perfil="rede",agravo="Acidente de trabalho";
 const desenhar=()=>document.getElementById("destino").innerHTML=FLUXO[perfil](agravo);
 document.querySelectorAll(".perfis button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".perfis button").forEach(x=>x.classList.toggle("ativo",x===b));perfil=b.dataset.perfil;desenhar();});
-document.querySelectorAll(".item").forEach(i=>i.addEventListener("click",e=>{if(e.target.closest("details"))return;document.querySelectorAll(".item").forEach(x=>x.classList.toggle("sel",x===i));agravo=i.querySelector("h3").textContent;desenhar();}));
+const itens = document.querySelectorAll(".item");
+itens.forEach(item => item.addEventListener("click", e => {
+  if (e.target.closest("details")) return;
+  itens.forEach(outro => {
+    const selecionado = outro === item;
+    outro.classList.toggle("sel", selecionado);
+    outro.querySelector("button").setAttribute("aria-pressed", String(selecionado));
+  });
+  agravo = item.querySelector("button").textContent;
+  desenhar();
+}));
 desenhar();
 </script>
 </body></html>

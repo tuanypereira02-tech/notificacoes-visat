@@ -53,6 +53,16 @@
 
   // 5. CAT = Não: orientação com o caminho oficial
   form.addEventListener("change", e => {
+    if (e.target.name === "situacao" && campo("cias")) {
+      const box = campo("cias").closest("label");
+      box.parentElement.querySelector(".orientacao-cias")?.remove();
+      if (!box.hidden) {
+        const ajuda = document.createElement("div");
+        ajuda.className = "orientacao orientacao-cias c12";
+        ajuda.innerHTML = '<strong>CIAS — Comunicação Interna de Acidente em Serviço.</strong> Se o vínculo estatutário for com a Prefeitura de Florianópolis, comunique a chefia e consulte o <a href="https://www.floripa.sc.gov.br/arquivos/arquivos/PDF/fcas_acident.pdf" target="_blank" rel="noopener">formulário municipal da CIAS</a>. A CAT é a comunicação ao INSS para vínculos do Regime Geral.';
+        box.after(ajuda);
+      }
+    }
     if (e.target.name !== "cat") return;
     const box = e.target.closest("label,fieldset"); let a = box.parentElement.querySelector(".orientacao-cat");
     if (val("cat") === "Não") {
@@ -179,8 +189,9 @@
   }
   const doc = campo("doc_empresa");
   if (doc) doc.addEventListener("blur", async () => {
-    const d = V.soDigitos(doc.value); if (d.length !== 14) return;
-    if (!V.cnpjValido(d)) { avisar(doc, "Dígito verificador incorreto: confira o CNPJ."); return; }
+    const d = V.soDigitos(doc.value);
+    avisar(doc, "");
+    if (!/^[0-9.\s/\-]+$/.test(doc.value) || d.length !== 14 || !V.cnpjValido(d)) return;
     avisar(doc, "Consultando…");
     let r = null, fonte = "";
     const emp = await base("empresas-visat"); const e = emp && emp.find(x => x[0] === d);
@@ -293,7 +304,7 @@
       if (idade === null) return e;
       [["tempo_exp", "Tempo de exposição ao agente de risco"], ["tempo_fumo", "Tempo de exposição ao tabaco"], ["tempo_ocup", "Tempo de trabalho na ocupação"]].forEach(([n, r]) => {
         const c = campo(n); if (!c || c.closest("[hidden]") || !c.value) return;
-        const t = emAnos(Number(c.value), val(n + "_un")); if (t !== undefined && t > idade + 1e-9) e.push(`${r} ultrapassa a idade da pessoa. Confira o valor e a unidade.`);
+        const t = emAnos(Number(c.value), val(n + "_un")); if (t !== undefined && t > idade + 1e-9) e.push({ campo: c, texto: `${r} ultrapassa a idade da pessoa. Confira o valor e a unidade.` });
       });
       return e;
     },

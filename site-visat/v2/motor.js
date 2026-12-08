@@ -186,6 +186,7 @@
 
   // ---------------- Listas (CNES, municípios, CBO, CNAE) ----------------
   const normal = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const ordemAlfabetica = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
   form.querySelectorAll("input[data-base]").forEach(inp => {
     const dl = document.getElementById(inp.getAttribute("list"));
     let pares = null;
@@ -199,10 +200,11 @@
       }
       let t = normal(inp.dataset.busca || inp.value); delete inp.dataset.busca; if (t.length < 2) { dl.replaceChildren(); return; }
       if (inp.dataset.base === "cnes") t = t.replace(/^(centro de saude|posto de saude|unidade basica de saude|ubs)\b/, "cs");
-      // Busca pelo início das palavras (ex.: "ner" → NEREU RAMOS), com os resultados que começam pelo termo primeiro
+      // Busca pelo início das palavras (ex.: "ner" → NEREU RAMOS)
       const termos = t.split(/\s+/).filter(Boolean);
       const casa = d => { const p = normal(d).split(/[^a-z0-9]+/); return termos.every(x => p.some(w => w.startsWith(x))); };
       const achados = pares.filter(([c, d]) => c.startsWith(t) || casa(d))
+        .sort(([ca, a], [cb, b]) => ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
         .slice(0, 30);
       dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
     });
@@ -250,9 +252,15 @@
   form.querySelectorAll("input[data-cid]").forEach(inp => {
     const dl = document.getElementById(inp.getAttribute("list"));
     inp.addEventListener("input", async () => {
-      const t = normal(inp.value); if (t.length < 2) return;
+      const t = normal(inp.value.trim());
+      if (t.length < 2) { dl.replaceChildren(); return; }
       const lista = await listaCid(inp.dataset.cid);
-      dl.replaceChildren(...lista.filter(x => normal(x.c).startsWith(t) || normal(x.d).includes(t)).slice(0, 30).map(x => el("option", { value: `${x.c} ${x.d}` })));
+      if (t !== normal(inp.value.trim())) return;
+      const porCodigo = /^[a-z]\d/.test(t);
+      const achados = lista.filter(x => normal(x.c).startsWith(t) || normal(x.d).includes(t))
+        .sort((a, b) => (porCodigo ? Number(normal(b.c).startsWith(t)) - Number(normal(a.c).startsWith(t)) : 0)
+          || ordemAlfabetica.compare(a.d, b.d) || ordemAlfabetica.compare(a.c, b.c));
+      dl.replaceChildren(...achados.slice(0, 30).map(x => el("option", { value: `${x.c} ${x.d}` })));
     });
     inp.addEventListener("change", () => checarEMarcar(inp));
   });
@@ -273,12 +281,13 @@
   function mascarar(c) {
     const d = V.soDigitos(c.value), r = c.dataset.regra || (c.dataset.cep ? "cep" : "");
     if (r === "cpf" || (r === "cpfcnpj" && d.length === 11)) c.value = d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
-    else if ((r === "cpfcnpj" || r === "cnpj") && d.length === 14) c.value = d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+    else if ((r === "cpfcnpj" || r === "cnpj" || (r === "documento" && /^[0-9.\s/\-]+$/.test(c.value) && V.cnpjValido(d))) && d.length === 14) c.value = d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
     else if (r === "cep" && d.length === 8) c.value = d.replace(/(\d{5})(\d{3})$/, "$1-$2");
   }
   function erroDoCampo(c) {
     if (c.closest("[hidden]") || c.type === "radio" || c.type === "checkbox") return "";
     if (c.required && !c.value.trim()) return "Campo obrigatório.";
+    if (c.type === "date" && c.value) return erroData(c);
     const regra = V.regras[c.dataset.regra]; if (regra && c.value) { const r = regra(c.value.trim()); if (r !== true) return r; }
     if (c.dataset.cid && c.value && !c.dataset.cidOk) return "CID inválido ou fora do escopo desta ficha.";
     return "";
@@ -295,24 +304,54 @@
   form.addEventListener("change", e => { const t = e.target; if (t.dataset && t.dataset.alvo) setTimeout(() => { const c = form.elements[t.dataset.alvo]; if (c) marcar(c, erroDoCampo(c)); marcar(t, erroDoCampo(t)); }, 0); });
 
   form.querySelectorAll('input[type=date]').forEach(d => { d.min = "1900-01-01"; d.max = hojeLocal(); });
-  function datas() {
-    const hoje = hojeLocal(), e = [];
-    form.querySelectorAll('input[type=date]').forEach(d => { if (d.value && !d.closest("[hidden]") && (d.value < "1900-01-01" || d.value > hoje))
-      e.push(`${d.closest("label")?.querySelector(".rot")?.textContent}: data fora do intervalo (01/01/1900 a hoje).`); });
-    const ev = valor("dt_evento"), nasc = valor("dt_nascimento");
-    if (ev > hoje) e.push("A data do evento não pode ser futura.");
-    if (nasc && ev && nasc >= ev) e.push("A data de nascimento deve ser anterior à data do evento.");
-    if (valor("dt_atendimento") && ev && valor("dt_atendimento") < ev) e.push("O atendimento não pode ser anterior ao acidente.");
-    if (valor("dt_obito") && ev && valor("dt_obito") < ev) e.push("O óbito não pode ser anterior ao evento.");
-    return e;
+  function erroData(c) {
+    if (c.value < c.min || c.value > c.max) return "Informe uma data entre 01/01/1900 e hoje.";
+    const evento = valor("dt_evento");
+    if (evento && c.name === "dt_nascimento" && c.value >= evento)
+      return "A data de nascimento deve ser anterior à data do evento.";
+    if (evento && c.name === "dt_atendimento" && c.value < evento)
+      return "O atendimento não pode ser anterior ao acidente.";
+    if (evento && c.name === "dt_obito" && c.value < evento)
+      return "O óbito não pode ser anterior ao evento.";
+    return "";
   }
-  function validar() {
-    const e = [];
-    form.querySelectorAll("input,select,textarea").forEach(c => {
-      const m = erroDoCampo(c); marcar(c, m);
-      if (m) e.push(`${c.closest("label")?.querySelector(".rot")?.textContent || c.name}: ${m}`);
+
+  form.addEventListener("change", e => {
+    if (e.target.name !== "dt_evento") return;
+    ["dt_nascimento", "dt_atendimento", "dt_obito"].forEach(nome => {
+      const campo = form.elements[nome];
+      if (campo?.value) marcar(campo, erroDoCampo(campo));
     });
-    return e.concat(datas(), window.VisatCoerencia ? window.VisatCoerencia.erros() : []);
+  });
+
+  function validar() {
+    const erros = [];
+    form.querySelectorAll("input,select,textarea").forEach(campo => {
+      const aviso = erroDoCampo(campo);
+      marcar(campo, aviso);
+      if (aviso) {
+        const rotulo = campo.closest("label")?.querySelector(".rot")?.textContent || campo.name;
+        erros.push({ campo, texto: `${rotulo}: ${aviso}` });
+      }
+    });
+    return erros.concat(window.VisatCoerencia?.erros() || []);
+  }
+
+  function mostrarErros(erros) {
+    avisos.replaceChildren(
+      el("strong", {}, "Revise antes de finalizar:"),
+      el("ul", {}, erros.map(({ campo, texto }) => {
+        const atalho = el("button", { type: "button", class: "atalho-erro" }, texto);
+        atalho.addEventListener("click", () => {
+          const alvo = campo.closest("label");
+          const controle = campo.getClientRects().length ? campo : form.querySelector(`[data-alvo="${campo.name}"]`);
+          controle?.focus({ preventScroll: true });
+          (controle || alvo)?.scrollIntoView({ block: "center" });
+        });
+        return el("li", {}, atalho);
+      }))
+    );
+    avisos.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   // ---------------- Coleta, PDF e protocolo ----------------
@@ -349,8 +388,8 @@
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const erros = validar();
-    avisos.innerHTML = erros.length ? `<strong>Revise antes de finalizar:</strong><ul>${erros.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
-    if (erros.length) { avisos.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (erros.length) { mostrarErros(erros); return; }
+    avisos.replaceChildren();
     const conf = window.VisatCoerencia ? window.VisatCoerencia.avisos() : [];
     if (conf.length && !form.dataset.conferido) { form.dataset.conferido = "1";
       avisos.innerHTML = `<strong>Confira antes de finalizar (clique em Finalizar novamente para manter):</strong><ul>${conf.map(x => `<li>${x}</li>`).join("")}</ul>`;

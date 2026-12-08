@@ -14,15 +14,38 @@
     return true;
   }
 
+  const normalizarDocumento = v => v.toUpperCase().replace(/[.\s/\-]/g, "");
+
   function cnpjValido(v) {
-    const d = soDigitos(v);
-    if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+    const d = normalizarDocumento(v);
+    if (!/^[A-Z0-9]{12}\d{2}$/.test(d) || /^(\d)\1{13}$/.test(d)) return false;
     const dv = n => {
       const pesos = n === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2];
-      const r = pesos.reduce((s, p, i) => s + p * +d[i], 0) % 11;
+      const r = pesos.reduce((s, p, i) => s + p * (d.charCodeAt(i) - 48), 0) % 11;
       return r < 2 ? 0 : 11 - r;
     };
     return dv(12) === +d[12] && dv(13) === +d[13];
+  }
+
+  function caepfValido(n) {
+    if (!/^\d{14}$/.test(n) || /^(\d)\1+$/.test(n)) return false;
+    function dv(base) {
+      const soma = [...base].reverse().reduce((total, v, i) => total + Number(v) * (2 + i % 8), 0);
+      return (11 - soma % 11) % 11 % 10;
+    }
+    const base = n.slice(0,12);
+    const primeiro = dv(base);
+    return Number(n.slice(-2)) === (10 * primeiro + dv(base + primeiro) + 12) % 100;
+  }
+
+  function documentoEmpregador(v) {
+    if (!v) return true;
+    const d = normalizarDocumento(v);
+    if (!/^[A-Z0-9]+$/.test(d)) return "Informe um documento válido.";
+    if (/^\d{11}$/.test(d)) return cpfValido(d) || "CPF inválido.";
+    if (d.length < 14) return "Documento incompleto. Confira a quantidade de dígitos.";
+    if (d.length === 14 && (cnpjValido(d) || caepfValido(d))) return true;
+    return "Documento inválido. Confira os dígitos.";
   }
 
   function cnsValido(v) {
@@ -44,7 +67,7 @@
     cpf: v => !v || cpfValido(v) || "CPF inválido.",
     cnpj: v => !v || cnpjValido(v) || "CNPJ inválido.",
     cpfcnpj: v => !v || (soDigitos(v).length === 11 ? cpfValido(v) : cnpjValido(v)) || "CPF ou CNPJ inválido.",
-    documento: v => { const d = soDigitos(v); return !v || (d.length === 11 ? cpfValido(v) : d.length === 14 ? (cnpjValido(v) || true) : d.length === 12) || "Documento inválido. Confira os dígitos."; },
+    documento: documentoEmpregador,
     cns: v => !v || cnsValido(v) || "Cartão SUS inválido.",
     cnes: v => !v || /^\d{7}$/.test(soDigitos(v)) || "CNES deve ter 7 dígitos.",
     "cid-causa": v => !v || cidNoIntervalo(v, "V01", "Y98") || "A causa deve estar entre V01 e Y98 (Capítulo XX).",
@@ -59,5 +82,5 @@
     return a;
   }
 
-  window.Validacoes = { soDigitos, cpfValido, cnpjValido, cnsValido, cidNoIntervalo, regras, idadeEmAnos };
+  window.Validacoes = { soDigitos, cpfValido, cnpjValido, caepfValido, cnsValido, cidNoIntervalo, regras, idadeEmAnos };
 })();

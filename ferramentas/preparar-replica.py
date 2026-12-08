@@ -78,6 +78,14 @@ def cabecalho_portal() -> str:
     return substituir(html, 'href="../conteudo/como-notificar.html"', 'href="../conteudo/como-notificar.html" aria-current="page"', "menu das fichas")
 
 
+def rodape_portal() -> str:
+    inicio = (RAIZ / "portal/conteudo/index.html").read_text(encoding="utf-8")
+    rodape = re.search(r'<div data-visat-moldura="rodape">.*?</template></div>', inicio, re.S)
+    if not rodape:
+        raise Erro("Rodapé do portal ausente na página inicial.")
+    return re.sub(r'(<a\b[^>]*?\bhref=")([a-z-]+\.html")', r'\1../conteudo/\2', rodape.group())
+
+
 def com_moldura(html: str, menu: str, onde: str) -> str:
     cab = ('<script defer src="../assets/modo-visat.js"></script>\n<script src="../assets/moldura-visat.js" defer></script>\n'
            '<script data-so-replica-src="../assets/observacoes.js"></script>\n'
@@ -96,7 +104,9 @@ def montar(fontes: dict[str, bytes]) -> dict[str, bytes]:
     ficha = substituir(ficha, 'href="como-notificar.html"', 'href="consulta-sites.html"', "ficha.html (voltar)")
     menu = cabecalho_portal()
     saida["ficha.html"] = com_moldura(ficha, menu, "ficha.html").encode()
-    saida["consulta-sites.html"] = com_moldura(saida["consulta-sites.html"].decode(), menu, "consulta-sites.html").encode()
+    consulta = com_moldura(saida["consulta-sites.html"].decode(), menu, "consulta-sites.html")
+    consulta = substituir(consulta, "</main>", "</main>\n" + rodape_portal(), "consulta-sites.html (rodapé)")
+    saida["consulta-sites.html"] = consulta.encode()
     config = saida["config.js"].decode()
     config = substituir(config, 'dados: "../data"', 'dados: "data"', "config.js (dados)")
     # A base regional da Receita (57 MB, em partes) fica só na pasta fonte publicada no GitHub Pages.

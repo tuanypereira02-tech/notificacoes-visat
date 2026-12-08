@@ -59,7 +59,7 @@
 
   const empresa = { titulo: "Empresa ou empregador", campos: [
     C("nome_empresa", "Nome da empresa ou empregador", "txt", { larg: 9, placeholder: "Nome fantasia ou razão social" }),
-    C("doc_empresa", "CNPJ ou CPF", "txt", { regra: "documento", num: true, max: 18, larg: 3 }),
+    C("doc_empresa", "CNPJ ou CPF", "txt", { regra: "documento", max: 18, larg: 3 }),
     C("cnae", "Atividade Econômica (CNAE)", "lista", { base: "cnae", larg: 12 }),
     C("cnae_sec", "Atividades secundárias do CNPJ", "sel", { op: [], larg: 12, vazio: "Usar se a atividade da pessoa for outra", somenteTela: true, oculto: true }),
     C("situacao_cad", "Situação cadastral", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
@@ -83,7 +83,7 @@
   const evolucaoDRT = C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Cura", "Cura não confirmada", "Incapacidade temporária", "Incapacidade permanente parcial", "Incapacidade permanente total", "Óbito por doença relacionada ao trabalho", "Óbito por outra causa", "Outro", "Ignorado"], larg: 12 });
   const seObito = C("dt_obito", "Se óbito, data", "data", { larg: 3, seInicio: ["evolucao", "Óbito"] });
   const cat = C("cat", "CAT emitida?", "chips1", { op: SNNI, larg: 6 });
-  const cias = C("cias", "CIAS emitida? (estatutário da PMF)", "sel", { op: SNNI, larg: 6, seEm: ["situacao", ["Servidor público estatutário", "Ignorado"]] });
+  const cias = C("cias", "CIAS emitida? (estatutário da PMF)", "sel", { op: SNNI, larg: 6, seEm: ["situacao", ["Servidor público estatutário"]] });
   const descricao = (rot = "Descrição do caso e observações") => C("obs", rot, "area", { larg: 12 });
   const regime = C("regime", "Regime tratamento", "chips1", { op: ["Ambulatorial", "Hospitalar", "Ambos"], larg: 6 });
   const tempoExp = (rot = "Tempo exposição ao agente") => C("tempo_exp", rot, "tempo", { larg: 6, un: ["Dia", "Mês", "Ano"] });
