@@ -58,9 +58,8 @@
   ]});
 
   const empresa = { titulo: "Empresa ou empregador", campos: [
-    C("nome_empresa", "Nome da empresa ou empregador", "txt", { larg: 6, placeholder: "Nome fantasia ou razão social" }),
+    C("nome_empresa", "Nome da empresa ou empregador", "txt", { larg: 9, placeholder: "Nome fantasia ou razão social" }),
     C("doc_empresa", "CNPJ ou CPF", "txt", { regra: "documento", num: true, max: 18, larg: 3 }),
-    C("tipo_doc", "Tipo de documento", "sel", { op: ["CNPJ", "CPF (empregador pessoa física)", "Cadastro do empregador"], larg: 3, valor: "CNPJ" }),
     C("cnae", "Atividade Econômica (CNAE)", "lista", { base: "cnae", larg: 12 }),
     C("cnae_sec", "Atividades secundárias do CNPJ", "sel", { op: [], larg: 12, vazio: "Usar se a atividade da pessoa for outra", somenteTela: true, oculto: true }),
     C("situacao_cad", "Situação cadastral", "txt", { larg: 3, somenteLeitura: true, oculto: true }),

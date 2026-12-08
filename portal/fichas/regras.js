@@ -111,6 +111,57 @@
     form.addEventListener("change", e => { if (["como", "como_detalhe", "papel", "local", "tipo_local"].includes(e.target.name)) sugerir(); });
   }
 
+  // 7b. Base regional da Receita Federal (Grande Florianópolis), em partes: consulta por CNPJ e por palavras do nome
+  const RECEITA = (() => {
+    const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    const raiz = (CFG.receita || `${CFG.dados || "data"}/cnpj-floripa`).replace(/\/$/, ""), cache = new Map();
+    const MUN = { 4205407: "Florianópolis", 4216602: "São José", 4211900: "Palhoça", 4202305: "Biguaçu", 4215703: "Santo Amaro da Imperatriz",
+      4206009: "Governador Celso Ramos", 4201208: "Antônio Carlos", 4200606: "Águas Mornas", 4217253: "São Pedro de Alcântara" };
+    const carregar = (nome, v) => { if (!cache.has(nome)) cache.set(nome, fetch(`${raiz}/${nome}${v ? "?v=" + encodeURIComponent(v) : ""}`)
+      .then(r => { if (!r.ok) throw new Error(r.status); return nome.endsWith(".jsonl") ? r.text().then(t => t.trim() ? t.trim().split("\n").map(l => JSON.parse(l)) : []) : r.json(); })
+      .catch(e => { cache.delete(nome); throw e; })); return cache.get(nome); };
+    const indice = () => carregar("indice.json").catch(() => null);
+    const arquivo = (ind, c) => ind.registros[c.slice(0, 3).toLowerCase()] || ind.registros[c.slice(0, 2)];
+    const inicio = (linhas, chave) => { let a = 0, b = linhas.length; while (a < b) { const m = (a + b) >> 1; if (linhas[m][0] < chave) a = m + 1; else b = m; } return a; };
+    const obj = l => ({ cnpj: l[0], nome: l[1], fantasia: l[2], bairro: l[3], mun: MUN[l[4]] || "", uf: "SC", tipo: String(l[5]) === "1" ? "Matriz" : "Filial", cnae: l[6], cep: l[7], logr: l[8], num: l[9] });
+    async function porCnpj(c) {
+      const ind = await indice(); if (!ind || ind.formato !== 3) return null;
+      const arq = arquivo(ind, c); if (!arq) return null;
+      const linhas = await carregar(arq, ind.gerado_em).catch(() => []); const l = linhas[inicio(linhas, c)];
+      return l && l[0] === c ? obj(l) : null;
+    }
+    async function idsDaPalavra(ind, p) {
+      const pre = p.slice(0, 2).toLowerCase(), arq = ind.palavras[pre]; if (!arq) return new Set();
+      const ids = new Set();
+      for (const [token, deltas] of await carregar(arq, ind.gerado_em)) {
+        if (!token.startsWith(p)) continue; let ant = 0;
+        for (const v of deltas.split(" ")) { if (v.startsWith("!")) ids.add(v.slice(1)); else { ant += parseInt(v, 36); ids.add(String(ant).padStart(12, "0")); } }
+      }
+      return ids;
+    }
+    // Palavras com 3 letras ou mais; todas precisam constar no nome. Devolve até "limite" estabelecimentos.
+    async function porNome(texto, limite = 25, ativa = () => true) {
+      const palavras = [...new Set(norm(texto).split(/\s+/).filter(p => p.length >= 3 && !/^(DE|DA|DO|DAS|DOS|LTDA|EIRELI|ME|EPP|S\/A|SA)$/.test(p)))];
+      if (!palavras.length) return [];
+      const ind = await indice(); if (!ind || ind.formato !== 3) return [];
+      const conj = await Promise.all(palavras.map(p => idsDaPalavra(ind, p).catch(() => new Set()))); if (!ativa()) return [];
+      conj.sort((a, b) => a.size - b.size);
+      const porArq = new Map();
+      for (const id of conj[0]) { if (!conj.every(c => c.has(id))) continue; const arq = arquivo(ind, id); if (!arq) continue;
+        if (!porArq.has(arq)) porArq.set(arq, new Set()); porArq.get(arq).add(id.slice(0, 8)); if (porArq.size > 12) break; }
+      const achados = [];
+      for (const [arq, raizes] of porArq) {
+        if (!ativa() || achados.length >= limite) break;
+        const linhas = await carregar(arq, ind.gerado_em).catch(() => []);
+        for (const r of raizes) for (let j = inicio(linhas, r); j < linhas.length && linhas[j][0].startsWith(r) && achados.length < limite; j++) {
+          const o = obj(linhas[j]); if (palavras.every(p => norm(o.nome + " " + o.fantasia).includes(p))) achados.push(o); }
+      }
+      return achados;
+    }
+    return { porCnpj, porNome };
+  })();
+  window.VisatReceitaRegional = RECEITA;
+
   // 8. CNPJ do empregador: base VISAT, depois BrasilAPI; CNAE convertido para o código do Sinan
   async function cnaeSinan(sub) {
     const d = V.soDigitos(sub); if (!d) return "";
@@ -128,7 +179,9 @@
     let r = null, fonte = "";
     const emp = await base("empresas-visat"); const e = emp && emp.find(x => x[0] === d);
     if (e) { r = { nome: e[2] || e[1], cnae: e[7], logr: e[8], num: e[9], bairro: e[11], cep: e[12], uf: e[5], mun: e[4], tipo: e[6] }; fonte = "base VISAT"; }
-    else try {
+    if (!r) { const g = await RECEITA.porCnpj(d).catch(() => null);
+      if (g) { r = { nome: g.nome, cnae: g.cnae, logr: g.logr, num: g.num, bairro: g.bairro, cep: g.cep, uf: g.uf, mun: g.mun, tipo: g.tipo, situacao: "ATIVA" }; fonte = "base regional da Receita Federal"; } }
+    if (!r) try {
       const j = await (await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`)).json();
       if (j && j.razao_social) { r = { nome: j.razao_social, cnae: String(j.cnae_fiscal || ""), logr: [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(" "),
         num: j.numero, bairro: j.bairro, cep: j.cep, uf: j.uf, mun: j.municipio, tipo: j.identificador_matriz_filial === 1 ? "Matriz" : "Filial", situacao: j.descricao_situacao_cadastral,
@@ -192,7 +245,17 @@
       for (const r of emp) {
         if (filtros.every(([k, v]) => CAMPOS[k](r).some(x => chaveTxt(k, String(x || "")).includes(v)))) { achados.push(r); if (achados.length >= 25) break; }
       }
-      dl.replaceChildren(...achados.map(r => new Option(`${r[2] || r[1]} · ${[r[8], r[9]].filter(Boolean).join(", ")} · ${r[11] || ""} · ${r[4]}/${r[5]} · ${r[0]}`)));
+      const opcoes = achados.map(r => new Option(`${r[2] || r[1]} · ${[r[8], r[9]].filter(Boolean).join(", ")} · ${r[11] || ""} · ${r[4]}/${r[5]} · ${r[0]}`));
+      dl.replaceChildren(...opcoes);
+      // Nome: completa com a base regional da Receita Federal (Grande Florianópolis)
+      if (n === "nome_empresa" && achados.length < 25 && window.VisatReceitaRegional && chaveTxt(n, inp.value).length >= 3) {
+        const consulta = inp.value, vistos = new Set(achados.map(r => r[0]));
+        const regs = await window.VisatReceitaRegional.porNome(consulta, 25 - achados.length, () => inp.value === consulta).catch(() => []);
+        if (inp.value !== consulta) return;
+        const extra = regs.filter(g => !vistos.has(g.cnpj) && filtros.every(([k, v]) => k === n || ({ bairro_emp: [g.bairro], logr_emp: [g.logr], cep_emp: [g.cep], num_emp: [g.num], mun_emp: [g.mun], doc_empresa: [g.cnpj] })[k]?.some(x => chaveTxt(k, String(x || "")).includes(v)) !== false))
+          .map(g => new Option(`${g.fantasia || g.nome} · ${[g.logr, g.num].filter(Boolean).join(", ")} · ${g.bairro || ""} · ${g.mun}/${g.uf} · ${g.cnpj}`));
+        if (extra.length) { dl.append(...extra); inp.dispatchEvent(new CustomEvent("sugestoes-atualizadas", { bubbles: true })); }
+      }
     });
     inp.addEventListener("change", () => {
       const m = inp.value.match(/ · (\d{14})$/); if (!m) return;
