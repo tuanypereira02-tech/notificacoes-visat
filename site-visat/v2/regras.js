@@ -52,12 +52,12 @@
   });
 
   // 5. CAT = Não: orientação com o caminho oficial
-  const cat = campo("cat");
-  if (cat) cat.addEventListener("change", () => {
-    const lab = cat.closest("label"); let a = lab.querySelector(".orientacao");
-    if (cat.value === "Não") {
-      if (!a) { a = document.createElement("small"); a.className = "orientacao"; lab.append(a); }
-      a.innerHTML = 'A CAT deve ser emitida pelo empregador ou, na falta dele, pelo próprio trabalhador, sindicato, médico ou autoridade pública. <a href="https://www.gov.br/pt-br/servicos/registrar-comunicacao-de-acidente-de-trabalho-cat" target="_blank" rel="noopener">Registrar CAT</a>';
+  form.addEventListener("change", e => {
+    if (e.target.name !== "cat") return;
+    const box = e.target.closest("fieldset"); let a = box.parentElement.querySelector(".orientacao-cat");
+    if (val("cat") === "Não") {
+      if (!a) { a = document.createElement("div"); a.className = "orientacao orientacao-cat c12"; box.after(a); }
+      a.innerHTML = '<strong>A CAT ainda pode ser feita.</strong> Se a empresa não registrou, o próprio trabalhador, um familiar, o sindicato, o médico ou uma autoridade pública podem fazê-lo. <a href="https://www.gov.br/pt-br/servicos/registrar-comunicacao-de-acidente-de-trabalho-cat" target="_blank" rel="noopener">Registrar CAT</a>';
     } else if (a) a.remove();
   });
 
@@ -65,8 +65,7 @@
   // 7. "Como ocorreu" sugere o CID-10 da causa (4 caracteres): forma → detalhe → código; 4º caractere pelo local
   const como = campo("como"), det = campo("como_detalhe"), papel = campo("papel"), causa = campo("cid_causa");
   if (como && window.VISAT_CAUSAS) {
-    const C = window.VISAT_CAUSAS, formas = [...new Set(C.map(l => l[0]))];
-    como.append(...formas.map(f => new Option(f, f)), new Option("Outro", "Outro"));
+    const C = window.VISAT_CAUSAS;
     const box = el => el.closest("label");
     const LOCAL = { "Escola, hospital, unidade de saúde ou órgão público": "2", "Comércio ou serviços": "5", "Indústria ou construção": "6",
       "Fazenda ou área rural produtiva": "7", "Condomínio, alojamento ou habitação coletiva": "1", "Área esportiva": "3", "Outro": "8" };
@@ -83,7 +82,7 @@
     let ultima = "";
     const ajuda = document.createElement("small"); ajuda.className = "aviso-auto"; causa.closest("label").append(ajuda);
     const sugerir = () => {
-      const forma = como.value, local = val("local");
+      const forma = val("como"), local = val("local");
       const linhas = C.filter(l => l[0] === forma);
       if (det.dataset.forma !== forma) { det.dataset.forma = forma; det.replaceChildren(new Option("", ""), ...linhas.map(l => new Option(l[1], l[1]))); }
       box(det).hidden = !(forma && forma !== "Outro" && linhas.length > 1);
@@ -109,7 +108,7 @@
       ultima = sug || ultima;
     };
     sugerir();
-    ["como", "como_detalhe", "papel", "local", "tipo_local"].forEach(n => campo(n) && campo(n).addEventListener("change", sugerir));
+    form.addEventListener("change", e => { if (["como", "como_detalhe", "papel", "local", "tipo_local"].includes(e.target.name)) sugerir(); });
   }
 
   // 8. CNPJ do empregador: base VISAT, depois BrasilAPI; CNAE convertido para o código do Sinan
@@ -132,7 +131,8 @@
     else try {
       const j = await (await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`)).json();
       if (j && j.razao_social) { r = { nome: j.razao_social, cnae: String(j.cnae_fiscal || ""), logr: [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(" "),
-        num: j.numero, bairro: j.bairro, cep: j.cep, uf: j.uf, mun: j.municipio, tipo: j.identificador_matriz_filial === 1 ? "Matriz" : "Filial", situacao: j.descricao_situacao_cadastral }; fonte = "Receita Federal (BrasilAPI)"; }
+        num: j.numero, bairro: j.bairro, cep: j.cep, uf: j.uf, mun: j.municipio, tipo: j.identificador_matriz_filial === 1 ? "Matriz" : "Filial", situacao: j.descricao_situacao_cadastral,
+        secundarios: (j.cnaes_secundarios || []).map(x => [String(x.codigo), x.descricao]).filter(x => x[0] !== "0") }; fonte = "Receita Federal (BrasilAPI)"; }
     } catch (_) {}
     if (!r) { avisar(doc, "CNPJ não encontrado nas bases. Preencha os dados da empresa."); return; }
     const set = (n, v) => { const c = campo(n); if (c && v) { c.value = v; c.dispatchEvent(new Event("input", { bubbles: true })); } };
@@ -142,6 +142,13 @@
     const m = muns && muns.find(x => V.soDigitos(x[0]) && x[2] === r.uf && x[1].normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase() === String(r.mun || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase());
     if (m) { set("mun_emp", `${m[1]} – ${m[2]} (${m[0]})`); set("ibge_emp", m[0]); } else set("mun_emp", r.mun);
     const cn = await cnaeSinan(r.cnae); if (cn) set("cnae", cn);
+    const mostrar = (n, v) => { const c = campo(n); if (!c) return; c.value = v || ""; c.closest("label").classList.toggle("oculto", !v); };
+    mostrar("situacao_cad", r.situacao ? r.situacao.charAt(0) + r.situacao.slice(1).toLowerCase() : ""); mostrar("matriz_filial", r.tipo === "Matriz" || r.tipo === "1" ? "Matriz" : r.tipo === "Filial" || r.tipo === "2" ? "Filial" : r.tipo);
+    const sec = campo("cnae_sec");
+    if (sec) { sec.replaceChildren(new Option("Usar se a atividade da pessoa for outra", ""));
+      for (const [cod, desc] of r.secundarios || []) { const s = await cnaeSinan(cod); if (s) sec.append(new Option(s, s)); }
+      sec.closest("label").classList.toggle("oculto", sec.options.length < 2);
+      sec.onchange = () => { if (sec.value) { const c = campo("cnae"); c.value = sec.value; } }; }
     avisar(doc, `Empresa identificada (${fonte})${r.tipo ? " · " + r.tipo : ""}${r.situacao && r.situacao !== "ATIVA" ? " · situação: " + r.situacao : ""}.`);
     setTimeout(() => avisar(doc, ""), 6000);
   });
@@ -258,4 +265,16 @@
     }
   };
   form.addEventListener("change", () => { delete form.dataset.conferido; });
+})();
+
+// ---------- Sem sugestões de valores digitados antes (preenchimento automático do navegador) ----------
+(function () {
+  const form = document.getElementById("ficha"); if (!form) return;
+  form.setAttribute("autocomplete", "off");
+  const sorteio = () => "visat-" + Math.random().toString(36).slice(2);
+  form.querySelectorAll("input:not([type=radio]):not([type=checkbox]),textarea").forEach(i => {
+    i.setAttribute("autocomplete", sorteio());
+    i.setAttribute("data-lpignore", "true"); i.setAttribute("data-form-type", "other");
+  });
+  const email = document.getElementById("email-envio"); if (email) email.setAttribute("autocomplete", sorteio());
 })();

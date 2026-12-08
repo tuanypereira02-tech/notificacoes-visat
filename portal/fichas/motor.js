@@ -48,7 +48,7 @@
 
   function montarCampo(c) {
     if (c.tipo === "nada" || (c.fichas && !c.fichas.includes(chave))) return null;
-    const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep, "data-caixa-alta": c.caixaAlta, "data-tel": c.tel, "data-causas": c.causas, "data-localizador": c.localizador, autocomplete: "visat-off" };
+    const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep, "data-caixa-alta": c.caixaAlta, "data-tel": c.tel, "data-causas": c.causas, placeholder: c.placeholder, readonly: c.somenteLeitura, "data-somente-tela": c.somenteTela, autocomplete: "visat-off" };
     let controle;
     switch (c.tipo) {
       case "data": controle = el("input", { ...attrs, type: "date" }); if (c.hoje) controle.value = hojeLocal(); break;
@@ -57,7 +57,8 @@
       case "area": controle = el("textarea", { ...attrs, rows: 3 }); break;
       case "idade": controle = el("output", { name: c.nome, class: "calc" }, "—"); break;
       case "sel":
-        controle = el("select", attrs, el("option", { value: "" }), c.op.map(o => el("option", {}, o))); break;
+        controle = el("select", attrs, el("option", { value: "" }, c.vazio || ""), c.op.map(o => el("option", {}, o)));
+        if (c.valor) controle.value = c.valor; break;
       case "tempo":
         controle = el("div", { class: "tempo" },
           el("input", { name: c.nome, type: "number", min: 0, inputmode: "numeric" }),
@@ -87,33 +88,30 @@
         return fs;
       }
       case "chips1":
+        if (c.causas && window.VISAT_CAUSAS) c.op = [...new Set(window.VISAT_CAUSAS.map(l => l[0])), "Outro"];
         return el("fieldset", { class: `c${c.larg || 12} chips`, "data-nome": c.nome, "data-se": c.se && c.se.join("=") }, el("legend", {}, c.rotulo),
           el("div", { class: "grade-chips" }, c.op.map(o => el("label", { class: "chip" }, el("input", { type: "radio", name: c.nome, value: o, checked: c.valor === o }), el("span", {}, o)))));
       default: controle = el("input", attrs);
         if (c.valor) controle.value = c.valor;
     }
-    const lab = el("label", { class: `c${c.larg || 12}`, "data-se": c.se && c.se.join("="), "data-se-inicio": c.seInicio && c.seInicio.join("="), "data-se-em": c.seEm && `${c.seEm[0]}=${c.seEm[1].join("|")}` }, rotulo(c), controle);
+    const lab = el("label", { class: `c${c.larg || 12}${c.oculto ? " oculto" : ""}`, "data-se-marcado": c.seMarcado && c.seMarcado.join("="), "data-se": c.se && c.se.join("="), "data-se-inicio": c.seInicio && c.seInicio.join("="), "data-se-em": c.seEm && `${c.seEm[0]}=${c.seEm[1].join("|")}` }, rotulo(c), controle);
     if (c.tipo === "lista" || c.tipo === "cid") lab.append(el("datalist", { id: "dl-" + c.nome }));
     return lab;
   }
 
   FICHA.blocos.forEach(b => {
     const grade = el("div", { class: "grade" }, b.campos.map(montarCampo).filter(Boolean));
-    form.insertBefore(el("section", { class: "bloco" }, el("h2", {}, b.titulo), grade), $("#avisos"));
+    form.insertBefore(el("section", { class: "bloco", "data-se": b.se && b.se.join("=") }, el("h2", {}, b.titulo), grade), $("#avisos"));
   });
-  // Quem notifica (único campo de e-mail)
-  form.insertBefore(el("section", { class: "bloco" }, el("h2", {}, "Quem notifica"), el("div", { class: "grade" },
-    montarCampo({ nome: "notificador", rotulo: "Nome de quem notifica", tipo: "txt", obrig: true, larg: 6 }),
-    montarCampo({ nome: "funcao_notificador", rotulo: "Função", tipo: "txt", larg: 6 }),
-    montarCampo({ nome: "email_notificador", rotulo: "Seu e-mail", tipo: "txt", obrig: true, larg: 12 }))), $("#avisos"));
-  form.email_notificador.type = "email";
+
 
   // ---------------- Condicionais ----------------
   function valor(nome) { const c = form.elements[nome]; return c ? (c.value || "") : ""; }
   form.addEventListener("change", e => { const o = e.target.dataset.outro; if (o) { const t = form.elements[o + "__outro"]; t.hidden = !e.target.checked; if (!e.target.checked) t.value = ""; } });
   function condicionais() {
-    form.querySelectorAll("[data-se],[data-se-inicio],[data-se-em]").forEach(b => {
+    form.querySelectorAll("[data-se],[data-se-inicio],[data-se-em],[data-se-marcado]").forEach(b => {
       let mostra = true;
+      if (b.dataset.seMarcado) { const [n, v] = b.dataset.seMarcado.split("="); mostra = !!form.querySelector(`input[name="${n}"][value="${v}"]:checked`); }
       if (b.dataset.se) { const [n, v] = b.dataset.se.split("="); mostra = valor(n) === v; }
       if (b.dataset.seInicio) { const [n, v] = b.dataset.seInicio.split("="); mostra = valor(n).startsWith(v); }
       if (b.dataset.seEm) { const [n, v] = b.dataset.seEm.split("="); mostra = v.split("|").includes(valor(n)); }
@@ -269,6 +267,7 @@
           const ot = b.querySelector("input.outro")?.value; if (ot) v += ` (${ot})`;
           if (v) itens.push([b.querySelector("legend").textContent, v]); return;
         }
+        if (b.querySelector("[data-somente-tela]")) return;
         const rot = b.querySelector(".rot")?.textContent;
         const cs = b.querySelectorAll("input:not([type=radio]):not([type=checkbox]),select,textarea,output");
         let v = [...cs].map(c => c.type === "date" && c.value ? c.value.split("-").reverse().join("/") : c.value).filter(x => x && x !== "—").join(" ");
@@ -352,7 +351,8 @@
     if (!CFG.urlEnvio) { st.textContent = "Envio indisponível neste endereço. Use o portal da VISAT."; return; }
     b.disabled = true; b.textContent = "Enviando…"; st.textContent = "Enviando a notificação. Aguarde.";
     const pais = valor("pais").trim(), exterior = !!pais && normal(pais) !== "brasil";
-    const email = valor("email_notificador").trim();
+    const email = ($("#email-envio").value || "").trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { st.textContent = "Informe um e-mail válido para receber o comprovante."; b.disabled = false; b.textContent = "Enviar por e-mail à VISAT"; $("#email-envio").focus(); return; }
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
     try {
       const r = await fetch(CFG.urlEnvio, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",

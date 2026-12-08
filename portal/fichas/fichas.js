@@ -1,254 +1,302 @@
 // Notifica VISAT – Ficha Digital v2 · Descrição das fichas
-// Conteúdo extraído das fichas oficiais do SINAN (MS/SVS). Cada ficha = blocos comuns + blocos próprios do agravo.
-// Tipos: txt, data, hora, num, sel (opções), sni (Sim/Não/Ignorado), itens (lista de itens Sim/Não/Ignorado),
-//        marcar (várias opções), tempo (número + unidade), cid (faixas), area, lista (autocompletar em base).
+// Campos, ordem, rótulos e opções iguais às fichas VISAT aprovadas (modelo único de 17/11/2026 e ajustes até 07/12/2026),
+// a partir das fichas oficiais do SINAN. Tipos: txt, data, hora, num, sel (lista), chips1 (botões, uma escolha),
+// marcar (botões, várias escolhas), tempo (número + unidade), cid, area, lista (busca em base), idade.
 (function () {
   const SNI = ["Sim", "Não", "Ignorado"];
   const SNNI = ["Sim", "Não", "Não se aplica", "Ignorado"];
-  const UNID = ["Hora", "Dia", "Mês", "Ano"];
   const C = (nome, rotulo, tipo, extra = {}) => Object.assign({ nome, rotulo, tipo }, extra);
+  const outro = (nome, rotulo, de, valor = "Outro") => C(nome, rotulo, "txt", { larg: 12, seMarcado: [de, valor] });
 
-  // ---------- Blocos comuns ----------
-  const notificacao = { titulo: "Notificação", campos: [
-    C("dt_notificacao", "Data da notificação", "data", { obrig: true, larg: 3, hoje: true }),
-    C("mun_notif", "Município / UF de notificação", "lista", { base: "municipios", obrig: true, larg: 3, valor: "Florianópolis – SC (420540)" }),
-    C("unidade", "Unidade de saúde (ou outra fonte notificadora)", "lista", { base: "cnes", obrig: true, larg: 4, alvo: "cnes" }),
-    C("cnes", "CNES", "txt", { obrig: true, larg: 2, regra: "cnes", num: true, max: 7 })
-  ]};
+  // ---------- Dados gerais (comuns; a data e o CID do caso variam por ficha) ----------
+  const gerais = (datas, cidCaso) => ({ titulo: "Dados gerais", campos: [
+    C("dt_notificacao", "Data notificação", "data", { obrig: true, larg: 3, hoje: true }),
+    ...datas,
+    C("mun_notif", "Município / UF notificação", "lista", { base: "municipios", obrig: true, larg: 3, valor: "Florianópolis – SC (420540)" }),
+    C("unidade", "Serviço notificador", "lista", { base: "cnes", obrig: true, larg: 6, alvo: "cnes" }),
+    C("cnes", "Código unidade (CNES)", "txt", { obrig: true, larg: 3, regra: "cnes", num: true, max: 7 }),
+    ...(cidCaso ? [cidCaso] : [])
+  ]});
 
-  const pessoa = { titulo: "Pessoa notificada", campos: [
-    C("nome", "Nome completo", "txt", { obrig: true, larg: 8, caixaAlta: true }),
-    C("dt_nascimento", "Data de nascimento", "data", { obrig: true, larg: 2 }),
-    C("idade", "Idade", "idade", { larg: 2 }),
-    C("sexo", "Sexo", "sel", { op: ["Masculino", "Feminino", "Ignorado"], obrig: true, larg: 3 }),
-    C("gestante", "Gestante", "sel", { op: ["1º trimestre", "2º trimestre", "3º trimestre", "Idade gestacional ignorada", "Não", "Ignorado"], larg: 3, se: ["sexo", "Feminino"] }),
-    C("raca", "Raça/cor", "sel", { op: ["Branca", "Preta", "Amarela", "Parda", "Indígena", "Ignorado"], obrig: true, larg: 3 }),
-    C("escolaridade", "Escolaridade", "sel", { op: ["Analfabeto", "1ª a 4ª série incompleta do EF", "4ª série completa do EF", "5ª à 8ª série incompleta do EF", "Ensino fundamental completo", "Ensino médio incompleto", "Ensino médio completo", "Educação superior incompleta", "Educação superior completa", "Ignorado", "Não se aplica"], larg: 3 }),
-    C("cns", "Cartão SUS", "txt", { regra: "cns", num: true, max: 15, larg: 4 }),
+  const pessoa = obito => ({ titulo: "Pessoa notificada", campos: [
+    C("nome", "Nome completo", "txt", { obrig: true, larg: 6, caixaAlta: true }),
+    C("dt_nascimento", "Data nascimento", "data", { obrig: true, larg: 3 }),
+    C("idade", obito ? "Idade que teria hoje" : "Idade atual", "idade", { larg: 3 }),
+    C("sexo", "Sexo", "chips1", { op: ["Masculino", "Feminino", "Ignorado"], obrig: true, larg: 4 }),
+    C("gestante", "Gestante", "chips1", { op: ["1º trimestre", "2º trimestre", "3º trimestre", "Idade gestacional ignorada", "Não", "Não se aplica", "Ignorado"], larg: 8, se: ["sexo", "Feminino"] }),
+    C("raca", "Raça/Cor", "chips1", { op: ["Branca", "Preta", "Amarela", "Parda", "Indígena", "Ignorado"], obrig: true, larg: 12 }),
+    C("escolaridade", "Escolaridade", "sel", { op: ["Analfabeto", "1ª a 4ª série incompleta do EF", "4ª série completa do EF", "5ª a 8ª série incompleta do EF", "Ensino fundamental completo", "Ensino médio incompleto", "Ensino médio completo", "Educação superior incompleta", "Educação superior completa", "Ignorado", "Não se aplica"], larg: 4 }),
     C("cpf", "CPF", "txt", { regra: "cpf", num: true, max: 14, larg: 4 }),
-    C("nome_mae", "Nome da mãe", "txt", { larg: 4, caixaAlta: true })
+    C("cns", "Cartão SUS", "txt", { regra: "cns", num: true, max: 15, larg: 4 }),
+    C("nome_mae", "Nome da mãe", "txt", { larg: 12, caixaAlta: true })
+  ]});
+
+  const residencia = { titulo: "Dados de residência", campos: [
+    C("pais_res", "País residência", "sel", { op: ["Brasil", "Outro país"], larg: 3, valor: "Brasil" }),
+    C("pais", "Nome país residência", "txt", { larg: 9, se: ["pais_res", "Outro país"] }),
+    C("mun_res", "Município / UF residência", "lista", { base: "municipios", obrig: true, larg: 6, alvo: "ibge_res", uf: "uf_res", se: ["pais_res", "Brasil"] }),
+    C("cep_res", "CEP", "txt", { cep: "res", num: true, max: 9, larg: 3, se: ["pais_res", "Brasil"] }),
+    C("logr_res", "Logradouro", "txt", { larg: 6, se: ["pais_res", "Brasil"] }),
+    C("num_res", "Número", "txt", { larg: 2, se: ["pais_res", "Brasil"] }),
+    C("compl_res", "Complemento", "txt", { larg: 4, se: ["pais_res", "Brasil"] }),
+    C("bairro_res", "Bairro", "txt", { larg: 4, se: ["pais_res", "Brasil"] }),
+    C("tel_res", "(DDD) Telefone", "txt", { larg: 4, tel: true, num: true, max: 15 }),
+    C("zona", "Zona", "chips1", { op: ["Urbana", "Rural", "Periurbana", "Ignorado"], larg: 4 }),
+    C("uf_res", "UF residência", "txt", { max: 2, larg: 2, oculto: true }),
+    C("ibge_res", "Código IBGE", "txt", { num: true, max: 7, larg: 2, oculto: true })
   ]};
 
-  const residencia = { titulo: "Residência", campos: [
-    C("cep_res", "CEP", "txt", { cep: "res", num: true, max: 9, larg: 2 }),
-    C("mun_res", "Município", "lista", { base: "municipios", obrig: true, larg: 4, alvo: "ibge_res", uf: "uf_res" }),
-    C("uf_res", "UF", "txt", { max: 2, larg: 1 }),
-    C("ibge_res", "Código IBGE", "txt", { num: true, max: 7, obrig: true, larg: 2 }),
-    C("bairro_res", "Bairro", "txt", { larg: 3 }),
-    C("logr_res", "Logradouro", "txt", { larg: 6 }),
-    C("num_res", "Número", "txt", { larg: 2 }),
-    C("compl_res", "Complemento", "txt", { larg: 4 }),
-    C("tel_res", "Telefone", "txt", { larg: 3, tel: true, num: true, max: 15 }),
-    C("zona", "Zona", "sel", { op: ["Urbana", "Rural", "Periurbana", "Ignorado"], larg: 3 }),
-    C("pais", "País (se residente fora do Brasil)", "txt", { larg: 6 })
-  ]};
-
-  const trabalho = { titulo: "Trabalho", campos: [
+  const APP = ["at", "obito", "lerdort", "mental"];
+  const trabalho = (tempoOcup = true) => ({ titulo: "Trabalho da pessoa notificada", campos: [
     C("ocupacao", "Ocupação (CBO)", "lista", { base: "cbo", obrig: true, larg: 6 }),
-    C("situacao", "Situação no mercado de trabalho", "sel", { op: ["Empregado registrado com carteira assinada", "Empregado não registrado", "Autônomo/conta própria", "Servidor público estatutário", "Servidor público celetista", "Aposentado", "Desempregado", "Trabalho temporário", "Cooperativado", "Trabalhador avulso", "Empregador", "Outros", "Ignorado"], obrig: true, larg: 6 }),
-    C("tempo_ocup", "Tempo de trabalho na ocupação", "tempo", { larg: 6, un: ["Mês", "Ano"] }),
+    C("situacao", "Situação mercado de trabalho", "sel", { op: ["Empregado registrado com carteira assinada", "Empregado não registrado", "Autônomo/conta própria", "Servidor público estatutário", "Servidor público celetista", "Aposentado", "Desempregado", "Trabalho temporário", "Cooperativado", "Trabalhador avulso", "Empregador", "Outros", "Ignorado"], obrig: true, larg: 6 }),
+    tempoOcup ? C("tempo_ocup", "Tempo na ocupação", "tempo", { larg: 4, un: ["Mês", "Ano"] }) : C("tempo_ocup_txt", "Tempo na ocupação", "txt", { larg: 4 }),
+    C("aplicativo", "Trabalha por aplicativo?", "sel", { op: SNNI, larg: 4, fichas: APP }),
+    C("qual_app", "Qual aplicativo?", "txt", { larg: 4, se: ["aplicativo", "Sim"], fichas: APP }),
     C("ocupacao_ant", "Ocupação anterior (CBO)", "lista", { base: "cbo", larg: 6 }),
-    C("local_atuacao", "Local de atuação (unidade, setor ou órgão)", "txt", { larg: 12, seEm: ["situacao", ["Servidor público estatutário", "Servidor público celetista"]] }),
-    C("aplicativo", "Trabalha por aplicativo?", "sel", { op: SNI, larg: 6, fichas: ["at", "obito", "lerdort", "mental"] }),
-    C("qual_app", "Qual aplicativo?", "txt", { larg: 6, se: ["aplicativo", "Sim"], fichas: ["at", "obito", "lerdort", "mental"] })
-  ]};
+    C("local_atuacao", "Local de atuação (unidade, setor ou órgão)", "txt", { larg: 6, seEm: ["situacao", ["Servidor público estatutário", "Servidor público celetista"]] })
+  ]});
 
-  const empresa = { titulo: "Empresa contratante", campos: [
-    C("doc_empresa", "CNPJ ou CPF", "txt", { regra: "cpfcnpj", num: true, max: 18, larg: 4, cnpj: true }),
-    C("nome_empresa", "Nome da empresa ou empregador", "txt", { larg: 8 }),
-    C("cnae", "Atividade econômica (CNAE)", "lista", { base: "cnae", larg: 6 }),
+  const empresa = { titulo: "Empresa ou empregador", campos: [
+    C("nome_empresa", "Nome da empresa ou empregador", "txt", { larg: 6, placeholder: "Nome fantasia ou razão social" }),
+    C("doc_empresa", "CNPJ ou CPF", "txt", { regra: "documento", num: true, max: 18, larg: 3 }),
+    C("tipo_doc", "Tipo de documento", "sel", { op: ["CNPJ", "CPF (empregador pessoa física)", "Cadastro do empregador"], larg: 3, valor: "CNPJ" }),
+    C("cnae", "Atividade Econômica (CNAE)", "lista", { base: "cnae", larg: 6 }),
+    C("cnae_sec", "Atividades secundárias do CNPJ", "sel", { op: [], larg: 6, vazio: "Usar se a atividade da pessoa for outra", somenteTela: true, oculto: true }),
+    C("situacao_cad", "Situação cadastral", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
+    C("matriz_filial", "Matriz ou filial", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
     C("cep_emp", "CEP", "txt", { cep: "emp", num: true, max: 9, larg: 2 }),
-    C("mun_emp", "Município", "lista", { base: "municipios", larg: 3, alvo: "ibge_emp", uf: "uf_emp" }),
-    C("uf_emp", "UF", "txt", { max: 2, larg: 1 }),
-    C("ibge_emp", "Código IBGE", "txt", { num: true, max: 7, larg: 2 }),
     C("bairro_emp", "Bairro", "txt", { larg: 4 }),
-    C("logr_emp", "Endereço", "txt", { larg: 6 }),
+    C("logr_emp", "Logradouro", "txt", { larg: 4 }),
     C("num_emp", "Número", "txt", { larg: 2 }),
-    C("tel_emp", "Telefone", "txt", { larg: 4, tel: true, num: true, max: 15 }),
-    C("terceirizada", "O empregador é empresa terceirizada?", "sel", { op: SNNI, larg: 6 })
+    C("mun_emp", "Município/UF local de trabalho", "lista", { base: "municipios", larg: 4, alvo: "ibge_emp", uf: "uf_emp" }),
+    C("tel_emp", "Telefone da empresa", "txt", { larg: 4, tel: true, num: true, max: 15 }),
+    C("terceirizada", "Empregador terceirizado?", "sel", { op: ["1 - Sim", "2 - Não", "3 - Não se aplica", "9 - Ignorado"], larg: 4 }),
+    C("uf_emp", "UF", "txt", { max: 2, larg: 2, oculto: true }),
+    C("ibge_emp", "Código IBGE (SINAN)", "txt", { num: true, max: 7, larg: 2, oculto: true })
+  ]};
+  const principal = { titulo: "Empresa principal (contratante)", se: ["terceirizada", "1 - Sim"], campos: [
+    C("nome_principal", "Nome da empresa ou empregador", "txt", { larg: 6 }),
+    C("cnpj_principal", "CNPJ", "txt", { regra: "cnpj", num: true, max: 18, larg: 3 }),
+    C("cnae_principal", "CNAE", "lista", { base: "cnae", larg: 3 })
   ]};
 
-  const agravosAssoc = C("agravos_assoc", "Agravos associados", "itens", { itens: ["Hipertensão arterial", "Diabetes mellitus", "Tuberculose", "Asma", "Hanseníase"], outro: true, larg: 12 });
-  const tempoExp = C("tempo_exp", "Tempo de exposição ao agente de risco", "tempo", { larg: 6, un: ["Dia", "Mês", "Ano"] });
-  const regime = C("regime", "Regime de tratamento", "sel", { op: ["Hospitalar", "Ambulatorial"], larg: 6 });
-  const afast = [
-    C("afastamento", "Houve afastamento do trabalho para tratamento?", "sel", { op: SNI, larg: 6 }),
-    C("tempo_afast", "Tempo de afastamento", "tempo", { larg: 6, se: ["afastamento", "Sim"] }),
-    C("com_afast", "Com o afastamento", "sel", { op: ["Melhora", "Piora", "Ignorado"], larg: 6, se: ["afastamento", "Sim"] })
+  const evolucaoDRT = C("evolucao", "Evolução", "chips1", { op: ["Cura", "Cura não confirmada", "Incapacidade temporária", "Incapacidade permanente parcial", "Incapacidade permanente total", "Óbito por doença relacionada ao trabalho", "Óbito por outra causa", "Outro", "Ignorado"], larg: 12 });
+  const seObito = C("dt_obito", "Se óbito, data", "data", { larg: 3, seInicio: ["evolucao", "Óbito"] });
+  const cat = C("cat", "CAT emitida?", "chips1", { op: SNNI, larg: 6 });
+  const cias = C("cias", "CIAS emitida? (estatutário da PMF)", "sel", { op: SNNI, larg: 6, seEm: ["situacao", ["Servidor público estatutário", "Ignorado"]] });
+  const descricao = (rot = "Descrição do caso e observações") => C("obs", rot, "area", { larg: 12 });
+  const regime = C("regime", "Regime tratamento", "chips1", { op: ["Ambulatorial", "Hospitalar", "Ambos"], larg: 6 });
+  const tempoExp = (rot = "Tempo exposição ao agente") => C("tempo_exp", rot, "tempo", { larg: 6, un: ["Dia", "Mês", "Ano"] });
+  const afastamento = [
+    C("afastamento", "Houve afastamento para tratamento?", "chips1", { op: SNI, larg: 6 }),
+    C("tempo_afast", "Tempo afastamento para tratamento", "tempo", { larg: 6, se: ["afastamento", "Sim"] }),
+    C("com_afast", "Com afastamento, o quadro", "chips1", { op: ["Melhora", "Piora", "Ignorado"], larg: 6, se: ["afastamento", "Sim"] })
   ];
-  const outrosTrab = C("outros_trab", "Há ou houve outros trabalhadores com a mesma doença no local de trabalho?", "sel", { op: SNI, larg: 12 });
-  const conduta = (primeiro = "Afastamento do agente de risco com mudança de função e/ou posto de trabalho") =>
-    C("conduta", "Conduta geral", "itens", { itens: [primeiro, "Adoção de proteção individual", "Adoção de mudança na organização do trabalho", "Adoção de proteção coletiva", "Afastamento do local de trabalho", "Nenhum"], sn: true, outro: true, larg: 12 });
-  const evolucaoDRT = C("evolucao", "Evolução do caso", "chips1", { op: ["Cura", "Cura não confirmada", "Incapacidade temporária", "Incapacidade permanente parcial", "Incapacidade permanente total", "Óbito por doença relacionada ao trabalho", "Óbito por outra causa", "Outro", "Ignorado"], larg: 12 });
-  const obito = C("dt_obito", "Data do óbito", "data", { larg: 3, seInicio: ["evolucao", "Óbito"] });
-  const cat = C("cat", "Foi emitida a CAT?", "sel", { op: SNNI, larg: 3 });
-  const fumo = [
-    C("fumo", "Hábito de fumar", "sel", { op: ["Sim", "Não", "Ex-fumante", "Ignorado"], larg: 6 }),
-    C("tempo_fumo", "Tempo de exposição ao tabaco", "tempo", { larg: 6, seEm: ["fumo", ["Sim", "Ex-fumante"]] })
+  const outrosTrab = C("outros_trab", "Outros trabalhadores com a mesma doença?", "chips1", { op: SNI, larg: 6 });
+  const agravosAssoc = (esp = "Especifique os outros agravos") => [
+    C("agravos_assoc", "Agravos associados", "marcar", { op: ["Hipertensão arterial", "Diabetes mellitus", "Tuberculose", "Hanseníase", "Asma", "Transtorno mental", "Outras"], larg: 12 }),
+    outro("agravos_outros", esp, "agravos_assoc", "Outras")
   ];
-  const cidDRT = ficha => C("cid_diag", "Diagnóstico específico (CID-10)", "cid", { ficha, obrig: true, larg: 6 });
+  const conduta = (primeiro, ult = "Outro", esp = "Especifique a conduta") => [
+    C("conduta", "Conduta geral", "marcar", { op: [primeiro || "Afastamento do agente de risco com mudança de função e/ou posto de trabalho", "Adoção de proteção individual", "Adoção de mudança na organização do trabalho", "Adoção de proteção coletiva", "Afastamento do local de trabalho", "Nenhum", ult], larg: 12 }),
+    outro("conduta_outro", esp, "conduta", ult)
+  ];
+  const tabaco = [
+    C("fumo", "Tabagismo", "chips1", { op: ["Sim", "Não", "Ex-fumante", "Ignorado"], larg: 6 }),
+    C("tempo_fumo", "Tempo exposição ao tabaco", "tempo", { larg: 6, seEm: ["fumo", ["Sim", "Ex-fumante"]] })
+  ];
+  const datasDRT = [C("dt_sintomas", "Data primeiros sintomas", "data", { larg: 3 }), C("dt_evento", "Data diagnóstico", "data", { obrig: true, larg: 3 })];
+  const cidDRT = (ficha, rot = "CID-10 diagnóstico") => C("cid_diag", rot, "cid", { ficha, obrig: true, larg: 6 });
+  const comuns = obito => [pessoa(obito), residencia, trabalho(), empresa, principal];
 
-  const conclusao = extra => ({ titulo: "Conclusão", campos: [...extra, C("obs", "Descrição do caso e observações", "area", { larg: 12 })] });
-  const comuns = [notificacao, pessoa, residencia, trabalho, empresa];
-
-  // ---------- Fichas ----------
   const F = {};
 
-  F.at = { titulo: "Acidente de trabalho", cid: "Y96", data: "Data do acidente",
-    definicao: "Acidente de trabalho por causa não natural (Capítulo XX da CID-10, V01 a Y98), típico ou de trajeto, que provoque lesão corporal ou perturbação funcional.",
-    blocos: [...comuns,
-      { titulo: "Acidente", campos: [
-        C("dt_evento", "Data do acidente", "data", { obrig: true, larg: 3 }),
-        C("hora_acidente", "Hora do acidente", "hora", { larg: 3 }),
-        C("local", "Local onde ocorreu o acidente", "sel", { op: ["Instalações do contratante", "Via pública", "Instalações de terceiros", "Domicílio próprio", "Ignorado"], obrig: true, larg: 3 }),
-        C("mun_ocor", "Município de ocorrência", "lista", { base: "municipios", larg: 6, alvo: "ibge_ocor" }),
-        C("ibge_ocor", "Código IBGE", "txt", { num: true, max: 7, larg: 2 }),
-        C("tipo", "Tipo de acidente", "sel", { op: ["Típico", "Trajeto", "Ignorado"], obrig: true, larg: 4 }),
-        C("tipo_local", "Tipo de local", "sel", { op: ["Escola, hospital, unidade de saúde ou órgão público", "Comércio ou serviços", "Indústria ou construção", "Fazenda ou área rural produtiva", "Condomínio, alojamento ou habitação coletiva", "Área esportiva", "Outro"], larg: 6, seInicio: ["local", "Instalações"] }),
-        C("como", "Como ocorreu", "sel", { op: [], larg: 4, causas: true }),
-        C("como_detalhe", "Detalhe", "sel", { op: [], larg: 4 }),
-        C("papel", "Condição da vítima no veículo", "sel", { op: ["Pedestre", "Condutor", "Passageiro", "Subindo ou descendo do veículo", "Não informado"], larg: 4 }),
-        C("cid_causa", "Causa do acidente (CID-10, V01 a Y98)", "cid", { at: "causa", obrig: true, larg: 6 }),
-        C("outros", "Houve outros trabalhadores atingidos?", "sel", { op: SNI, larg: 4 }),
-        C("quantos", "Quantos", "num", { larg: 2, se: ["outros", "Sim"] }),
-        C("atividade", "Atividade que realizava no momento do acidente", "area", { larg: 6 }),
-        C("maquina", "Máquina, equipamento ou substância envolvida", "area", { larg: 6 }),
-        C("fatores", "Fatores que contribuíram", "marcar", { op: ["Falta de EPI", "EPI inadequado", "Falta de treinamento", "Manutenção deficiente", "Ritmo ou pressão por produtividade", "Organização do trabalho", "Falta de sinalização"], outro: true, larg: 12 })
-      ]},
-      { titulo: "Atendimento médico", campos: [
-        C("atendimento", "Ocorreu atendimento médico?", "sel", { op: SNI, obrig: true, larg: 4 }),
-        C("dt_atendimento", "Data do atendimento", "data", { larg: 3, se: ["atendimento", "Sim"] }),
-        C("us_atendimento", "Unidade de atendimento", "lista", { base: "cnes", larg: 5, se: ["atendimento", "Sim"] }),
-        C("partes", "Partes do corpo atingidas (até 3)", "marcar", { op: ["Olho", "Cabeça", "Pescoço", "Tórax", "Abdome", "Mão", "Membro superior", "Membro inferior", "Pé", "Todo o corpo", "Outro", "Ignorado"], max: 3, larg: 12 }),
-        C("cid_lesao", "Diagnóstico da lesão (CID-10, S00 a T98)", "cid", { at: "lesao", obrig: true, larg: 6 }),
-        regime
-      ]},
-      conclusao([
-        C("evolucao", "Evolução do caso", "chips1", { op: ["Cura", "Incapacidade temporária", "Incapacidade parcial permanente", "Incapacidade total permanente", "Óbito por acidente de trabalho grave", "Óbito por outras causas", "Outro", "Ignorado"], larg: 12 }),
-        obito, cat
-      ])
-    ]};
+  // ---------- Acidente de trabalho (e óbito por acidente de trabalho) ----------
+  const acidente = obito => [
+    gerais(obito ? [C("dt_evento", "Data acidente", "data", { obrig: true, larg: 3 }), C("dt_obito", "Data óbito", "data", { obrig: true, larg: 3 }), C("declaracao", "Número DO, se disponível", "txt", { larg: 3 })]
+                 : [C("dt_evento", "Data acidente", "data", { obrig: true, larg: 3 })],
+      C("cid_lesao", "CID lesão (S00–T98)", "cid", { at: "lesao", obrig: true, larg: 6 })),
+    ...comuns(obito),
+    { titulo: "O acidente", campos: [
+      C("hora_acidente", "Hora acidente", "hora", { larg: 3 }),
+      C("tipo", "Tipo acidente", "chips1", { op: ["Típico", "Trajeto", "Ignorado"], obrig: true, larg: 6 }),
+      C("mun_ocor", "Município / UF ocorrência", "lista", { base: "municipios", larg: 6, alvo: "ibge_ocor", valor: "Florianópolis – SC (420540)" }),
+      C("ibge_ocor", "Código IBGE ocorrência", "txt", { num: true, max: 7, larg: 2, oculto: true }),
+      C("outros", "Outros trabalhadores atingidos?", "sel", { op: SNI, larg: 4 }),
+      C("quantos", "Quantos trabalhadores?", "num", { larg: 2, se: ["outros", "Sim"] }),
+      C("atendimento", "Atendimento médico?", "sel", { op: SNI, obrig: true, larg: 4 }),
+      C("dt_atendimento", "Data atendimento médico", "data", { larg: 3, se: ["atendimento", "Sim"] }),
+      C("mun_atend", "Município / UF atendimento", "lista", { base: "municipios", larg: 4, se: ["atendimento", "Sim"] }),
+      C("us_atendimento", "Estabelecimento atendimento", "lista", { base: "cnes", larg: 5, alvo: "cnes_atend", se: ["atendimento", "Sim"] }),
+      C("cnes_atend", "Código CNES estabelecimento", "txt", { num: true, max: 7, larg: 3, se: ["atendimento", "Sim"] })
+    ]},
+    { titulo: "Como ocorreu", campos: [
+      C("como", "Forma", "chips1", { op: [], causas: true, larg: 12 }),
+      C("como_detalhe", "Detalhe de como ocorreu", "sel", { op: [], larg: 6 }),
+      C("local", "Local ocorrência", "chips1", { op: ["Instalações do contratante", "Via pública", "Instalações de terceiros", "Domicílio próprio", "Ignorado"], obrig: true, larg: 12 }),
+      C("tipo_local", "Tipo de local", "sel", { op: ["Escola, hospital, unidade de saúde ou órgão público", "Comércio ou serviços", "Indústria ou construção", "Fazenda ou área rural produtiva", "Condomínio, alojamento ou habitação coletiva", "Área esportiva", "Outro"], larg: 6, seInicio: ["local", "Instalações"] }),
+      C("papel", "Na hora do acidente, a pessoa era", "sel", { op: ["Condutor", "Passageiro", "Subindo ou descendo do veículo", "Não informado"], larg: 6 }),
+      C("cid_causa", "CID-10 da causa", "cid", { at: "causa", obrig: true, larg: 6 })
+    ]},
+    { titulo: "A lesão", campos: [
+      C("partes", "Parte do corpo atingida", "marcar", { op: ["Olho", "Cabeça", "Pescoço", "Tórax", "Abdome", "Mão", "Membro superior", "Membro inferior", "Pé", "Todo o corpo", "Outro", "Ignorado"], max: 3, larg: 12 }),
+      outro("partes_outro", "Outra parte do corpo", "partes"),
+      regime
+    ]},
+    { titulo: "Fatores que contribuíram", campos: [
+      C("fatores", "Fatores que contribuíram", "marcar", { op: ["Falta de EPI", "EPI inadequado", "Falta de treinamento", "Manutenção deficiente", "Ritmo ou pressão por produtividade", "Organização do trabalho", "Falta de sinalização", "Outro"], larg: 12 })
+    ]},
+    { titulo: "Fechamento", campos: obito
+      ? [C("evolucao", "Evolução", "chips1", { op: ["Óbito por acidente de trabalho"], valor: "Óbito por acidente de trabalho", larg: 12 }), cat, cias, descricao("Descrição sumária do acidente e observações")]
+      : [C("evolucao", "Evolução", "chips1", { op: ["Cura", "Incapacidade temporária", "Incapacidade parcial permanente", "Incapacidade total permanente", "Óbito por acidente de trabalho", "Óbito por outras causas", "Outro", "Ignorado"], larg: 12 }), cat, cias, descricao("Descrição sumária do acidente e observações")] }
+  ];
+  F.at = { titulo: "Acidente de trabalho", cid: "Y96", blocos: acidente(false) };
+  F.obito = { titulo: "Óbito por acidente de trabalho", cid: "Y96", blocos: acidente(true) };
 
-  F.biologico = { titulo: "Acidente de trabalho com exposição a material biológico", cid: "Z20.9",
-    blocos: [...comuns,
-      { titulo: "Acidente com material biológico", campos: [
-        C("dt_evento", "Data do acidente", "data", { obrig: true, larg: 3 }),
-        C("tipo_exp", "Tipo de exposição", "itens", { itens: ["Percutânea", "Mucosa (oral/ocular)", "Pele íntegra", "Pele não íntegra"], outro: true, larg: 12 }),
-        C("material", "Material orgânico", "sel", { op: ["Sangue", "Líquor", "Líquido pleural", "Líquido ascítico", "Líquido amniótico", "Fluido com sangue", "Soro/plasma", "Outros", "Ignorado"], larg: 6 }),
-        C("agente", "Agente", "sel", { op: ["Agulha com lúmen (luz)", "Agulha sem lúmen/maciça", "Intracath", "Vidros", "Lâmina/lanceta (qualquer tipo)", "Outros", "Ignorado"], larg: 6 }),
-        C("circunstancia", "Circunstância do acidente", "sel", { op: ["Administração de medicação endovenosa", "Administração de medicação intramuscular", "Administração de medicação subcutânea", "Administração de medicação intradérmica", "Punção venosa/arterial para coleta de sangue", "Punção venosa/arterial não especificada", "Descarte inadequado de perfurocortante em saco de lixo", "Descarte inadequado de perfurocortante em bancada, cama, chão etc.", "Lavanderia", "Lavagem de material", "Manipulação de caixa com perfurocortante", "Procedimento cirúrgico", "Procedimento odontológico", "Procedimento laboratorial", "Dextro", "Reencape", "Outros", "Ignorado"], larg: 12 }),
-        C("epi", "Uso de EPI", "itens", { itens: ["Luva", "Avental", "Óculos", "Máscara", "Proteção facial", "Bota"], larg: 12 }),
-        C("vacina_hb", "Situação vacinal para hepatite B (3 doses)", "sel", { op: ["Vacinado", "Não vacinado", "Ignorado"], larg: 6 }),
-        C("exames", "Exames do acidentado (data zero)", "itens", { itens: ["Anti-HIV", "HBsAg", "Anti-HBs", "Anti-HCV"], op: ["Positivo", "Negativo", "Inconclusivo", "Não realizado", "Ignorado"], larg: 12 })
-      ]},
-      { titulo: "Paciente-fonte", campos: [
-        C("fonte_conhecida", "Paciente-fonte conhecido?", "sel", { op: SNI, larg: 6 }),
-        C("fonte_exames", "Resultado dos testes do paciente-fonte", "itens", { itens: ["HBsAg", "Anti-HBc", "Anti-HIV", "Anti-HCV"], op: ["Positivo", "Negativo", "Inconclusivo", "Não realizado", "Ignorado"], larg: 12, se: ["fonte_conhecida", "Sim"] })
-      ]},
-      conclusao([
-        C("conduta_bio", "Conduta no momento do acidente", "itens", { itens: ["Sem indicação de quimioprofilaxia", "Recusou quimioprofilaxia indicada", "Esquema TDF/3TC + DTG", "Imunoglobulina humana contra hepatite B (HBIG)", "Vacina contra hepatite B"], outro: true, larg: 12 }),
-        C("virus", "Vírus da conversão sorológica", "txt", { larg: 6, se: ["evolucao", "Alta com conversão sorológica"] }),
-        C("evolucao", "Evolução do caso", "chips1", { op: ["Alta com conversão sorológica", "Alta sem conversão sorológica", "Alta paciente-fonte negativo", "Abandono", "Óbito por acidente com exposição a material biológico", "Óbito por outra causa", "Ignorado"], larg: 12 }),
-        obito, cat
-      ])
-    ]};
+  // ---------- Material biológico ----------
+  const RES = ["Positivo", "Negativo", "Inconclusivo", "Não realizado", "Ignorado"];
+  F.biologico = { titulo: "Acidente de trabalho com exposição a material biológico", cid: "Z20.9", blocos: [
+    gerais([C("dt_evento", "Data acidente", "data", { obrig: true, larg: 3 })]),
+    ...comuns(false),
+    { titulo: "A exposição", campos: [
+      C("tipo_exp", "Tipo exposição", "marcar", { op: ["Percutânea", "Mucosa (oral ou ocular)", "Pele íntegra", "Pele não íntegra", "Outros"], larg: 12 }),
+      outro("tipo_exp_outro", "Especifique o tipo de exposição", "tipo_exp", "Outros"),
+      C("hora_acidente", "Hora acidente", "hora", { larg: 3 }),
+      C("local", "Local ocorrência", "chips1", { op: ["Instalações do contratante", "Via pública", "Instalações de terceiros", "Domicílio próprio", "Ignorado"], larg: 12 }),
+      C("material", "Material orgânico", "chips1", { op: ["Sangue", "Líquor", "Líquido pleural", "Líquido ascítico", "Líquido amniótico", "Fluido com sangue", "Soro/plasma", "Outros", "Ignorado"], larg: 12 }),
+      outro("material_outro", "Especifique o material orgânico", "material", "Outros"),
+      C("agente", "Agente", "chips1", { op: ["Agulha com lúmen", "Agulha sem lúmen/maciça", "Intracath", "Vidros", "Lâmina/lanceta", "Outros", "Ignorado"], larg: 12 }),
+      outro("agente_outro", "Especifique o agente", "agente", "Outros"),
+      C("circunstancia", "Circunstância", "sel", { op: ["Administração de medicação endovenosa", "Administração de medicação subcutânea", "Administração de medicação intramuscular", "Administração de medicação intradérmica", "Punção venosa/arterial para coleta de sangue", "Punção venosa/arterial não especificada", "Descarte inadequado de material perfurocortante em saco de lixo", "Descarte inadequado de material perfurocortante em bancada, cama, chão etc.", "Lavanderia", "Lavagem de material", "Manipulação de caixa com material perfurocortante", "Procedimento cirúrgico", "Procedimento odontológico", "Procedimento laboratorial", "Dextro", "Reencape", "Outros", "Ignorado"], larg: 12 }),
+      C("circunstancia_outro", "Especifique a circunstância", "txt", { larg: 12, se: ["circunstancia", "Outros"] })
+    ]},
+    { titulo: "Proteção e vacinação", campos: [
+      C("epi", "Uso EPI no acidente", "marcar", { op: ["Luva", "Avental", "Óculos", "Máscara", "Proteção facial", "Bota", "Outros"], larg: 12 }),
+      outro("epi_outro", "Especifique o EPI", "epi", "Outros"),
+      C("vacina_hb", "Vacina hepatite B (3 doses)", "chips1", { op: ["Vacinado", "Não vacinado", "Ignorado"], larg: 6 }),
+      C("atendimento", "Ocorreu atendimento médico?", "chips1", { op: SNI, larg: 6 })
+    ]},
+    { titulo: "Exames do acidentado (data zero)", campos: [
+      C("ex_hiv", "Anti-HIV", "chips1", { op: RES, larg: 12 }), C("ex_hbsag", "HBsAg", "chips1", { op: RES, larg: 12 }),
+      C("ex_antihbs", "Anti-HBs", "chips1", { op: RES, larg: 12 }), C("ex_hcv", "Anti-HCV", "chips1", { op: RES, larg: 12 })
+    ]},
+    { titulo: "Pessoa-fonte, exames e conduta", campos: [
+      C("fonte_conhecida", "Pessoa-fonte conhecida?", "chips1", { op: SNI, larg: 12 }),
+      C("f_hbsag", "HBsAg", "chips1", { op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
+      C("f_hbc", "Anti-HBc", "chips1", { op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
+      C("f_hiv", "Anti-HIV", "chips1", { op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
+      C("f_hcv", "Anti-HCV", "chips1", { op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
+      C("conduta_bio", "Conduta no acidente", "marcar", { op: ["Sem indicação de quimioprofilaxia", "Recusou quimioprofilaxia indicada", "Imunoglobulina humana contra hepatite B (HBIG)", "Vacina contra hepatite B", "AZT+3TC", "AZT+3TC+Indinavir", "AZT+3TC+Nelfinavir", "TDF/3TC + DTG", "Outro esquema de ARV"], larg: 12 }),
+      outro("arv_outro", "Outro esquema de ARV (especificar)", "conduta_bio", "Outro esquema de ARV")
+    ]},
+    { titulo: "Fechamento", campos: [
+      C("evolucao", "Evolução", "chips1", { op: ["Alta com conversão sorológica", "Alta sem conversão sorológica", "Alta paciente fonte negativo", "Abandono", "Óbito por acidente com material biológico", "Óbito por outra causa", "Ignorado"], larg: 12 }),
+      C("virus", "Vírus da conversão sorológica", "txt", { larg: 6, se: ["evolucao", "Alta com conversão sorológica"] }),
+      seObito, cat, cias, descricao()
+    ]}
+  ]};
 
-  const drt = (chave, titulo, cid, especificos, concl, data = "Data do diagnóstico") => {
-    F[chave] = { titulo, cid, blocos: [...comuns,
-      { titulo: "Antecedentes", campos: [C("dt_sintomas", "Data dos primeiros sintomas", "data", { larg: 3 }), C("dt_evento", data, "data", { obrig: true, larg: 3 }), ...especificos.antes] },
-      { titulo, campos: especificos.agravo },
-      conclusao(concl)
-    ]};
-  };
+  // ---------- Doenças relacionadas ao trabalho ----------
+  F.lerdort = { titulo: "LER/DORT", cid: "Z57.9", blocos: [gerais(datasDRT, cidDRT("lerdort")), ...comuns(false),
+    { titulo: "Sinais, sintomas e diagnóstico", campos: [
+      C("sintomas", "Sinais e sintomas", "marcar", { op: ["Alteração de sensibilidade", "Diminuição de força muscular", "Diminuição do movimento", "Limitação de movimentos", "Sinais flogísticos", "Dor", "Outro"], larg: 12 }),
+      outro("sintomas_outro", "Descreva o outro sinal ou sintoma", "sintomas"),
+      C("limitacao", "Limitação para tarefas", "chips1", { op: SNI, larg: 6 }), regime, tempoExp()
+    ]},
+    { titulo: "Exposição no trabalho e agravos", campos: [
+      C("exposicao", "Exposto no trabalho a", "marcar", { op: ["Prêmios de produção", "Movimentos repetitivos", "Ambiente estressante", "Há tempo de pausas", "Jornada de trabalho de mais de 6 horas"], larg: 12 }),
+      ...agravosAssoc(), ...afastamento, outrosTrab
+    ]},
+    { titulo: "Conduta e fechamento", campos: [...conduta(), evolucaoDRT, seObito, cat, cias, descricao()] }
+  ]};
 
-  drt("lerdort", "LER/DORT – lesões e distúrbios osteomusculares", "Z57.9", {
-    antes: [agravosAssoc, tempoExp, regime],
-    agravo: [
-      C("sintomas", "Sinais e sintomas", "itens", { itens: ["Dor", "Alteração de sensibilidade", "Diminuição de força muscular", "Diminuição do movimento", "Limitação de movimentos", "Sinais flogísticos"], outro: true, larg: 12 }),
-      C("limitacao", "Limitação ou incapacidade para o exercício de tarefas", "sel", { op: SNI, larg: 6 }),
-      C("exposicao", "No local de trabalho está exposto a", "itens", { itens: ["Prêmios de produção", "Movimentos repetitivos", "Ambiente estressante", "Há tempo de pausas", "Jornada de trabalho de mais de 6 horas"], larg: 12 }),
-      cidDRT("lerdort"), ...afast, outrosTrab
-    ]}, [conduta(), evolucaoDRT, obito, cat]);
+  F.pair = { titulo: "PAIR — Perda auditiva induzida por ruído", cid: "H83.3", blocos: [gerais(datasDRT, cidDRT("pair", "CID-10 específico")), ...comuns(false),
+    { titulo: "A exposição ao ruído", campos: [
+      C("ruido", "Ruído predominante", "chips1", { op: ["Ruído contínuo", "Ruído intermitente", "Ambos", "Ignorado"], larg: 12 }),
+      C("concomitante", "Exposição concomitante a ruído e", "marcar", { op: ["Solvente à base de tolueno", "Metais pesados", "Medicamentos ototóxicos", "Gases tóxicos", "Outros"], larg: 12 }),
+      outro("concomitante_outro", "Descreva a outra exposição", "concomitante", "Outros"),
+      tempoExp(), regime
+    ]},
+    { titulo: "Sintomas, agravos e afastamento", campos: [
+      C("sintomas", "Sintomas", "marcar", { op: ["Zumbido", "Tontura", "Dificuldade para compreensão da fala", "Cefaleia", "Outros"], larg: 12 }),
+      outro("sintomas_outro", "Descreva o outro sintoma", "sintomas", "Outros"),
+      ...agravosAssoc("Descreva o outro agravo"), ...afastamento, outrosTrab
+    ]},
+    { titulo: "Conduta e fechamento", campos: [...conduta(null, "Outro", "Descreva a outra conduta"), evolucaoDRT, seObito, cat, cias, descricao()] }
+  ]};
 
-  drt("pair", "PAIR – perda auditiva induzida por ruído", "H83.3", {
-    antes: [agravosAssoc, tempoExp, regime],
-    agravo: [
-      C("ruido", "Tipo de ruído predominante", "sel", { op: ["Contínuo", "Intermitente", "Ambos", "Ignorado"], larg: 6 }),
-      C("concomitante", "Exposição concomitante a ruído e", "itens", { itens: ["Solvente à base de tolueno", "Metais pesados", "Medicamentos ototóxicos", "Gases tóxicos"], outro: true, larg: 12 }),
-      C("sintomas", "Sintomas", "itens", { itens: ["Zumbido", "Tontura", "Dificuldade para compreensão da fala", "Cefaleia"], outro: true, larg: 12 }),
-      cidDRT("pair"), ...afast, outrosTrab
-    ]}, [conduta(), evolucaoDRT, obito, cat]);
+  F.mental = { titulo: "Transtornos mentais relacionados ao trabalho", cid: "F99", blocos: [gerais(datasDRT, cidDRT("mental")), ...comuns(false),
+    { titulo: "Hábitos e diagnóstico", campos: [
+      C("habitos", "Hábitos", "marcar", { op: ["Álcool", "Drogas psicoativas", "Psicofármacos"], larg: 12 }),
+      ...tabaco, regime, tempoExp("Tempo de exposição ao fator de risco no trabalho")
+    ]},
+    { titulo: "Conduta e encaminhamento", campos: [
+      ...conduta("Afastamento da situação de desgaste mental", "Outros", "Descreva a conduta"),
+      C("caps", "Encaminhado ao CAPS ou serviço especializado?", "chips1", { op: SNI, larg: 6 }), outrosTrab
+    ]},
+    { titulo: "Fechamento", campos: [evolucaoDRT, seObito, cat, cias, descricao()] }
+  ]};
 
-  drt("mental", "Transtorno mental relacionado ao trabalho", "F99", {
-    antes: [tempoExp, regime],
-    agravo: [
-      cidDRT("mental"),
-      C("habitos", "Hábitos", "itens", { itens: ["Álcool", "Psicofármacos", "Drogas psicoativas"], larg: 12 }),
-      ...fumo, outrosTrab,
-      C("caps", "Encaminhado a CAPS ou outro serviço especializado em saúde mental?", "sel", { op: SNI, larg: 12 })
-    ]}, [conduta("Afastamento da situação de desgaste mental"), evolucaoDRT, obito, cat]);
+  F.dermatose = { titulo: "Dermatoses ocupacionais", cid: "L98.9", blocos: [gerais(datasDRT, cidDRT("dermatose")), ...comuns(false),
+    { titulo: "A dermatose", campos: [
+      C("agente_derm", "Agente causador principal", "chips1", { op: ["Cimento", "Borracha", "Plástico", "Solventes orgânicos", "Graxas", "Óleo de corte", "Resinas", "Níquel", "Cosméticos", "Madeiras", "Cromo", "Outros"], larg: 12 }),
+      outro("agente_outro", "Especifique o agente", "agente_derm", "Outros"),
+      C("local_lesao", "Localização lesão", "marcar", { op: ["Mão", "Membro superior", "Cabeça", "Pescoço", "Tórax", "Abdome", "Membro inferior", "Pé", "Todo o corpo", "Outro"], larg: 12 }),
+      outro("local_lesao_outro", "Especifique a localização", "local_lesao"),
+      C("teste_epi", "Teste epicutâneo positivo", "chips1", { op: SNI, larg: 6 }), regime, tempoExp()
+    ]},
+    { titulo: "Agravos associados e afastamento", campos: [...agravosAssoc("Especifique as outras condições"), ...afastamento, outrosTrab] },
+    { titulo: "Conduta e fechamento", campos: [...conduta(), evolucaoDRT, seObito, cat, cias, descricao()] }
+  ]};
 
-  drt("dermatose", "Dermatose ocupacional", "L98.9", {
-    antes: [agravosAssoc, tempoExp, regime],
-    agravo: [
-      C("agente_derm", "Principal agente causador", "sel", { op: ["Cimento", "Borracha", "Plástico", "Solventes orgânicos", "Graxas", "Óleo de corte", "Resinas", "Níquel", "Cosméticos", "Madeiras", "Cromo", "Outros", "Ignorado"], larg: 6 }),
-      C("teste_epi", "Teste epicutâneo positivo", "sel", { op: SNI, larg: 6 }),
-      C("local_lesao", "Localização da lesão", "marcar", { op: ["Mão", "Membro superior", "Cabeça", "Pescoço", "Tórax", "Abdome", "Membro inferior", "Pé", "Todo o corpo", "Outro", "Ignorado"], larg: 12 }),
-      cidDRT("dermatose"), ...afast, outrosTrab
-    ]}, [conduta(), evolucaoDRT, obito, cat]);
-
-  drt("pneumo", "Pneumoconiose", "J64", {
-    antes: [
-      C("agravos_assoc", "Agravos associados", "itens", { itens: ["Limitação crônica ao fluxo aéreo", "Tuberculose", "Câncer", "Artrite reumatoide", "Tireoidite"], outro: true, larg: 12 }),
-      tempoExp, regime],
-    agravo: [
-      C("vinculos", "A exposição ocorreu em um ou mais vínculos distintos da empresa?", "sel", { op: SNI, larg: 6 }),
+  F.pneumo = { titulo: "Pneumoconioses", cid: "J64", blocos: [gerais(datasDRT, cidDRT("pneumo")), ...comuns(false),
+    { titulo: "Agentes de exposição", campos: [
+      C("vinculos", "Exposição em mais de um vínculo?", "chips1", { op: SNI, larg: 6 }),
       C("vinculos_quais", "Especificar", "txt", { larg: 6, se: ["vinculos", "Sim"] }),
-      C("agentes_pneumo", "Agentes de exposição", "itens", { itens: ["Sílica", "Asbesto", "Poeiras de carvão mineral", "Poeiras mistas (silicatos, talco)", "Metais duros (cobalto, titânio, tungstênio)", "Poeiras de abrasivos", "Berílio", "Poeiras orgânicas"], larg: 12 }),
-      ...fumo,
-      C("confirmacao", "Confirmação diagnóstica", "itens", { itens: ["Radiografia de tórax", "Biópsia pulmonar", "Tomografia de tórax de alta resolução"], outro: true, larg: 12 }),
-      cidDRT("pneumo"), outrosTrab,
-      C("funcao_pulm", "Avaliação funcional (prova de função pulmonar)", "sel", { op: SNI, larg: 6 }),
-      C("funcao_res", "Resultado da avaliação funcional", "sel", { op: ["Normal", "Alterada"], larg: 6, se: ["funcao_pulm", "Sim"] })
-    ]}, [conduta(), evolucaoDRT, obito, cat]);
+      C("agentes_pneumo", "Agente de exposição", "marcar", { op: ["Sílica", "Asbesto", "Poeiras de carvão mineral", "Poeiras mistas (silicatos, talco)", "Metais duros (cobalto, titânio, tungstênio)", "Poeiras de abrasivos", "Berílio", "Poeiras orgânicas", "Outro", "Ignorado"], larg: 12 }),
+      tempoExp(), regime
+    ]},
+    { titulo: "Confirmação diagnóstica", campos: [
+      C("confirmacao", "Confirmação diagnóstica", "marcar", { op: ["Radiografia de tórax", "Biópsia pulmonar", "Tomografia de tórax de alta resolução", "Outro"], larg: 12 }),
+      outro("confirmacao_outro", "Outro exame", "confirmacao"),
+      C("funcao_pulm", "Prova de função pulmonar", "chips1", { op: SNI, larg: 6 }),
+      C("funcao_res", "Resultado avaliação funcional", "chips1", { op: ["Normal", "Alterada"], larg: 6, se: ["funcao_pulm", "Sim"] }),
+      ...tabaco
+    ]},
+    { titulo: "Agravos e afastamento", campos: [
+      C("agravos_assoc", "Agravos associados", "marcar", { op: ["Limitação crônica ao fluxo aéreo", "Tuberculose", "Câncer", "Tireoidite", "Artrite reumatoide", "Outras", "Ignorado"], larg: 12 }),
+      outro("agravos_outros", "Outras", "agravos_assoc", "Outras"), outrosTrab
+    ]},
+    { titulo: "Conduta e fechamento", campos: [
+      C("conduta", "Conduta geral", "marcar", { op: ["Nenhum", "Afastamento do agente de risco com mudança de função e/ou posto de trabalho", "Adoção de proteção individual", "Adoção de mudança na organização do trabalho", "Adoção de proteção coletiva", "Afastamento do local de trabalho", "Outro"], larg: 12 }),
+      outro("conduta_outro", "Outros", "conduta"), evolucaoDRT, seObito, cat, cias, descricao()
+    ]}
+  ]};
 
-  drt("cancer", "Câncer relacionado ao trabalho", "C80", {
-    antes: [tempoExp, regime],
-    agravo: [
-      cidDRT("cancer"),
-      C("expos_cancer", "Exposição, durante a vida profissional, a", "itens", { itens: ["Asbesto ou amianto", "Sílica livre", "Arsênico e compostos arsenicais", "Aminas aromáticas", "Benzeno ou homólogos tóxicos", "Alcatrão, breu, betume, hulha mineral, parafina e resíduos", "Hidrocarbonetos alifáticos ou aromáticos (derivados halogenados tóxicos)", "Óleos minerais", "Berílio e compostos tóxicos", "Cádmio ou compostos", "Cromo ou compostos tóxicos", "Compostos de níquel", "Radiações ionizantes", "Radiações não ionizantes", "Hormônios", "Antineoplásicos"], outro: true, larg: 12 }),
-      ...fumo, outrosTrab
-    ]}, [
-      C("evolucao", "Evolução do caso", "chips1", { op: ["Sem evidência da doença (remissão completa)", "Remissão parcial", "Doença estável", "Doença em progressão", "Fora de possibilidade terapêutica", "Óbito por câncer relacionado ao trabalho", "Óbito por outras causas", "Não se aplica", "Ignorado"], larg: 12 }),
-      obito, cat]);
+  F.cancer = { titulo: "Câncer relacionado ao trabalho", cid: "C80", blocos: [gerais(datasDRT, cidDRT("cancer")), ...comuns(false),
+    { titulo: "O diagnóstico", campos: [regime, tempoExp()] },
+    { titulo: "Exposição ao longo da vida profissional", campos: [
+      C("expos_vida", "Exposição na vida profissional a algum agente abaixo?", "chips1", { op: SNI, larg: 12 }),
+      C("expos_cancer", "Agentes de exposição", "marcar", { op: ["Asbesto ou amianto", "Sílica livre, arsênico e compostos arsenicais", "Aminas aromáticas", "Benzeno ou seus homólogos tóxicos", "Alcatrão, breu, betume, hulha mineral, parafina e resíduos", "Hidrocarbonetos alifáticos ou aromáticos (derivados halogenados tóxicos)", "Óleos minerais", "Berílio e compostos tóxicos", "Cádmio ou seus compostos", "Cromo ou seus compostos tóxicos", "Compostos de níquel", "Radiações ionizantes", "Radiações não ionizantes", "Hormônios", "Antineoplásicos", "Outros"], larg: 12, se: ["expos_vida", "Sim"] }),
+      outro("expos_outros", "Especifique outros agentes", "expos_cancer", "Outros")
+    ]},
+    { titulo: "Tabagismo e outros trabalhadores", campos: [...tabaco, outrosTrab] },
+    { titulo: "Fechamento", campos: [
+      C("evolucao", "Evolução", "chips1", { op: ["Sem evidência da doença (remissão completa)", "Remissão parcial", "Doença estável", "Doença em progressão", "Fora de possibilidade terapêutica", "Óbito por câncer relacionado ao trabalho", "Óbito por outras causas", "Não se aplica", "Ignorado"], larg: 12 }),
+      seObito, cat, cias, descricao()
+    ]}
+  ]};
 
-  // Distúrbio de voz relacionado ao trabalho: sem ficha própria no SINAN; campos da ficha VISAT,
-  // com base no Protocolo de Distúrbio de Voz Relacionado ao Trabalho (MS)
-  F.voz = { titulo: "Distúrbio de voz relacionado ao trabalho", cid: "R49",
-    blocos: [...comuns,
-      { titulo: "Distúrbio de voz", campos: [
-        C("dt_evento", "Data de início dos sintomas", "data", { obrig: true, larg: 3 }),
-        C("dt_diag", "Data do diagnóstico", "data", { larg: 3 }),
-        tempoExp,
-        C("sintomas_voz", "Sinais e sintomas vocais", "marcar", { op: ["Rouquidão", "Fadiga vocal", "Falhas na voz", "Perda da voz", "Voz fraca", "Esforço ao falar", "Garganta seca", "Pigarro", "Dor ou ardor ao falar", "Tosse seca"], outro: true, larg: 12 }),
-        C("riscos_voz", "Situações de risco no trabalho", "marcar", { op: ["Uso intensivo da voz", "Ruído ambiental elevado", "Acústica inadequada", "Ar seco ou poeira", "Ausência de pausas", "Jornada prolongada", "Grande número de pessoas atendidas", "Estresse ou pressão no trabalho", "Ausência de sistema de amplificação"], outro: true, larg: 12 }),
-        C("cid_diag", "Diagnóstico específico (CID-10)", "cid", { livre: true, obrig: true, larg: 6 }),
-        regime,
-        C("historico_voz", "Histórico de saúde vocal e tratamentos", "area", { larg: 12 }),
-        C("relacao", "Relação com o trabalho evidenciada?", "sel", { op: SNI, larg: 6 }),
-        ...afast, outrosTrab
-      ]},
-      conclusao([conduta(), evolucaoDRT, obito, cat])
-    ]};
-
-  // Óbito relacionado ao trabalho: notificado na ficha de Acidente de Trabalho do SINAN,
-  // com a evolução "Óbito por acidente de trabalho grave" já marcada e data do óbito obrigatória
-  F.obito = { titulo: "Óbito relacionado ao trabalho", cid: "Y96",
-    blocos: F.at.blocos.map(b => b.titulo !== "Conclusão" ? b : conclusao([
-      C("evolucao", "Evolução do caso", "chips1", { op: ["Óbito por acidente de trabalho grave"], valor: "Óbito por acidente de trabalho grave", larg: 12 }),
-      C("dt_obito", "Data do óbito", "data", { obrig: true, larg: 3 }),
-      C("declaracao", "Número da Declaração de Óbito", "txt", { larg: 3 }), cat
-    ]))};
+  F.voz = { titulo: "Distúrbio de voz relacionado ao trabalho", cid: "R49", blocos: [
+    gerais([C("dt_evento", "Início sintomas", "data", { obrig: true, larg: 3 })], C("cid_diag", "CID-10 diagnóstico", "cid", { livre: true, obrig: true, larg: 6 })),
+    pessoa(false), residencia, trabalho(false), empresa, principal,
+    { titulo: "Dados clínicos e relação com o trabalho", campos: [
+      tempoExp("Tempo exposição às situações de risco"),
+      C("relacao", "Relação com o trabalho evidenciada?", "sel", { op: ["Sim", "Não", "Em investigação"], larg: 6 }),
+      cat, cias, descricao()
+    ]}
+  ]};
 
   window.FICHAS = F;
 })();

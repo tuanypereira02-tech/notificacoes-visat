@@ -23,13 +23,13 @@
     "site-visat/v2/causas-acidente-dados.js": "f2fb632af808e129acb747cd11187dea67d1bde32bbc283ded193f5e4ce4cbc8",
     "site-visat/v2/como-notificar.html": "e16540adb8ceff3e3a03ed6a20bdd178252ca61ef8cff25c1bac0e3b5e5cf2f9",
     "site-visat/v2/config.js": "1b9a11356163f5b4b4643589f6878f3a131fe664caaa1b0dfcb4d271425552f3",
-    "site-visat/v2/ficha.css": "dac08b7f11067f664cc77cd6a6c0b4d8cc5e7d6bdb9a37bd57a7fe3b348bc8b8",
-    "site-visat/v2/ficha.html": "a02064dce4ce5090ae0123a5adaac7829fb59f1107ee3c441c2ec36f88cb97ad",
-    "site-visat/v2/fichas.js": "235f32c920663128d5b9b9f66755303e1bcc90ce232213ed859c12a0909b3ea2",
+    "site-visat/v2/ficha.css": "44b4f6ba04e3c9617f1136aaee3353bd056e5a2d63ec1de8d2c62c0fa6246101",
+    "site-visat/v2/ficha.html": "2269225ec336660731a6a899d229feaf0133edf3b049d3da328da174707728d7",
+    "site-visat/v2/fichas.js": "39d9bddbe6064480315f46b7938fb904271c154000ebb10a2c5f75eae3592dec",
     "site-visat/v2/jspdf.umd.min.js": "98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875",
-    "site-visat/v2/motor.js": "3b77c968ace5786cb2c0dfb55ed262d5179c59bc9491d43fa98b94e846e32e34",
-    "site-visat/v2/regras.js": "445f2600fe0b0387e9cf1f8e23f2a8782a7dce3c6bf89920bbf8ae60c6a33b83",
-    "site-visat/v2/validacoes.js": "82e0b7cc351edd200bc755104da726522df79c652d70a98979514cb36ad0f927"
+    "site-visat/v2/motor.js": "2cd03f9b0b62f438091b014fb8cbe773ced79f3ab42235fd4590b8f9dfdb2ff6",
+    "site-visat/v2/regras.js": "1da2c1a2d14a17e44ca0be4fdd9ae4ee3bb053989a7f3db2fac5bcc0606d78ec",
+    "site-visat/v2/validacoes.js": "31b18b4154eed0a38210cdf000dda5439e6f507b5f1c6291168d6fdd8cb8c93a"
   },
   "saida_sha256": {
     "LICENCA-jspdf.txt": "2d26bfab8a36d2250602c7a7597237e180c5cd3517acc108126e3cb399f483c8",
@@ -54,12 +54,12 @@
     "data/cnes-atendimento.json": "99d7e8282a8c1460631aaf0d93c9a07c9f5af44f2fe66818aff17e1dede75866",
     "data/empresas-visat.json": "96e2a7c8510ab029750b920a8673429beab7b1bdb057654fe1beedff7d3ca40a",
     "data/municipios.json": "b6dce0e08f446fd70a161155b6b3b4e071cbc8b96ac8a90d38e5bf544786f79c",
-    "ficha.css": "dac08b7f11067f664cc77cd6a6c0b4d8cc5e7d6bdb9a37bd57a7fe3b348bc8b8",
-    "ficha.html": "2ab7555701dc2cf707ea5116fa0103cf7664ce858200e07cf215c58ea004a9d0",
-    "fichas.js": "235f32c920663128d5b9b9f66755303e1bcc90ce232213ed859c12a0909b3ea2",
+    "ficha.css": "44b4f6ba04e3c9617f1136aaee3353bd056e5a2d63ec1de8d2c62c0fa6246101",
+    "ficha.html": "e2e187a391a75558be7170f31652710087cb590859da2e4072c3e91a811b3b25",
+    "fichas.js": "39d9bddbe6064480315f46b7938fb904271c154000ebb10a2c5f75eae3592dec",
     "jspdf.umd.min.js": "98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875",
-    "motor.js": "3b77c968ace5786cb2c0dfb55ed262d5179c59bc9491d43fa98b94e846e32e34",
-    "regras.js": "445f2600fe0b0387e9cf1f8e23f2a8782a7dce3c6bf89920bbf8ae60c6a33b83",
-    "validacoes.js": "82e0b7cc351edd200bc755104da726522df79c652d70a98979514cb36ad0f927"
+    "motor.js": "2cd03f9b0b62f438091b014fb8cbe773ced79f3ab42235fd4590b8f9dfdb2ff6",
+    "regras.js": "1da2c1a2d14a17e44ca0be4fdd9ae4ee3bb053989a7f3db2fac5bcc0606d78ec",
+    "validacoes.js": "31b18b4154eed0a38210cdf000dda5439e6f507b5f1c6291168d6fdd8cb8c93a"
   }
 }

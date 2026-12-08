@@ -44,6 +44,7 @@
     cpf: v => !v || cpfValido(v) || "CPF inválido.",
     cnpj: v => !v || cnpjValido(v) || "CNPJ inválido.",
     cpfcnpj: v => !v || (soDigitos(v).length === 11 ? cpfValido(v) : cnpjValido(v)) || "CPF ou CNPJ inválido.",
+    documento: v => { const d = soDigitos(v); return !v || (d.length === 11 ? cpfValido(v) : d.length === 14 ? (cnpjValido(v) || true) : d.length === 12) || "Documento inválido. Confira os dígitos."; },
     cns: v => !v || cnsValido(v) || "Cartão SUS inválido.",
     cnes: v => !v || /^\d{7}$/.test(soDigitos(v)) || "CNES deve ter 7 dígitos.",
     "cid-causa": v => !v || cidNoIntervalo(v, "V01", "Y98") || "A causa deve estar entre V01 e Y98 (Capítulo XX).",
