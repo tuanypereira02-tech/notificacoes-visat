@@ -8,7 +8,10 @@ body{margin:0;font-family:Roboto,Arial,sans-serif;font-size:16px;color:#1d2733;b
 .selo{margin:0;font-size:11px;letter-spacing:.12em;color:var(--cinza);font-weight:500}
 .topo h1{margin:4px 0 2px;font-size:18px;letter-spacing:.02em;color:var(--azul)}
 @layer identidade-portal {
-  .topo-interno h1.visat-titulo-pagina { background:none !important;padding:0 !important; }
+  .topo-interno h1.visat-titulo-pagina {
+    background:none !important;padding:0 !important;
+    font-size:clamp(1.3rem,2.35vw,1.75rem) !important;
+  }
 }
 .cid-agravo{margin:0;font-size:12.5px;color:var(--cinza)}
 .ficha{padding:20px 16px 8px}
