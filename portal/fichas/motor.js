@@ -42,8 +42,6 @@
 
   // ---------------- Montagem ----------------
   document.title = `Notifica VISAT – ${FICHA.titulo}`;
-  { const p = new URLSearchParams(location.search); p.delete("agravo"); const v = document.getElementById("voltar");
-    if (v) v.href = v.getAttribute("href") + (p.toString() ? "?" + p : ""); }
   $("#titulo-agravo").textContent = FICHA.titulo.toUpperCase();
   $("#cid-agravo").textContent = `Notificação individual · CID-10 ${FICHA.cid}`;
 

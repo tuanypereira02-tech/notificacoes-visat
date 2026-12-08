@@ -19,8 +19,10 @@ class ReplicaTests(unittest.TestCase):
         self.assertIn("consulta-sites.html", self.saida)
         self.assertNotIn("como-notificar.html", self.saida)
 
-    def test_ficha_volta_para_a_entrada(self):
-        self.assertIn(b'href="consulta-sites.html"', self.saida["ficha.html"])
+    def test_ficha_tem_link_como_notificar_no_menu(self):
+        ficha = self.saida["ficha.html"]
+        self.assertIn(b'href="../conteudo/como-notificar.html" aria-current="page"', ficha)
+        self.assertNotIn("← Como notificar".encode(), ficha)
 
     def test_dados_locais(self):
         self.assertIn(b'dados: "data"', self.saida["config.js"])

@@ -102,7 +102,6 @@ def montar(fontes: dict[str, bytes]) -> dict[str, bytes]:
     # A página de entrada conserva o endereço já incorporado no Google Sites.
     saida["consulta-sites.html"] = saida.pop("como-notificar.html")
     ficha = saida["ficha.html"].decode()
-    ficha = substituir(ficha, 'href="como-notificar.html"', 'href="consulta-sites.html"', "ficha.html (voltar)")
     menu = cabecalho_portal()
     saida["ficha.html"] = com_moldura(ficha, menu, "ficha.html").encode()
     consulta = com_moldura(saida["consulta-sites.html"].decode(), menu, "consulta-sites.html")

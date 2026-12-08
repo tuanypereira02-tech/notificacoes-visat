@@ -42,7 +42,6 @@ button:disabled{opacity:.55;cursor:wait}
 .concluida{border-left:4px solid var(--laranja)}
 .nota{font-size:13px;color:var(--cinza)}
 .rodape{background:var(--azul);color:#cfd8e1;text-align:center;font-size:12px;padding:16px;margin-top:20px}
-.voltar{margin:0 0 12px}.voltar a{color:var(--laranja);text-decoration:none;font-size:14px}
 .rot{display:block}
 .tempo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cid{display:flex;flex-direction:column;gap:4px}.cid-info{font-size:12px;color:var(--laranja);font-weight:400;line-height:1.35}
