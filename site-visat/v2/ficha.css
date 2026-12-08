@@ -67,3 +67,14 @@ input.outro{margin-top:8px}
 .linha-res{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px dashed var(--linha);font-size:14px;color:#1d2733;font-weight:400}
 .linha-res select{max-width:240px}
 .concluida{padding:16px 18px}.concluida>h2{margin:-16px -18px 12px}
+
+/* Visualização da ficha (somente leitura na tela; sem download nem impressão) */
+#visualizacao{position:fixed;inset:0;background:rgba(10,31,92,.55);z-index:50;overflow:auto;padding:24px 12px}
+#visualizacao .folha{max-width:820px;margin:0 auto;background:#fff;border-radius:6px;padding:20px 24px;box-shadow:0 10px 30px rgba(0,0,0,.25);user-select:none;-webkit-user-select:none}
+#fechar-ver{float:right}
+.folha-topo{background:#0A1F5C;color:#fff;padding:12px 14px;margin:36px 0 12px;border-radius:4px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.folha-topo strong{font-size:15px}
+#conteudo-ver h3{color:#0079B8;font-size:13px;margin:16px 0 6px;border-bottom:1px solid var(--linha);padding-bottom:4px}
+#conteudo-ver dl{display:grid;grid-template-columns:38% 1fr;gap:4px 12px;margin:0;font-size:13px}
+#conteudo-ver dt{font-weight:500;color:#4A5D70}#conteudo-ver dd{margin:0;color:#1d2733}
+@media print{body *{visibility:hidden!important}}
