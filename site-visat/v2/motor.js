@@ -12,7 +12,7 @@
     filhos.flat().forEach(f => e.append(f));
     return e;
   };
-  let pdfFinal = null, protocolo = null;
+  let pdfFinal = null;
   const hojeLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
   // ---------------- Bases de dados (carregadas sob demanda) ----------------
@@ -272,7 +272,6 @@
     return out;
   }
   const z = n => String(n).padStart(2, "0");
-  const gerarProtocolo = () => { const d = new Date(); return `VISAT-${chave.toUpperCase()}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`; };
 
   function pdf(previa) {
     const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -283,7 +282,13 @@
     doc.text(`FICHA DE NOTIFICAÇÃO — ${FICHA.titulo.toUpperCase()}`.slice(0, 90), L, 12);
     doc.setFont("helvetica", "normal"); doc.setFontSize(9);
     doc.text(`CID-10 ${FICHA.cid} · Modelo ${CFG.versaoModelo}`, L, 19);
-    if (protocolo && !previa) doc.text(`Protocolo: ${protocolo}`, 195, 19, { align: "right" });
+    if (!previa) {
+      // Espaço reservado para o número do protocolo, preenchido pelo serviço da VISAT no envio
+      doc.setFont("helvetica", "bold"); doc.text("Protocolo:", 138, 19);
+      const fonte = doc.internal.getFont().id, k = 72 / 25.4;
+      doc.internal.write(`BT /${fonte} 9 Tf 1 1 1 rg ${(156 * k).toFixed(2)} ${((297 - 19) * k).toFixed(2)} Td\n%VISAT-PROTOCOLO-V1\n(                    ) Tj\nET`);
+      doc.setFont("helvetica", "normal");
+    }
     y = 34;
     if (previa) { doc.setTextColor(179, 38, 30); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("PRÉVIA — NÃO ENCAMINHAR", L, y); y += 8; }
     coletar().forEach(([t, itens]) => {
@@ -332,7 +337,7 @@
         body: JSON.stringify({ acao: "enviarProtocolo", tipo: TIPOS[chave], unidade: valor("unidade").replace(/\s*\(\d{7}\)\s*$/, "").slice(0, 180),
           cnes: V.soDigitos(valor("cnes")), dataNotificacao: valor("dt_notificacao"),
           ibgeResidencia: exterior ? "000000" : V.soDigitos(valor("ibge_res")).slice(0, 6), residenciaExterior: exterior,
-          email, confirmacaoEmail: email, pdf: pdfFinal.output("datauristring").split(",")[1] }) });
+          email, confirmacaoEmail: email, formatoPdf: "visat-protocolo-v1", pdf: pdfFinal.output("datauristring").split(",")[1] }) });
       const d = await r.json();
       if (!r.ok || d.ok !== true || typeof d.protocolo !== "string") throw Error(d.erro || "");
       b.textContent = "Enviado ✓";
