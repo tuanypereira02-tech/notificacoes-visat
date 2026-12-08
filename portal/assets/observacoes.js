@@ -536,6 +536,14 @@
     });
   }
 
+  function limitarAlturaMarcador(y) {
+    var rodape = document.querySelector('body > main + [data-visat-moldura="rodape"]');
+    if (!rodape) return y;
+    var fim = rodape.getBoundingClientRect().bottom + window.scrollY;
+    // Coordenadas antigas podem ficar abaixo do rodapé quando a página é compactada.
+    return Math.min(y, Math.max(16, fim - 40));
+  }
+
   function prepararMarcador(pino, obs) {
     var gesto = null;
     var ignorarClique = false;
@@ -547,7 +555,7 @@
       var dx = gesto.x - gesto.inicioX + window.scrollX - gesto.scrollX;
       var dy = gesto.y - gesto.inicioY + window.scrollY - gesto.scrollY;
       gesto.posX = Math.min(Math.max(gesto.baseX + dx, 16), Math.max(16, w - 16));
-      gesto.posY = Math.min(Math.max(gesto.baseY + dy, 16), Math.max(16, h - 16));
+      gesto.posY = limitarAlturaMarcador(Math.min(Math.max(gesto.baseY + dy, 16), Math.max(16, h - 16)));
       pino.style.left = gesto.posX + 'px';
       pino.style.top = gesto.posY + 'px';
     }
@@ -750,7 +758,7 @@
       var alvo = buscarAlvo(entrada.opcoes);
       if (!alvo) {
         entrada.pino.style.left = (entrada.obs.xr * largura()) + 'px';
-        entrada.pino.style.top = entrada.obs.y + 'px';
+        entrada.pino.style.top = limitarAlturaMarcador(entrada.obs.y) + 'px';
         return;
       }
       if (!grupos.has(alvo.elemento)) grupos.set(alvo.elemento, { externo: alvo.externo, pinos: [] });
@@ -784,7 +792,7 @@
       var meio = area.top + area.height / 2;
       grupo.pinos.forEach(function (pino, i) {
         pino.style.left = (window.scrollX + direita - (colunas - 1 - i % colunas) * 48) + 'px';
-        pino.style.top = (window.scrollY + meio + (Math.floor(i / colunas) - (linhas - 1) / 2) * 48) + 'px';
+        pino.style.top = limitarAlturaMarcador(window.scrollY + meio + (Math.floor(i / colunas) - (linhas - 1) / 2) * 48) + 'px';
       });
     });
   }
@@ -885,7 +893,7 @@
       pino.addEventListener('mouseenter', function () { mostrarLeitura(pino, leitura); });
       pino.addEventListener('mouseleave', esconderLeitura);
       pino.style.left = (obs.xr * largura()) + 'px';
-      pino.style.top = obs.y + 'px';
+      pino.style.top = limitarAlturaMarcador(obs.y) + 'px';
       var prefixo = 'docs-mapeamento-visat-';
       var chave = obs.id.startsWith(prefixo) ? obs.id.slice(prefixo.length) : '';
       var opcoes = Object.hasOwn(locaisObservacoes, chave) ? locaisObservacoes[chave] : null;

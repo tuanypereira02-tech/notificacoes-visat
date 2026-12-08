@@ -105,6 +105,8 @@ def montar(fontes: dict[str, bytes]) -> dict[str, bytes]:
     menu = cabecalho_portal()
     saida["ficha.html"] = com_moldura(ficha, menu, "ficha.html").encode()
     consulta = com_moldura(saida["consulta-sites.html"].decode(), menu, "consulta-sites.html")
+    consulta = substituir(consulta, 'data-so-replica-src="../assets/observacoes.js"',
+                          'data-so-replica-src="../assets/observacoes.js?v=20261208-8"', "consulta-sites.html (observações)")
     consulta = substituir(consulta, "</main>", "</main>\n" + rodape_portal(), "consulta-sites.html (rodapé)")
     saida["consulta-sites.html"] = consulta.encode()
     config = saida["config.js"].decode()
