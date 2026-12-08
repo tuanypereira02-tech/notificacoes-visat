@@ -91,6 +91,7 @@ def com_moldura(html: str, menu: str, onde: str) -> str:
            '<script data-so-replica-src="../assets/observacoes.js"></script>\n'
            '<style>html:not([data-modo="replica"]) [data-visat-moldura="cabecalho"]{display:none}</style>\n</head>')
     html = substituir(html, "</head>", cab, f"{onde} (cabeçalho)")
+    html = html.replace('href="../assets/identidade-portal.css?', 'href="assets/identidade-portal.css?')
     return substituir(html, "<body>", "<body>\n" + menu, f"{onde} (menu)")
 
 
