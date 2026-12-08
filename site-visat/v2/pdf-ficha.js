@@ -119,9 +119,13 @@
     'Como ocorreu':'Circunstâncias do acidente', 'A lesão':atendimento, 'Fatores que contribuíram':atendimento, 'Pessoa':'Pessoa notificada',
     'Empresa principal':nomeEmpresa, 'Informações complementares e observações':'Informações complementares' };
   const normalizar = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[?:]/g, '').trim().toLowerCase();
-  function lerSecoes(secoesFicha, tipo) {
+  function lerSecoes(secoesFicha, tipo, cidAgravo) {
     const secoes = new Map();
     const acidente = ['Acidente de trabalho', 'Óbito por acidente de trabalho'].includes(tipo);
+    secoes.set('Dados da notificação', [
+      { id: 'Tipo notificação', chave: 'Tipo notificação', rotulo: 'Tipo de notificação', valor: '2 – Individual' },
+      { id: 'Agravo / doença', chave: 'Agravo / doença', rotulo: 'Agravo ou doença', valor: tipo },
+      { id: 'CID-10 agravo', chave: 'CID-10 agravo', rotulo: 'CID-10 do agravo', valor: cidAgravo }]);
     for (const [original, itens] of secoesFicha) {
       let secao = mapaV2[original] || nomesSecoes[original] || original;
       if (acidente && original === 'Fechamento') secao = atendimento;
@@ -136,7 +140,19 @@
         if (/^Descri/i.test(nome)) destino = 'Informações complementares';
         const rotulo = titulosLegiveis.get(chave) || nome;
         if (!secoes.has(destino)) secoes.set(destino, []);
-        secoes.get(destino).push({ id: chave, chave, rotulo, valor: String(valor), longo: String(valor).length > 90 || /descri|observa/i.test(nome) });
+        const pôr = (ch, rot, v) => secoes.get(destino).some(c => c.rotulo === rot || c.chave === ch && /^UF /.test(ch)) || secoes.get(destino).push({ id: ch, chave: ch, rotulo: rot, valor: String(v), longo: String(v).length > 90 || /descri|observa/i.test(rot) });
+        let v = String(valor);
+        if (/^Unidade|^Servi[çc]o notificador/i.test(nome)) { pôr('Unidade ou fonte notificadora', 'Unidade ou fonte notificadora', v.replace(/\s*\(\d{7}\)\s*$/, '')); continue; }
+        // Município no formato "Nome – UF (IBGE)": município, UF e código IBGE em campos separados, como na ficha aprovada
+        const m = /munic[íi]pio/i.test(nome) && v.match(/^(.+?)\s+–\s+([A-Z]{2})\s*\((\d{6,7})\)\s*$/);
+        if (m) {
+          const suf = { 'Dados da notificação': ['notificação', 'de notificação'], 'Residência': ['residência', 'de residência'], 'Circunstâncias do acidente': ['ocorrência', 'de ocorrência'],
+            [atendimento]: ['atendimento', 'de atendimento'], [nomeEmpresa]: ['empresa', 'da empresa'] }[destino];
+          if (suf) { pôr(`Município / UF ${suf[0]}`, `Município ${suf[1]}`, m[1]); pôr(`UF ${suf[0]}`, `UF ${suf[1]}`, m[2]);
+            pôr('Código IBGE', `Código IBGE do município ${suf[1]}`, m[3]); continue; }
+        }
+        if (/^c[óo]digo ibge/i.test(nome) && secoes.get(destino).some(c => /^Código IBGE/.test(c.rotulo))) continue;
+        pôr(chave, rotulo, v);
         continue;
         if (!secoes.has(secao)) secoes.set(secao, []);
         secoes.get(secao).push({ id: chave, chave, rotulo, valor: String(valor), longo: String(valor).length > 90 || /descri|observa/i.test(nome) });
@@ -364,7 +380,7 @@
     }
 
     novaPagina();
-    for (const [secao, campos] of lerSecoes(secoesFicha,tipo)) {
+    for (const [secao, campos] of lerSecoes(secoesFicha,tipo,cid)) {
       numeroSecao++;
       continuacao = false;
       const biologico = secao === 'Pessoa-fonte, exames e conduta';
