@@ -91,7 +91,7 @@
         return fs;
       }
       case "chips1":
-        if (c.causas && window.VISAT_CAUSAS) c.op = [...new Set(window.VISAT_CAUSAS.map(l => l[0])), "Outro"];
+        if (c.causas && window.VISAT_CAUSAS) c.op = [...new Set([...window.VISAT_CAUSAS.map(l => l[0]), "Outro"])];
         if (!c.botoes) { // escolha única em lista suspensa, como nas fichas aprovadas
           controle = el("select", attrs, el("option", { value: "" }, "Selecione"), c.op.map(o => el("option", {}, o)));
           if (c.valor) controle.value = c.valor; break;
