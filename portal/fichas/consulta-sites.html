@@ -125,6 +125,7 @@ const CHAVES={"Acidente de trabalho": "at", "Acidente de trabalho com exposiçã
 const linkFicha=k=>{const p=new URLSearchParams(location.search);p.set("agravo",k);return "ficha.html?"+p.toString();};
 let perfil = "rede";
 let selecionado = null;
+let cliquesFora = 0;
 const destino = document.getElementById("destino");
 const itens = document.querySelectorAll(".item");
 const perfis = document.querySelectorAll(".perfis button");
@@ -136,6 +137,7 @@ function desenhar() {
 
 function selecionar(item) {
   selecionado = item;
+  cliquesFora = 0;
   itens.forEach(outro => {
     const ativo = outro === item;
     outro.classList.toggle("sel", ativo);
@@ -153,7 +155,12 @@ itens.forEach(item => item.addEventListener("click", e => {
   if (!e.target.closest("details")) selecionar(selecionado === item ? null : item);
 }));
 document.addEventListener("click", e => {
-  if (selecionado && !e.target.closest(".item, .perfis, #destino")) selecionar(null);
+  if (!selecionado) return;
+  if (e.target.closest(".item, .perfis, #destino")) {
+    cliquesFora = 0;
+    return;
+  }
+  if (++cliquesFora === 2) selecionar(null);
 });
 document.addEventListener("keydown", e => {
   if (!selecionado || e.key !== "Escape") return;
