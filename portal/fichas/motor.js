@@ -111,6 +111,23 @@
     form.insertBefore(el("section", { class: "bloco", "data-se": b.se && b.se.join("=") }, el("h2", {}, b.titulo), grade), $("#avisos"));
   });
 
+  // Blocos da ficha: atalhos para cada bloco visível (como nas fichas anteriores)
+  const indice = el("nav", { class: "indice-blocos", "aria-label": "Blocos da ficha" }, el("strong", {}, "Blocos da ficha"));
+  const alternarIndice = el("button", { type: "button", class: "indice-alternar", "aria-expanded": "false" }, "Blocos da ficha");
+  alternarIndice.addEventListener("click", () => alternarIndice.setAttribute("aria-expanded", String(alternarIndice.getAttribute("aria-expanded") !== "true")));
+  indice.append(alternarIndice);
+  const listaIndice = el("div", { class: "indice-lista" }); indice.append(listaIndice);
+  function montarIndice() {
+    listaIndice.replaceChildren(...[...form.querySelectorAll("section.bloco")].filter(s => !s.hidden).map(s => {
+      const h = s.querySelector("h2"), b = el("button", { type: "button" }, h.textContent);
+      b.addEventListener("click", () => { listaIndice.querySelector("[aria-current]")?.removeAttribute("aria-current"); b.setAttribute("aria-current", "location");
+        alternarIndice.setAttribute("aria-expanded", "false"); h.tabIndex = -1; h.focus({ preventScroll: true }); s.scrollIntoView({ block: "start", behavior: "smooth" }); });
+      return b; }));
+  }
+  form.before(indice);
+  form.addEventListener("change", () => setTimeout(montarIndice, 0));
+  setTimeout(montarIndice, 0);
+
 
   // ---------------- Condicionais ----------------
   function valor(nome) { const c = form.elements[nome]; return c ? (c.value || "") : ""; }

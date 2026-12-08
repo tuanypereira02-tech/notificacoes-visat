@@ -98,6 +98,9 @@ def montar(fontes: dict[str, bytes]) -> dict[str, bytes]:
     saida["consulta-sites.html"] = com_moldura(saida["consulta-sites.html"].decode(), menu, "consulta-sites.html").encode()
     config = saida["config.js"].decode()
     config = substituir(config, 'dados: "../data"', 'dados: "data"', "config.js (dados)")
+    # A base regional da Receita (57 MB, em partes) fica só na pasta fonte publicada no GitHub Pages.
+    config = substituir(config, 'receita: "../data/cnpj-floripa"',
+                        'receita: "https://tuanypereira02-tech.github.io/notificacoes-visat/site-visat/data/cnpj-floripa"', "config.js (receita)")
     saida["config.js"] = config.encode()
     for nome in DADOS:
         saida[f"data/{nome}"] = fontes[f"data/{nome}"]
