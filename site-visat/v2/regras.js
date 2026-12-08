@@ -188,7 +188,7 @@
 
   function limparEmpregador(exceto) {
     revisaoEmpregador++;
-    for (const nome of [...chavesEmpregador, "cnae", "cnae_sec", "situacao_cad", "matriz_filial",
+    for (const nome of [...chavesEmpregador, "cnae", "situacao_cad", "matriz_filial",
       "cep_emp", "bairro_emp", "logr_emp", "num_emp", "tel_emp", "uf_emp", "ibge_emp", "terceirizada"]) {
       const controle = campo(nome);
       if (!controle || controle === exceto) continue;
@@ -197,9 +197,8 @@
       controle.classList.remove("invalido");
       const rotulo = controle.closest("label");
       for (const aviso of rotulo.querySelectorAll(".msg-campo, .aviso-auto")) aviso.textContent = "";
-      if (["cnae_sec", "situacao_cad", "matriz_filial"].includes(nome)) rotulo.classList.add("oculto");
+      if (["situacao_cad", "matriz_filial"].includes(nome)) rotulo.classList.add("oculto");
     }
-    if (campo("cnae_sec")) campo("cnae_sec").replaceChildren(new Option("Usar se a atividade da pessoa for outra", ""));
     document.getElementById("opcoes-cnae")?.remove();
     campo("terceirizada")?.dispatchEvent(new Event("change", { bubbles: true }));
   }
@@ -246,8 +245,7 @@
     if (!r) try {
       const j = await (await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`)).json();
       if (j && j.razao_social) { r = { nome: j.razao_social, cnae: String(j.cnae_fiscal || ""), logr: [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(" "),
-        num: j.numero, bairro: j.bairro, cep: j.cep, uf: j.uf, mun: j.municipio, tipo: j.identificador_matriz_filial === 1 ? "Matriz" : "Filial", situacao: j.descricao_situacao_cadastral,
-        secundarios: (j.cnaes_secundarios || []).map(x => [String(x.codigo), x.descricao]).filter(x => x[0] !== "0") }; fonte = "Receita Federal (BrasilAPI)"; }
+        num: j.numero, bairro: j.bairro, cep: j.cep, uf: j.uf, mun: j.municipio, tipo: j.identificador_matriz_filial === 1 ? "Matriz" : "Filial", situacao: j.descricao_situacao_cadastral }; fonte = "Receita Federal (BrasilAPI)"; }
     } catch (_) {}
     if (!continua()) return;
     if (!r) { avisar(doc, "CNPJ não encontrado nas bases. Preencha os dados da empresa."); return; }
@@ -272,23 +270,14 @@
         cand.forEach(t => { const bt = document.createElement("button"); bt.type = "button"; bt.className = "btn"; bt.textContent = t;
           bt.addEventListener("click", () => { cc.value = t; cc.dispatchEvent(new Event("input", { bubbles: true })); cc.dispatchEvent(new Event("change", { bubbles: true })); box.remove(); cc.focus(); }); box.append(bt); });
         cc.closest("label").after(box); box.style.gridColumn = "1 / -1"; } }
-    // Base local: complementa com a Receita (BrasilAPI) as atividades secundárias, o telefone e a situação cadastral
+    // Base local: complementa com a Receita (BrasilAPI) o telefone e a situação cadastral
     if (fonte !== "Receita Federal (BrasilAPI)") fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`).then(x => x.ok ? x.json() : null).then(j => {
       if (!j || !continua()) return;
-      r.secundarios = (j.cnaes_secundarios || []).map(x => [String(x.codigo), x.descricao]).filter(x => x[0] !== "0");
       if (j.descricao_situacao_cadastral) { const c = campo("situacao_cad"); if (c) { c.value = j.descricao_situacao_cadastral.charAt(0) + j.descricao_situacao_cadastral.slice(1).toLowerCase(); c.closest("label").classList.remove("oculto"); } }
       const tel = campo("tel_emp"), t = V.soDigitos(j.ddd_telefone_1 || ""); if (tel && !tel.value && t.length >= 10) { tel.value = t; tel.dispatchEvent(new Event("input", { bubbles: true })); tel.dispatchEvent(new Event("blur")); }
-      secundarias(r.secundarios);
     }).catch(() => {});
     const mostrar = (n, v) => { const c = campo(n); if (!c) return; c.value = v || ""; c.closest("label").classList.toggle("oculto", !v); };
     mostrar("situacao_cad", r.situacao ? r.situacao.charAt(0) + r.situacao.slice(1).toLowerCase() : ""); mostrar("matriz_filial", r.tipo === "Matriz" || r.tipo === "1" ? "Matriz" : r.tipo === "Filial" || r.tipo === "2" ? "Filial" : r.tipo);
-    async function secundarias(lista) { const sec = campo("cnae_sec");
-      if (sec) { sec.replaceChildren(new Option("Usar se a atividade da pessoa for outra", ""));
-        for (const [cod] of lista || []) { const s = await cnaeSinan(cod); if (!continua()) return; if (s && ![...sec.options].some(o => o.value === s)) sec.append(new Option(s, s)); }
-        sec.closest("label").classList.toggle("oculto", sec.options.length < 2);
-        sec.onchange = () => { if (sec.value) { const c = campo("cnae"); c.value = sec.value; document.getElementById("opcoes-cnae")?.remove(); } }; } }
-    await secundarias(r.secundarios);
-    if (!continua()) return;
     avisar(doc, `Empresa identificada (${fonte})${r.tipo ? " · " + r.tipo : ""}${r.situacao && r.situacao !== "ATIVA" ? " · situação: " + r.situacao : ""}.${msgCnae}`);
     setTimeout(() => { if (continua()) avisar(doc, ""); }, 6000);
   }

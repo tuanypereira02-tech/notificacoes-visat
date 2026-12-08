@@ -61,7 +61,6 @@
     C("nome_empresa", "Nome da empresa ou empregador", "txt", { larg: 9, placeholder: "Nome fantasia ou razão social" }),
     C("doc_empresa", "CNPJ ou CPF", "txt", { regra: "documento", max: 18, larg: 3 }),
     C("cnae", "Atividade Econômica (CNAE)", "lista", { base: "cnae", larg: 12 }),
-    C("cnae_sec", "Atividades secundárias do CNPJ", "sel", { op: [], larg: 12, vazio: "Usar se a atividade da pessoa for outra", somenteTela: true, oculto: true }),
     C("situacao_cad", "Situação cadastral", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
     C("matriz_filial", "Matriz ou filial", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
     C("cep_emp", "CEP", "txt", { cep: "emp", num: true, max: 9, larg: 2 }),
