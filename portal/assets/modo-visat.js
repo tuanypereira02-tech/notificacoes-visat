@@ -338,7 +338,9 @@
         'Equipe VISAT',
         'Construção e validação técnica:',
         'Flávia Soares da Cruz; Kenny Del Hoyo; Luana Camargo Vieira; Mariana Dal Ri; Milena Godinho Sabino; Patrícia Vieira Marques; Ricardo Camargo Vieira.',
-        'Concepção e desenvolvimento: Tuany Flesch Pereira.'
+        'Concepção e desenvolvimento: Tuany Flesch Pereira.',
+        '',
+        'Obs.: A concepção do Portal VISAT é de Tuany Flesch Pereira. Para reproduzir ou adaptar o projeto, solicite autorização prévia.'
       ].join('\n');
       var details = document.createElement('details');
       details.className = 'credito';
