@@ -327,6 +327,16 @@
     $("#concluida").scrollIntoView({ behavior: "smooth" });
   });
 
+  // Visualização somente na tela (sem arquivo para baixar), com o mesmo conteúdo do PDF enviado à VISAT
+  $("#btn-ver").addEventListener("click", () => {
+    const alvo = $("#conteudo-ver");
+    alvo.replaceChildren(el("div", { class: "folha-topo" }, el("strong", {}, `FICHA DE NOTIFICAÇÃO — ${FICHA.titulo.toUpperCase()}`), el("span", {}, `CID-10 ${FICHA.cid} · Modelo ${CFG.versaoModelo} · Protocolo: atribuído no envio`)),
+      ...coletar().map(([t, itens]) => el("section", {}, el("h3", {}, t.toUpperCase()), el("dl", {}, itens.flatMap(([r, v]) => [el("dt", {}, r), el("dd", {}, v)])))));
+    $("#visualizacao").hidden = false; $("#fechar-ver").focus();
+  });
+  $("#fechar-ver").addEventListener("click", () => { $("#visualizacao").hidden = true; $("#btn-ver").focus(); });
+  $("#visualizacao").addEventListener("contextmenu", e => e.preventDefault());
+
   // Envio pelo serviço de protocolo da VISAT (Apps Script + planilha de controle)
   const TIPOS = { at: "Acidente de trabalho", biologico: "Acidente de trabalho com exposição a material biológico", obito: "Óbito por acidente de trabalho",
     cancer: "Câncer relacionado ao trabalho", dermatose: "Dermatoses ocupacionais", voz: "Distúrbio de voz relacionado ao trabalho", lerdort: "LER/DORT",

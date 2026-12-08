@@ -21,11 +21,11 @@
     "site-visat/v2/LICENCA-jspdf.txt": "2d26bfab8a36d2250602c7a7597237e180c5cd3517acc108126e3cb399f483c8",
     "site-visat/v2/como-notificar.html": "e16540adb8ceff3e3a03ed6a20bdd178252ca61ef8cff25c1bac0e3b5e5cf2f9",
     "site-visat/v2/config.js": "1b9a11356163f5b4b4643589f6878f3a131fe664caaa1b0dfcb4d271425552f3",
-    "site-visat/v2/ficha.css": "bb0a4965675ab1fa81b07fa9af68d779016d1c6d31002aab6b42954d7165acff",
-    "site-visat/v2/ficha.html": "21a308b18c33584a7282859787246fb765127235db61694338bd2a64218d6fac",
+    "site-visat/v2/ficha.css": "1010a8fda07413cf9ab3a9dbae53f91b80fd51ff5e99b8a75e1bfc0f04334c16",
+    "site-visat/v2/ficha.html": "b862b011bd67872d00fd1fdebe1c42922c4eeedb7e99339ad02c4b86049429a0",
     "site-visat/v2/fichas.js": "e09f3a27782b286efa871d0cbcf326e60ffeb29412bed68b82993a3ae013faf1",
     "site-visat/v2/jspdf.umd.min.js": "98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875",
-    "site-visat/v2/motor.js": "e182a9172a85239f8ef61fe6f3ef729bd3191b84cc16e86f7718ecb90a41ebaa",
+    "site-visat/v2/motor.js": "c290c0ed0c16f23c00795601ecda26cc4e9d8304a8a19846ee0e74ef651da799",
     "site-visat/v2/validacoes.js": "82e0b7cc351edd200bc755104da726522df79c652d70a98979514cb36ad0f927"
   },
   "saida_sha256": {
@@ -49,11 +49,11 @@
     "data/cnes-atendimento.json": "99d7e8282a8c1460631aaf0d93c9a07c9f5af44f2fe66818aff17e1dede75866",
     "data/empresas-visat.json": "96e2a7c8510ab029750b920a8673429beab7b1bdb057654fe1beedff7d3ca40a",
     "data/municipios.json": "b6dce0e08f446fd70a161155b6b3b4e071cbc8b96ac8a90d38e5bf544786f79c",
-    "ficha.css": "bb0a4965675ab1fa81b07fa9af68d779016d1c6d31002aab6b42954d7165acff",
-    "ficha.html": "9c4e54065e1da05da9231a20e78835fe062ae434fab6a65011aae3aac8b749d6",
+    "ficha.css": "1010a8fda07413cf9ab3a9dbae53f91b80fd51ff5e99b8a75e1bfc0f04334c16",
+    "ficha.html": "66b654312c3dc15834263aad2a44363375d5e2488b4760365269219b5c41a459",
     "fichas.js": "e09f3a27782b286efa871d0cbcf326e60ffeb29412bed68b82993a3ae013faf1",
     "jspdf.umd.min.js": "98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875",
-    "motor.js": "e182a9172a85239f8ef61fe6f3ef729bd3191b84cc16e86f7718ecb90a41ebaa",
+    "motor.js": "c290c0ed0c16f23c00795601ecda26cc4e9d8304a8a19846ee0e74ef651da799",
     "validacoes.js": "82e0b7cc351edd200bc755104da726522df79c652d70a98979514cb36ad0f927"
   }
 }
