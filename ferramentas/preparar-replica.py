@@ -64,6 +64,27 @@ def substituir(texto: str, antigo: str, novo: str, onde: str) -> str:
     return texto.replace(antigo, novo, 1)
 
 
+def cabecalho_portal() -> str:
+    """Menu do portal (mesma moldura da página inicial), exibido só na réplica."""
+    inicio = (RAIZ / "portal/conteudo/index.html").read_text(encoding="utf-8")
+    m = re.search(r'<div data-visat-moldura="cabecalho">.*?</template></div>', inicio, re.S)
+    if not m:
+        raise Erro("Cabeçalho do portal ausente na página inicial.")
+    html = re.sub(r'<p class="notice">.*?</p>', "", m.group(), count=1, flags=re.S)
+    html = html.replace('href="../fichas/assets/tema-pmf.css"', 'href="assets/tema-pmf.css"')
+    html = re.sub(r'(<a\b[^>]*?\bhref=")([a-z-]+\.html")', r'\1../conteudo/\2', html)
+    html = substituir(html, 'href="../conteudo/index.html" aria-current="page"', 'href="../conteudo/index.html"', "página ativa no menu")
+    return substituir(html, 'href="../conteudo/como-notificar.html"', 'href="../conteudo/como-notificar.html" aria-current="page"', "menu das fichas")
+
+
+def com_moldura(html: str, menu: str, onde: str) -> str:
+    cab = ('<script defer src="../assets/modo-visat.js"></script>\n<script src="../assets/moldura-visat.js" defer></script>\n'
+           '<script data-so-replica-src="../assets/observacoes.js"></script>\n'
+           '<style>html:not([data-modo="replica"]) [data-visat-moldura="cabecalho"]{display:none}</style>\n</head>')
+    html = substituir(html, "</head>", cab, f"{onde} (cabeçalho)")
+    return substituir(html, "<body>", "<body>\n" + menu, f"{onde} (menu)")
+
+
 def montar(fontes: dict[str, bytes]) -> dict[str, bytes]:
     saida: dict[str, bytes] = {}
     for nome in V2:
@@ -72,7 +93,9 @@ def montar(fontes: dict[str, bytes]) -> dict[str, bytes]:
     saida["consulta-sites.html"] = saida.pop("como-notificar.html")
     ficha = saida["ficha.html"].decode()
     ficha = substituir(ficha, 'href="como-notificar.html"', 'href="consulta-sites.html"', "ficha.html (voltar)")
-    saida["ficha.html"] = ficha.encode()
+    menu = cabecalho_portal()
+    saida["ficha.html"] = com_moldura(ficha, menu, "ficha.html").encode()
+    saida["consulta-sites.html"] = com_moldura(saida["consulta-sites.html"].decode(), menu, "consulta-sites.html").encode()
     config = saida["config.js"].decode()
     config = substituir(config, 'dados: "../data"', 'dados: "data"', "config.js (dados)")
     saida["config.js"] = config.encode()
