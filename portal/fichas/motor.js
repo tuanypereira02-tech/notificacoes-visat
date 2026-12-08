@@ -57,7 +57,7 @@
       case "area": controle = el("textarea", { ...attrs, rows: 3 }); break;
       case "idade": controle = el("output", { name: c.nome, class: "calc" }, "—"); break;
       case "sel":
-        controle = el("select", attrs, el("option", { value: "" }, c.vazio || ""), c.op.map(o => el("option", {}, o)));
+        controle = el("select", attrs, el("option", { value: "" }, c.vazio || "Selecione"), c.op.map(o => el("option", {}, o)));
         if (c.valor) controle.value = c.valor; break;
       case "tempo":
         controle = el("div", { class: "tempo" },
@@ -89,6 +89,10 @@
       }
       case "chips1":
         if (c.causas && window.VISAT_CAUSAS) c.op = [...new Set(window.VISAT_CAUSAS.map(l => l[0])), "Outro"];
+        if (!c.botoes) { // escolha única em lista suspensa, como nas fichas aprovadas
+          controle = el("select", attrs, el("option", { value: "" }, "Selecione"), c.op.map(o => el("option", {}, o)));
+          if (c.valor) controle.value = c.valor; break;
+        }
         return el("fieldset", { class: `c${c.larg || 12} chips`, "data-nome": c.nome, "data-se": c.se && c.se.join("=") }, el("legend", {}, c.rotulo),
           el("div", { class: "grade-chips" }, c.op.map(o => el("label", { class: "chip" }, el("input", { type: "radio", name: c.nome, value: o, checked: c.valor === o }), el("span", {}, o)))));
       default: controle = el("input", attrs);

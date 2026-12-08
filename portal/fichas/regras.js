@@ -54,7 +54,7 @@
   // 5. CAT = Não: orientação com o caminho oficial
   form.addEventListener("change", e => {
     if (e.target.name !== "cat") return;
-    const box = e.target.closest("fieldset"); let a = box.parentElement.querySelector(".orientacao-cat");
+    const box = e.target.closest("label,fieldset"); let a = box.parentElement.querySelector(".orientacao-cat");
     if (val("cat") === "Não") {
       if (!a) { a = document.createElement("div"); a.className = "orientacao orientacao-cat c12"; box.after(a); }
       a.innerHTML = '<strong>A CAT ainda pode ser feita.</strong> Se a empresa não registrou, o próprio trabalhador, um familiar, o sindicato, o médico ou uma autoridade pública podem fazê-lo. <a href="https://www.gov.br/pt-br/servicos/registrar-comunicacao-de-acidente-de-trabalho-cat" target="_blank" rel="noopener">Registrar CAT</a>';
@@ -277,4 +277,49 @@
     i.setAttribute("data-lpignore", "true"); i.setAttribute("data-form-type", "other");
   });
   const email = document.getElementById("email-envio"); if (email) email.setAttribute("autocomplete", sorteio());
+})();
+
+// ---------- Lista de sugestões abaixo do campo (como nas fichas aprovadas), com mouse, toque e teclado ----------
+(function () {
+  const form = document.getElementById("ficha"); if (!form) return;
+  const mostrarTexto = v => v.replace(/\s*\(([\dA-Z.\-]+)\)\s*$/, " · $1");
+  form.querySelectorAll("input[list]").forEach(inp => {
+    const dl = document.getElementById(inp.getAttribute("list")); if (!dl) return;
+    inp.removeAttribute("list");
+    const caixa = inp.closest("label") || inp.parentElement; caixa.classList.add("tem-sugestoes");
+    const ul = document.createElement("ul"); ul.className = "sugestoes"; ul.setAttribute("role", "listbox"); ul.hidden = true;
+    inp.after(ul); inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list");
+    let ativo = -1, porDigitacao = false;
+    const fechar = () => { ul.hidden = true; ativo = -1; };
+    const escolher = li => { inp.value = li.dataset.valor; fechar(); inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); };
+    const desenhar = () => {
+      const ops = [...dl.options].map(o => o.value).filter(Boolean);
+      ul.replaceChildren(...ops.slice(0, 30).map((v, i) => { const li = document.createElement("li"); li.setAttribute("role", "option"); li.id = `${inp.name}-op-${i}`;
+        li.dataset.valor = v; li.textContent = mostrarTexto(v); li.addEventListener("mousedown", e => { e.preventDefault(); escolher(li); }); return li; }));
+      ativo = -1; ul.hidden = !(ops.length && porDigitacao && document.activeElement === inp);
+    };
+    new MutationObserver(desenhar).observe(dl, { childList: true });
+    inp.addEventListener("input", e => { porDigitacao = e.isTrusted; if (!e.isTrusted) fechar(); });
+    inp.addEventListener("blur", () => setTimeout(fechar, 100));
+    inp.addEventListener("keydown", e => {
+      if (ul.hidden) return;
+      const n = ul.children.length;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault();
+        if (ativo >= 0) ul.children[ativo].classList.remove("ativo");
+        ativo = ativo < 0 ? (e.key === "ArrowDown" ? 0 : n - 1) : (ativo + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
+        ul.children[ativo].classList.add("ativo"); ul.children[ativo].scrollIntoView({ block: "nearest" }); inp.setAttribute("aria-activedescendant", ul.children[ativo].id); }
+      else if ((e.key === "Enter" || e.key === " ") && ativo >= 0) { e.preventDefault(); escolher(ul.children[ativo]); }
+      else if (e.key === "Escape") fechar();
+    });
+  });
+})();
+
+// ---------- Textos de ajuda dos campos (iguais às fichas aprovadas) ----------
+(function () {
+  const form = document.getElementById("ficha"); if (!form) return;
+  const P = { ocupacao: "Digite a ocupação ou o cargo", ocupacao_ant: "Digite a ocupação ou o cargo", cep_res: "00000-000", cep_emp: "00000-000",
+    tel_res: "(48) 99999-9999", tel_emp: "(48) 99999-9999", cnae: "Código ou palavra", cnae_principal: "Código ou palavra", num_res: "Nº",
+    compl_res: "Complemento (apto., bloco…)", doc_empresa: "CNPJ ou CPF", cpf: "000.000.000-00", nome: "Sem abreviações",
+    unidade: "Nome da unidade ou CNES", mun_res: "Digite o município", mun_emp: "Digite o município" };
+  for (const [n, t] of Object.entries(P)) { const c = form.elements[n]; if (c && c.setAttribute) c.setAttribute("placeholder", t); }
 })();

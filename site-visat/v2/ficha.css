@@ -85,3 +85,8 @@ input.outro{margin-top:8px}
 
 label.oculto{display:none!important}
 .email-envio{max-width:520px;margin:8px 0}
+
+.tem-sugestoes{position:relative}
+.sugestoes{position:absolute;left:0;right:0;top:100%;z-index:20;margin:2px 0 0;padding:4px 0;list-style:none;background:#fff;border:1px solid #c9d6e2;border-radius:4px;box-shadow:0 6px 16px rgba(10,31,92,.12);max-height:240px;overflow:auto}
+.sugestoes li{padding:8px 14px;font-size:13.5px;color:#0A1F5C;font-weight:400;cursor:pointer}
+.sugestoes li:hover,.sugestoes li.ativo{background:#eef5fa}
