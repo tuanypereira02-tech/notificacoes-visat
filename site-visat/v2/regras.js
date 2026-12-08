@@ -284,6 +284,41 @@
   doc?.addEventListener("blur", preencherEmpregador);
   doc?.addEventListener("visat:empresa-selecionada", preencherEmpregador);
 
+  const cnaePrincipal = campo("cnae_principal");
+  cnaePrincipal?.addEventListener("visat:abrir-cnae", async ({ detail: lista }) => {
+    const cnpj = () => V.soDigitos(campo("cnpj_principal")?.value);
+    const nome = () => campo("nome_principal")?.value.trim() || "";
+    const documento = cnpj();
+    const empresa = nome();
+    const atual = () => cnpj() === documento && nome() === empresa && cnaePrincipal.dataset.listaCompleta === "1";
+    avisar(cnaePrincipal, "Consultando sugestões de CNAE…");
+    let opcoes = [];
+    if (V.cnpjValido(documento)) {
+      let atividade = (await RECEITA.porCnpj(documento).catch(() => null))?.cnae;
+      if (!atividade && atual()) {
+        try {
+          const resposta = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${documento}`);
+          if (resposta.ok) atividade = (await resposta.json()).cnae_fiscal;
+        } catch (_) {}
+      }
+      if (!atual()) return;
+      opcoes = await cnaeCandidatos(String(atividade || ""));
+    }
+    if (!opcoes.length && atual()) {
+      const termos = empresa.match(/[\p{L}]{4,}/gu) || [];
+      const tabela = termos.length && await base("cnae-sinan");
+      const ordem = new Intl.Collator("pt-BR", { sensitivity: "base" });
+      opcoes = (tabela?.classes || []).filter(([, , descricao]) =>
+        termos.some(termo => window.visatAtividadeCombina?.(termo, descricao)))
+        .sort((a, b) => ordem.compare(a[2], b[2])).slice(0, 30)
+        .map(([codigo, , descricao]) => `${window.VisatFrase(descricao)} (${codigo})`);
+    }
+    if (!atual()) return;
+    lista.replaceChildren(...opcoes.map(valor => new Option(valor, valor)));
+    avisar(cnaePrincipal, opcoes.length ? "" : "Sem sugestões para esta empresa. Digite um código ou palavra para buscar.");
+  });
+  cnaePrincipal?.addEventListener("input", () => avisar(cnaePrincipal, ""));
+
   // 9. Confirmações curtas da unidade e do município (somem após 2,5 s)
   ["unidade", "mun_res", "mun_emp", "mun_ocor"].forEach(n => { const c = campo(n); if (c) c.addEventListener("change", () => {
     if (/\(\d{6,7}\)\s*$/.test(c.value)) { avisar(c, n === "unidade" ? "Unidade identificada." : "Município identificado."); setTimeout(() => avisar(c, ""), 2500); }
@@ -398,7 +433,8 @@
     const ul = document.createElement("ul"); ul.className = "sugestoes"; ul.setAttribute("role", "listbox"); ul.hidden = true;
     inp.after(ul); inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list");
     let ativo = -1, porDigitacao = false;
-    const botao = inp.name === "cid_diag" ? document.createElement("button") : null;
+    const ehCnaePrincipal = inp.name === "cnae_principal";
+    const botao = inp.name === "cid_diag" || ehCnaePrincipal ? document.createElement("button") : null;
     ul.id = `sugestoes-${inp.name}`;
     inp.setAttribute("aria-controls", ul.id);
     function mostrar(aberta) {
@@ -413,20 +449,22 @@
       delete inp.dataset.listaCompleta;
       inp.removeAttribute("aria-activedescendant");
     };
-    const abrirCid = () => {
+    const abrirOpcoes = () => {
       inp.focus();
       porDigitacao = true;
       inp.dataset.listaCompleta = "1";
-      inp.dispatchEvent(new Event("visat:abrir-cid"));
+      inp.dispatchEvent(ehCnaePrincipal
+        ? new CustomEvent("visat:abrir-cnae", { detail: dl })
+        : new Event("visat:abrir-cid"));
     };
     if (botao) {
       botao.type = "button";
-      botao.className = "cid-abrir";
-      botao.setAttribute("aria-label", "Abrir opções de CID-10");
+      botao.className = ehCnaePrincipal ? "cid-abrir cnae-abrir" : "cid-abrir";
+      botao.setAttribute("aria-label", ehCnaePrincipal ? "Abrir sugestões de CNAE" : "Abrir opções de CID-10");
       botao.setAttribute("aria-controls", ul.id);
       botao.addEventListener("mousedown", e => e.preventDefault());
       botao.addEventListener("click", () => {
-        if (ul.hidden) abrirCid();
+        if (ul.hidden) abrirOpcoes();
         else { fechar(); inp.focus(); }
       });
       inp.after(botao);
@@ -460,7 +498,7 @@
     inp.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== inp) fechar(); }, 100));
     inp.addEventListener("keydown", e => {
       if (ul.hidden) {
-        if (botao && e.key === "ArrowDown") { e.preventDefault(); abrirCid(); }
+        if (botao && e.key === "ArrowDown") { e.preventDefault(); abrirOpcoes(); }
         return;
       }
       const n = ul.children.length;

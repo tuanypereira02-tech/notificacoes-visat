@@ -160,3 +160,6 @@ label.oculto{display:none!important}
   content:"";width:6px;height:6px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);
 }
 .cid-abrir[aria-expanded="true"]::after { transform:rotate(225deg); }
+
+.tem-sugestoes:has(.cnae-abrir) input { background-image:none;padding-right:44px; }
+.cnae-abrir { top:calc(1lh + 4px); }
