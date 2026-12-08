@@ -118,7 +118,7 @@
     const r = corr && corr.subclasses[d.padEnd(7, "0").slice(0, 7)];
     const cod = r && r.automatico && r.codigos.length === 1 ? r.codigos[0] : "";
     const linha = cod && tab && tab.classes.find(c => c[0] === cod);
-    return linha ? `${linha[2]} (${cod})` : "";
+    return linha ? `${window.VisatFrase(linha[2])} (${cod})` : "";
   }
   const doc = campo("doc_empresa");
   if (doc) doc.addEventListener("blur", async () => {
@@ -299,7 +299,15 @@
       ativo = -1; ul.hidden = !(ops.length && porDigitacao && document.activeElement === inp);
     };
     new MutationObserver(desenhar).observe(dl, { childList: true });
-    inp.addEventListener("input", e => { porDigitacao = e.isTrusted; if (!e.isTrusted) fechar(); });
+    inp.addEventListener("input", e => { porDigitacao = e.isTrusted || inp.dataset.abrindo === "1"; delete inp.dataset.abrindo; if (!porDigitacao) fechar(); });
+    // Clique no campo já preenchido: abre a lista de opções parecidas para trocar a escolha
+    inp.addEventListener("click", () => {
+      if (!inp.value || !ul.hidden) return;
+      const base = inp.value.replace(/\s*\([^)]*\)\s*$/, "").split(/[\s,–-]+/).filter(w => w.length > 2).slice(0, 2).join(" ");
+      if (!base) return;
+      inp.dataset.busca = base; inp.dataset.abrindo = "1";
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     inp.addEventListener("blur", () => setTimeout(fechar, 100));
     inp.addEventListener("keydown", e => {
       if (ul.hidden) return;

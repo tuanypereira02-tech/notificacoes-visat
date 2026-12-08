@@ -52,7 +52,8 @@ fieldset.itens{display:flex;flex-direction:column;gap:2px}
 .seg input{width:auto;margin:0}
 .seg label:has(input:checked){background:var(--laranja);border-color:var(--laranja);color:#fff}
 /* Padrão visual das fichas do portal VISAT */
-.bloco{padding:0;overflow:hidden}
+.bloco{padding:0;overflow:visible}
+.bloco>h2{border-radius:6px 6px 0 0}
 .bloco>h2{margin:0;background:linear-gradient(90deg,#0A1F5C,#1d3f7a);color:#fff;font-size:14px;letter-spacing:.06em;text-transform:uppercase;padding:12px 18px}
 .bloco>.grade{padding:16px 18px}
 fieldset.chips{border:none;padding:0}
@@ -87,6 +88,8 @@ label.oculto{display:none!important}
 .email-envio{max-width:520px;margin:8px 0}
 
 .tem-sugestoes{position:relative}
-.sugestoes{position:absolute;left:0;right:0;top:100%;z-index:20;margin:2px 0 0;padding:4px 0;list-style:none;background:#fff;border:1px solid #c9d6e2;border-radius:4px;box-shadow:0 6px 16px rgba(10,31,92,.12);max-height:240px;overflow:auto}
-.sugestoes li{padding:8px 14px;font-size:13.5px;color:#0A1F5C;font-weight:400;cursor:pointer}
+.sugestoes{position:absolute;left:0;right:0;top:100%;z-index:20;margin:2px 0 0;padding:4px 0;list-style:none;background:#fff;border:1px solid #c9d6e2;border-radius:4px;box-shadow:0 6px 16px rgba(10,31,92,.12);max-height:320px;overflow:auto}
+.sugestoes li{padding:8px 14px;white-space:normal;line-height:1.35;font-size:13.5px;color:#0A1F5C;font-weight:400;cursor:pointer}
 .sugestoes li:hover,.sugestoes li.ativo{background:#eef5fa}
+
+.tem-sugestoes input{padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%234A5D70' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
