@@ -48,7 +48,7 @@
 
   function montarCampo(c) {
     if (c.tipo === "nada" || (c.fichas && !c.fichas.includes(chave))) return null;
-    const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep, "data-caixa-alta": c.caixaAlta, "data-tel": c.tel, "data-causas": c.causas, autocomplete: "visat-off" };
+    const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep, "data-caixa-alta": c.caixaAlta, "data-tel": c.tel, "data-causas": c.causas, "data-localizador": c.localizador, autocomplete: "visat-off" };
     let controle;
     switch (c.tipo) {
       case "data": controle = el("input", { ...attrs, type: "date" }); if (c.hoje) controle.value = hojeLocal(); break;
@@ -250,7 +250,7 @@
       const m = erroDoCampo(c); marcar(c, m);
       if (m) e.push(`${c.closest("label")?.querySelector(".rot")?.textContent || c.name}: ${m}`);
     });
-    return e.concat(datas());
+    return e.concat(datas(), window.VisatCoerencia ? window.VisatCoerencia.erros() : []);
   }
 
   // ---------------- Coleta, PDF e protocolo ----------------
@@ -269,6 +269,7 @@
           const ot = b.querySelector("input.outro")?.value; if (ot) v += ` (${ot})`;
           if (v) itens.push([b.querySelector("legend").textContent, v]); return;
         }
+        if (b.querySelector("[data-localizador]")) return; // ferramenta de busca, não é dado da ficha
         const rot = b.querySelector(".rot")?.textContent;
         const cs = b.querySelectorAll("input:not([type=radio]):not([type=checkbox]),select,textarea,output");
         let v = [...cs].map(c => c.type === "date" && c.value ? c.value.split("-").reverse().join("/") : c.value).filter(x => x && x !== "—").join(" ");
@@ -322,6 +323,10 @@
     const erros = validar();
     avisos.innerHTML = erros.length ? `<strong>Revise antes de finalizar:</strong><ul>${erros.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
     if (erros.length) { avisos.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    const conf = window.VisatCoerencia ? window.VisatCoerencia.avisos() : [];
+    if (conf.length && !form.dataset.conferido) { form.dataset.conferido = "1";
+      avisos.innerHTML = `<strong>Confira antes de finalizar (clique em Finalizar novamente para manter):</strong><ul>${conf.map(x => `<li>${x}</li>`).join("")}</ul>`;
+      avisos.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     pdfFinal = pdf(false);
     form.hidden = true; $("#concluida").hidden = false;
     $("#protocolo-texto").textContent = "Ficha pronta. Confira o destino e envie para receber o protocolo.";
