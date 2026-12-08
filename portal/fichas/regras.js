@@ -37,11 +37,6 @@
     inp.addEventListener("blur", () => { const n = V.soDigitos(inp.value).length; avisar(inp, n && n < 10 ? "Telefone incompleto: informe DDD e número." : ""); });
   });
 
-  // 3. Cartão SUS só quando não há CPF (o valor digitado é mantido)
-  const cpf = campo("cpf"), cns = campo("cns");
-  const sus = () => { if (cpf && cns) cns.closest("label").hidden = V.cpfValido(cpf.value); };
-  if (cpf) { cpf.addEventListener("input", sus); cpf.addEventListener("blur", sus); }
-
   // 4. Unidades de tempo no singular/plural conforme o número
   form.querySelectorAll(".tempo").forEach(t => {
     const n = t.querySelector("input"), u = t.querySelector("select");
