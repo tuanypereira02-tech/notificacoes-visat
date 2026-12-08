@@ -1,0 +1,112 @@
+.acidente-inline .visat-grade-empregador {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+  gap: .75rem 1rem;
+}
+.acidente-inline .visat-grade-empregador > div { min-width: 0; grid-column: auto; }
+.visat-grade-empregador [hidden], [data-bloco-empregador][hidden] { display: none !important; }
+.visat-aviso-empregador {
+  display: block;
+  color: #79401c;
+  font-weight: 600;
+  margin-top: .3rem;
+}
+.visat-aviso-empregador:empty { display: none; }
+.visat-opcoes-empregador {
+  border: 1px solid #b4c2ca;
+  border-radius: .25rem;
+  max-height: 14rem;
+  overflow: auto;
+}
+.visat-opcoes-empregador button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: .5rem .65rem;
+  border: 0;
+  background: #fff;
+  color: #12364a;
+  font: inherit;
+  cursor: pointer;
+}
+.visat-opcoes-empregador button:hover, .visat-opcoes-empregador [aria-selected=true] { background: #e6f0f6; }
+
+.visat-detalhes-empregador { margin-top: .5rem; }
+.visat-detalhes-empregador > summary {
+  width: fit-content;
+  padding-block: .45rem;
+  cursor: pointer;
+  color: #0A1F5C;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+.visat-detalhes-empregador[open] > summary { margin-bottom: .35rem; }
+
+@media screen and (min-width: 48rem) and (pointer: fine) {
+  [data-bloco-empregador] { --r-alt: 38px; --r-gap-y: 7px; }
+}
+
+.visat-dado-interno, .visat-documento-armazenado,
+.visat-outras-atividades[hidden] { display: none !important; }
+.visat-par-endereco {
+  display: grid;
+  grid-template-columns: minmax(6.6rem, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: .5rem;
+}
+.visat-par-endereco + .visat-par-endereco {
+  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 25%);
+}
+.visat-par-endereco > div { min-width: 0; }
+.visat-vinculo { display: flex; gap: .4rem; }
+.visat-vinculo button, [data-bloco-empregador] [aria-label="Confirmar tipo de documento"] button {
+  padding: .4rem .8rem; border: 1px solid #9baab6; border-radius: .35rem;
+  color: #0A1F5C; background: white; cursor: pointer; font: inherit;
+}
+.visat-vinculo button[aria-pressed=true] { background: #0A1F5C; color: white; }
+.visat-municipio-uf { position: relative; }
+.visat-municipio-uf input { padding-right: 3rem !important; }
+.visat-uf-atual { position: absolute; right: .65rem; top: 2em; color: #465d6e; pointer-events: none; }
+
+[data-bloco-empregador] input[aria-invalid=true] { outline: 2px solid #9e361b; outline-offset: 1px; }
+
+/* Distribui os campos conforme a largura real da seção, inclusive em incorporação. */
+[data-bloco-empregador] { container: empregador / inline-size; }
+.acidente-inline [data-bloco-empregador] .visat-grade-empregador {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .65rem .85rem;
+  margin: 0;
+}
+.acidente-inline [data-bloco-empregador] .visat-grade-empregador > div { grid-column: auto; }
+.acidente-inline [data-bloco-empregador] .visat-grade-empregador :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.acidente-inline [data-bloco-empregador] .field-label {
+  white-space: normal;
+  overflow: visible;
+}
+.acidente-inline [data-bloco-empregador=principal] .visat-endereco-empregador { display: contents; }
+.visat-empregador-adicionais { display: flex; flex-wrap: wrap; gap: .65rem .85rem; }
+.visat-empregador-adicionais > div { min-width: 0; }
+.visat-empregador-adicionais:not(:has(> div:not([hidden]))) { display: none; }
+@container empregador (min-width: 32rem) {
+  .acidente-inline [data-bloco-empregador] .visat-grade-empregador {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .acidente-inline [data-bloco-empregador=principal] .visat-grade-empregador > div:has(> [data-key="empresaPrincipal"]) {
+    grid-column: 1 / -1;
+  }
+}
+@container empregador (min-width: 55rem) {
+  .acidente-inline [data-bloco-empregador=empregador] .visat-grade-empregador {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .acidente-inline [data-bloco-empregador=principal] .visat-empregador-linha-principal {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  }
+  .acidente-inline [data-bloco-empregador=principal] .visat-grade-empregador > div:has(> [data-key="empresaPrincipal"]) {
+    grid-column: auto;
+  }
+}
