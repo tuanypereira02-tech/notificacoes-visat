@@ -25,13 +25,14 @@
   const BASES = {};
   const carregar = async nome => {
     if (BASES[nome]) return BASES[nome];
-    const arq = { cnes: "cnes-atendimento", municipios: "municipios", cbo: "cbo-ocupacoes", cnae: "cnae-sinan", cidat: "cid-at", ciddrt: "cid-dart", empresas: "empresas-visat" }[nome];
+    const arq = { cnesrede: "cnes-florianopolis", cnes: "cnes-atendimento", municipios: "municipios", cbo: "cbo-ocupacoes", cnae: "cnae-sinan", cidat: "cid-at", ciddrt: "cid-dart", empresas: "empresas-visat" }[nome];
     try { BASES[nome] = await (await fetch(`${CFG.dados || "data"}/${arq}.json`)).json(); } catch (_) { BASES[nome] = null; }
     return BASES[nome];
   };
   // Converte cada base em pares [código, descrição]
   const PARES = {
     cnes: b => b.map(r => [r[0], r[1]]),
+    cnesrede: b => b.map(r => [r[0], String(r[1]).split(" · ")[0]]),
     municipios: b => b.map(r => [r[0], `${r[1]} – ${r[2]}`]),
     cbo: b => b.ocupacoes,
     cnae: b => b.classes.map(r => [r[0], r[2]])
@@ -124,7 +125,23 @@
       b.hidden = !mostra;
     });
   }
-  form.addEventListener("change", condicionais); condicionais();
+  // Linhas completas: sem espaço vazio à direita, o último campo de cada linha ocupa a sobra (12 colunas)
+  function balancear() {
+    if (!matchMedia("(min-width:900px)").matches) { form.querySelectorAll(".grade > *").forEach(x => x.style.gridColumn = ""); return; }
+    form.querySelectorAll(".grade").forEach(g => {
+      let soma = 0, ultimo = null;
+      const fechar = () => { if (ultimo && soma < 12) ultimo.style.gridColumn = `span ${Number(ultimo.dataset.larg) + 12 - soma}`; };
+      [...g.children].filter(x => !x.hidden && !x.classList.contains("oculto") && getComputedStyle(x).display !== "none").forEach(x => {
+        const n = Number((x.className.match(/\bc(\d+)\b/) || [0, 12])[1]); x.dataset.larg = n; x.style.gridColumn = "";
+        if (soma + n > 12) { fechar(); soma = 0; }
+        soma += n; ultimo = x;
+        if (soma === 12) { soma = 0; ultimo = null; }
+      });
+      fechar();
+    });
+  }
+  form.addEventListener("change", () => { condicionais(); balancear(); }); condicionais(); balancear();
+  addEventListener("resize", balancear);
 
   // ---------------- Idade ----------------
   function idade() {
@@ -145,10 +162,20 @@
     const dl = document.getElementById(inp.getAttribute("list"));
     let pares = null;
     inp.addEventListener("input", async () => {
-      if (!pares) { const b = await carregar(inp.dataset.base); pares = b ? PARES[inp.dataset.base](b) : []; }
+      if (!pares) {
+        const b = await carregar(inp.dataset.base); pares = b ? PARES[inp.dataset.base](b) : [];
+        if (inp.dataset.base === "cnes") { // rede de Florianópolis primeiro, depois os demais estabelecimentos (CNES)
+          const r = await carregar("cnesrede"); const rede = r ? PARES.cnesrede(r) : [];
+          const ja = new Set(rede.map(x => x[0])); pares = rede.concat(pares.filter(x => !ja.has(x[0])));
+        }
+      }
       let t = normal(inp.value); if (t.length < 2) { dl.replaceChildren(); return; }
       if (inp.dataset.base === "cnes") t = t.replace(/^(centro de saude|posto de saude|unidade basica de saude|ubs)\b/, "cs");
-      const achados = pares.filter(([c, d]) => c.startsWith(t) || normal(d).includes(t)).slice(0, 30);
+      // Busca pelo início das palavras (ex.: "ner" → NEREU RAMOS), com os resultados que começam pelo termo primeiro
+      const termos = t.split(/\s+/).filter(Boolean);
+      const casa = d => { const p = normal(d).split(/[^a-z0-9]+/); return termos.every(x => p.some(w => w.startsWith(x))); };
+      const achados = pares.filter(([c, d]) => c.startsWith(t) || casa(d))
+        .slice(0, 30);
       dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
     });
     inp.addEventListener("change", () => {
@@ -189,6 +216,7 @@
       info.textContent = `${r.d} · Consta da LDRT (cap. ${r.cap}, p. ${r.p})${ag ? " · Agentes: " + ag : ""}`;
     } else info.textContent = `${r ? r.d + " · " : ""}Atenção: CID do escopo, mas fora da LDRT.`;
   }
+  const checarEMarcar = async inp => { await checarCid(inp); marcar(inp, erroDoCampo(inp)); };
   form.querySelectorAll("input[data-cid]").forEach(inp => {
     const dl = document.getElementById(inp.getAttribute("list"));
     inp.addEventListener("input", async () => {
@@ -196,7 +224,7 @@
       const lista = await listaCid(inp.dataset.cid);
       dl.replaceChildren(...lista.filter(x => normal(x.c).startsWith(t) || normal(x.d).includes(t)).slice(0, 30).map(x => el("option", { value: `${x.c} ${x.d}` })));
     });
-    inp.addEventListener("change", () => checarCid(inp));
+    inp.addEventListener("change", () => checarEMarcar(inp));
   });
 
   // ---------------- CNPJ (base VISAT) e CEP (ViaCEP) ----------------
