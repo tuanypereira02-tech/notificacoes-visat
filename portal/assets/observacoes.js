@@ -174,7 +174,7 @@
     'Kenny Del Hoyo', 'Ricardo Vieira'
   ];
   const origens = ['Réplica (digitada pela pessoa)', 'Entregue impressa ou à mão', 'Documento de mapeamento', 'Reunião', 'Mensagem (WhatsApp ou e-mail)'];
-  const nomesPaginas = {'index':'Início','como-notificar':'Como notificar','notificacao':'Como notificar','consulta-sites':'Como notificar','acidentes':'Acidentes de trabalho','doencas':'Doenças relacionadas ao trabalho','denuncias':'Denúncias','inspecoes':'Inspeções','legislacao':'Legislação','materiais':'Materiais e cursos','contatos':'Contatos','dados':'Dados e indicadores','conheca':'Conheça a VISAT'};
+  const nomesPaginas = {'index':'Início','como-notificar':'Notifica Floripa','notificacao':'Notifica Floripa','consulta-sites':'Notifica Floripa','acidentes':'Acidentes de trabalho','doencas':'Doenças relacionadas ao trabalho','denuncias':'Denúncias','inspecoes':'Inspeções','legislacao':'Legislação','materiais':'Materiais e cursos','contatos':'Contatos','dados':'Dados e indicadores','conheca':'Conheça a VISAT'};
   const resolvidas = new Set(['ajuste','conferido','aprovado','concluido','verificado','feito']);
   const origensAbreviadas = {'Réplica':origens[0], 'Entregue impressa':origens[1]};
   let codigoResponsavel = '', servidorAtualizado = false, servidorSituacoes = false, hashAberto = '';

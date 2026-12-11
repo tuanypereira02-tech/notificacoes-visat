@@ -42,7 +42,7 @@
   var PAGES_BASE = new URL('https://tuanypereira02-tech.github.io/notificacoes-visat/');
   var pages = [
     ['index.html', 'inicio', 'Início', 'portal saúde trabalhador'],
-    ['como-notificar.html', 'como-notificar', 'Como notificar', 'notificação ficha sinan celk cievs formulário'],
+    ['como-notificar.html', 'como-notificar', 'Notifica Floripa – Saúde do Trabalhador', 'como notificar notificação ficha sinan celk cievs formulário'],
     ['acidentes.html', 'acidentes-de-trabalho', 'Acidentes de trabalho', 'acidente material biológico perfurocortante pep pack cat óbito'],
     ['doencas.html', 'doencas-do-trabalho', 'Doenças do trabalho', 'doença câncer dermatose voz ler dort pair pneumoconiose transtorno mental'],
     ['denuncias.html', 'denúncias', 'Denúncias', 'denúncia saúde trabalhador risco ambiente trabalho'],
