@@ -124,12 +124,12 @@ summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 </template></div>
 <dialog class="aviso-celk" id="avisoCelk" aria-labelledby="avisoCelkTitulo" aria-describedby="avisoCelkTexto"><div class="conteudo">
 <h2 id="avisoCelkTitulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>ATENÇÃO!</h2>
-<p id="avisoCelkTexto">No campo <strong>Observação</strong> do Celk, registre a <strong>ocupação</strong> e o <strong>nome da empresa (empregador)</strong> da pessoa notificada.</p>
+<p id="avisoCelkTexto">No campo <strong>Observações</strong> do Celk, registre a <strong>ocupação</strong> e o <strong>nome da empresa (empregador)</strong> da pessoa notificada.</p>
 <div class="acoes"><a class="ok" id="avisoCelkOk" target="_blank" rel="noopener">OK, compreendido</a></div>
 </div></dialog><script>
 // Fluxo de trabalho da SMS Florianópolis (orientação oficial da Secretaria)
 const FLUXO={
- rede:a=>`<h4>3 · ${a}</h4><p>Acesse o sistema de registro de agravos.</p><p><strong>No campo Observação do Celk, registre a ocupação e o nome da empresa (empregador) da pessoa notificada.</strong></p><a class="btn" href="https://florianopolis.celk.com.br/vigilancia/registroagravo/cadastroRegistroAgravo" target="_blank" rel="noopener" data-aviso-celk>Acessar Celk Saúde ↗</a>`,
+ rede:a=>`<h4>3 · ${a}</h4><p>Acesse o sistema de registro de agravos.</p><p><strong>No campo Observações do Celk, registre a ocupação e o nome da empresa (empregador) da pessoa notificada.</strong></p><a class="btn" href="https://florianopolis.celk.com.br/vigilancia/registroagravo/cadastroRegistroAgravo" target="_blank" rel="noopener" data-aviso-celk>Acessar Celk Saúde ↗</a>`,
  externo:a=>`<h4>3 · ${a}</h4><p>Ao concluir, revise os dados e confirme o envio para receber o protocolo.</p><a class="btn" href="${linkFicha(CHAVES[a]||'at')}">Abrir formulário</a>
  <p><strong>Atendimento em hospital com Núcleo de Vigilância Hospitalar:</strong> o núcleo deve ser comunicado imediatamente.</p>
  <div class="hosp"><span>Hospital Florianópolis<em>(48) 3380-8700</em></span><span>Hospital Governador Celso Ramos<em>(48) 3664-3600</em></span><span>Hospital Infantil Joana de Gusmão<em>(48) 3664-3200</em></span><span>Hospital Nereu Ramos<em>(48) 3665-9401</em></span><span>Hospital Universitário<em>(48) 3721-2067</em></span></div>`,
