@@ -39,6 +39,9 @@ main h1{font-size:22px!important;text-align:left;color:#0A1F5C}
 .riscos-cartoes details:nth-child(n+4) { grid-column: span 3; }
 .riscos-cartoes details[open] { border-color: #9a4628; }
 .riscos-cartoes summary { cursor: pointer; padding: 16px; color: #163246; }
+@layer cartoes-visat {
+  .replica-conteudo main .riscos-cartoes > details > summary { font-size: 16px !important; }
+}
 .riscos-cartoes summary:focus-visible { outline: 3px solid #005884; outline-offset: -4px; }
 .riscos-cartoes svg { display: block; width: 28px; height: 28px; margin: 8px 0; fill: none; stroke: #9a4628; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .riscos-cartoes strong, .riscos-cartoes small { display: block; }
