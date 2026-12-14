@@ -17,7 +17,7 @@
   const acidente = linkPagina('acidentes.html');
   if (acidente) acidente.textContent = 'Acidente de trabalho';
 
-  const amplo = matchMedia('(min-width: 1120px)');
+  const amplo = matchMedia(barra.closest('[data-menu-suspenso]') ? 'not all' : '(min-width: 1120px)');
   const extras = ['dados.html', 'conheca.html'].map(linkPagina).filter(Boolean);
   if (extras.length) {
     const secao = document.createElement('div');
@@ -60,7 +60,7 @@
   document.addEventListener('click', evento => {
     if (!amplo.matches && !evento.composedPath().includes(barra)) mostrar(false);
   });
-  menu.addEventListener('keydown', evento => {
+  barra.addEventListener('keydown', evento => {
     if (!amplo.matches && evento.key === 'Escape') {
       mostrar(false);
       abrir.focus();
