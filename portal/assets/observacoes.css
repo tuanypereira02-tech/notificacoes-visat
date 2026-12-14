@@ -159,3 +159,5 @@ html:root:has(.vo-equipe[open],.vo-cartao[open],.visat-resumo-dialog[open]) > bo
 
 .vo-atalhos :is(.vo-botao,.vo-nova) {background:var(--portal-titulo,#0A1F5C);color:#fff;border:1px solid #809bc0}
 .vo-atalhos :is(.vo-botao,.vo-nova):hover {background:#164a7b}
+
+.vo-atalhos :is(.vo-botao,.vo-nova) {font:600 14px/1.25 Roboto,Arial,sans-serif}

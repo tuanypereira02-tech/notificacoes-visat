@@ -171,3 +171,7 @@
   .nav .nav-filhas a { padding-inline:16px; font-size:14px; }
 }
 .nav .nav-filhas { max-height:calc(100dvh - 60px - var(--altura-aviso, 0px)); overflow-y:auto; }
+
+.nav a,.nav-secao button,.nav-toggle,.nav .nav-filhas a {font:500 14px/1.35 Roboto,Arial,sans-serif}
+.notice {font:700 12px/1.4 Roboto,Arial,sans-serif}
+@media(min-width:768px) and (max-width:860px){.bar .nav a,.bar .nav-secao button{padding-inline:4px}}

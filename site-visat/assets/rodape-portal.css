@@ -23,9 +23,9 @@ footer { background: var(--portal-titulo, #0A1F5C); }
   display: block;
   margin: 0 0 8px;
   color: #fff;
-  font: 750 1rem/1.35 "Montserrat VISAT", Arial, sans-serif;
+  font: 750 16px/1.35 "Montserrat VISAT", Arial, sans-serif;
 }
-.identificacao p { margin: 0; color: #e0ebf4; font-size: .9rem; }
+.identificacao p { margin: 0; color: #e0ebf4; font-size: 14px; }
 .logo-rodape-pmf {
   display: block;
   box-sizing: border-box;
@@ -44,7 +44,7 @@ a {
   max-width: 100%;
   padding-block: 5px;
   color: #fff;
-  font-size: .93rem;
+  font-size: 14px;
   text-decoration: underline;
   text-decoration-color: #98bacf;
   text-underline-offset: .2em;
