@@ -7,6 +7,16 @@
   const barra = abrir?.closest('.bar');
   if (!barra || !menu) return;
 
+  const aviso = raiz.querySelector('.notice');
+  function ajustarTopo() {
+    cabecalho.style.setProperty('--altura-aviso', (aviso?.offsetHeight || 0) + 'px');
+    document.documentElement.style.scrollPaddingTop = (barra.offsetHeight + 8) + 'px';
+  }
+  const dimensoes = new ResizeObserver(ajustarTopo);
+  if (aviso) dimensoes.observe(aviso);
+  dimensoes.observe(barra);
+  ajustarTopo();
+
   for (const link of menu.querySelectorAll('a')) {
     if (link.textContent.trim() === 'Plano de melhorias') link.remove();
   }
@@ -17,7 +27,7 @@
   const acidente = linkPagina('acidentes.html');
   if (acidente) acidente.textContent = 'Acidente de trabalho';
 
-  const amplo = matchMedia(barra.closest('[data-menu-suspenso]') ? 'not all' : '(min-width: 1120px)');
+  const amplo = matchMedia('(min-width: 1120px)');
   const extras = ['dados.html', 'conheca.html'].map(linkPagina).filter(Boolean);
   if (extras.length) {
     const secao = document.createElement('div');

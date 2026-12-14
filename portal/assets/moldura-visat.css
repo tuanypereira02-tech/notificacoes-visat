@@ -154,3 +154,13 @@
   .bar .nav { flex-wrap: nowrap; }
   .nav a, .nav-secao button { white-space: nowrap; font-size: clamp(.82rem, .78vw, .94rem); }
 }
+
+:host([data-visat-moldura="cabecalho"]) {
+  position: sticky;
+  top: calc(0px - var(--altura-aviso, 0px));
+  z-index: 1000;
+}
+.crumb { background: white; }
+@media (max-width:1119.98px) {
+  .bar .nav { max-height: calc(100dvh - 52px - var(--altura-aviso, 0px)); }
+}
