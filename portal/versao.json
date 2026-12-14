@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "a2240757f7827d3d",
-  "sha256": "a2240757f7827d3df6687eac456ddee61b2df41a166455b23e4f83c58afc5f6f",
+  "versao": "ace392feb4e9591a",
+  "sha256": "ace392feb4e9591aacdb527d5873bdeb2b62aa7cf8f6d660c3b30a4828b7946b",
   "paginas": [
     "index",
     "como-notificar",
@@ -127,7 +127,7 @@
     "fichas/fontkit-1.1.1.min.js": "d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6",
     "fichas/localizador-empregador.css": "3d9dc372cdda8ef0e88875ea8d6d64abad3233f18d1671ddfa4295d01e9f84ec",
     "fichas/localizador-empregador.js": "9b468c8d86ef6907cce5693db577faad5ff8dea951f8904c4435dbc0db88e318",
-    "fichas/manifesto-replica.json": "4b9007f11e2c6bf05816c82370ca0a4d44a7e83821d23e50877ba1c9636b9b35",
+    "fichas/manifesto-replica.json": "2681e3a07cd3a940da65afcab78b1b0bd681969c7e8d3103f4a77c867f25f99e",
     "fichas/motor.js": "ce3f7a3e90c8fd75d6b6cbb1f6ffb8ad9f453b619a207798d38ee2b9d7607de8",
     "fichas/pdf-ficha.js": "b1bbe0ff1cdc5b833b5f497e2f8c2c8558095252dc9aa3204fe6d623c62c1475",
     "fichas/pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
