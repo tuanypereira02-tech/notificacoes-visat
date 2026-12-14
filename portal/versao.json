@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "8def00998f5095c2",
-  "sha256": "8def00998f5095c2ba8965d3c48ac2884975f34aa2e28311513d863d665401f7",
+  "versao": "a3abf14a76ef3c5f",
+  "sha256": "a3abf14a76ef3c5f82f2e3f1b841d6dc5c1775ab5eb2208dc4045b15d7cfabf7",
   "paginas": [
     "index",
     "como-notificar",
@@ -87,7 +87,7 @@
     "conteudo/contatos.html": "48a8a5b60e6d0a79ae809089d3ff4e75e93320a73e303d82c8c4c9ae2da308c2",
     "conteudo/dados.html": "a7ad5ef1a10a1bb88e02377865dfb2fa393c7a654944c18e0c7663c3ead66453",
     "conteudo/denuncias.html": "c5d3d0bfdd76ce58045d35641221a622610ea9e46bd6e34c94ff1b5b66a17857",
-    "conteudo/doencas.html": "796efbbc4944c29fa5756b1106b2872fa59686f5ba5460b51fbe3c392f865b7a",
+    "conteudo/doencas.html": "cfdfa1153cd79b7e3aa3d7ee23526a2ba0fe598401f91ca2af24e25cba692ee5",
     "conteudo/index.html": "3fdd6121f77ac09fc21d3bac4681b34fcef82b8022377b4b335a84e7eddce70d",
     "conteudo/inspecoes.html": "67b714ff3937c083e778fc3510f4241737c966bacf3b89ead00cfc71b0e11460",
     "conteudo/legislacao.html": "9d023d2db6d9a2ebd1d5d9ea829ec42066cd0d00cd8bedb3ab3df6843c4cd26b",
