@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "ace392feb4e9591a",
-  "sha256": "ace392feb4e9591aacdb527d5873bdeb2b62aa7cf8f6d660c3b30a4828b7946b",
+  "versao": "07e79d876a5f7355",
+  "sha256": "07e79d876a5f73550e922327361fce88b1879afbb817640b61fde1da353e19df",
   "paginas": [
     "index",
     "como-notificar",
@@ -86,7 +86,7 @@
     "conteudo/conheca.html": "6dd300d7504cf5120b660f8069eedca2125b1c06cc26613c2c8739ec008fd509",
     "conteudo/contatos.html": "0b29bf133191fba292334fb8ca4083c8d4ad72ebf0c8b13e1f3b1dfd9e9b2974",
     "conteudo/dados.html": "cbdb63be1548a9a849d41ecedd56ad1c4170684de4744f08e8d97c8de451009a",
-    "conteudo/denuncias.html": "96c3094e2fe27f7689bf71b777dbf400b239f29d3612994e0dce464aa6e8ca79",
+    "conteudo/denuncias.html": "d5df5b12b1cc2d307b69d9aaa5c2cda525a23f70c56e40eeea9c7170f330d557",
     "conteudo/doencas.html": "504f19db40e7f4c2e3c39c9445d9b7a3737085ad45d4e3b995e71ebea7708edd",
     "conteudo/index.html": "e52d8b49d743e36fd87d5ab03398934cbdaba241e371919f4ba3012d92826edf",
     "conteudo/inspecoes.html": "67b714ff3937c083e778fc3510f4241737c966bacf3b89ead00cfc71b0e11460",
