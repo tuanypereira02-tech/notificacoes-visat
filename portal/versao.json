@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "c8dac6bada848639",
-  "sha256": "c8dac6bada848639d7b0131ed1ac616b0b75c1d1fde2974e00cc8538e396bf38",
+  "versao": "6f7bf4d18f8a9d6b",
+  "sha256": "6f7bf4d18f8a9d6bb36a38ebc4f079bd6ef1316cc1d9b3f1b9521e1025150b74",
   "paginas": [
     "index",
     "como-notificar",
@@ -89,7 +89,7 @@
     "conteudo/denuncias.html": "c0218a82294ad24ffd13b8c5195f2198d5b02c495d2abdfdf5bbe40c83f74a3d",
     "conteudo/doencas.html": "9b63240e7028796cd52c8eea90cee0425d993feeffcc8e249948bbb1eba73233",
     "conteudo/index.html": "3fdd6121f77ac09fc21d3bac4681b34fcef82b8022377b4b335a84e7eddce70d",
-    "conteudo/inspecoes.html": "e678e1d068de3a4ae1646891cf4cb27ca880721fbf4bffb9a06826c054dc2f71",
+    "conteudo/inspecoes.html": "9f20c59c262627f7b1fdee7d0897e1abbd1be46c52c6ecb09063a9b53fb7abe3",
     "conteudo/legislacao.html": "bd1c8278406258bf9a6cdbce2da69ca00fdcb4f6a5d3ba100118ed272dbfa7e7",
     "conteudo/materiais.html": "9c5ea51a34e1dbb35008576d0bb1496999945028fb81f769e55145f2e907e813",
     "dados.html": "41b05cfc7df5ddcf3524038728d3801ff130e5d760838f80960adbd1ca5b01c0",
@@ -135,7 +135,7 @@
     "fichas/validacoes.js": "993e032eb7c32d262c6b2c4bb41d9a00defdaa2f475d48d43f7108f0315bf0c0",
     "fichas-revisao-9c06dcf21c/notificacao.html": "0c4bceb61413ddda19b75874973cd96fc9bb865dfe61d67c93edc37902395e5d",
     "index.html": "60d0ed371fa687350e29c938d9b7ddab5f3530fe9a2017367a6ae2323af10c4e",
-    "inspecoes.html": "467485fa570256ce04beb8d0dd9b1762649d07935318b3ba51fb7e70210d8977",
+    "inspecoes.html": "bfa87e875c48c887a8bfb8ab50a9c63ce56e66464149ddc88765c1a775cce064",
     "legislacao.html": "83785459de4b7bf2a3810c223c2882bdd0546f1af7b447284b5c48825a082285",
     "materiais.html": "ee2079e25cf761ff92377771f316e208cea05d445be6dd68c73ea3c321c66241",
     "../site-visat/data/cnpj-floripa/indice.json": "ab3fe28496e597b1ec78cc8d760b99ba351fa84423f43d2766f554f1df24d27c",
