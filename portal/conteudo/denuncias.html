@@ -161,13 +161,12 @@ html,body{height:auto!important;min-height:100%;padding:0!important;background:v
 /* Etapas em uma lista simples. A linha de base pertence ao texto da instrução. */
 @layer cartoes-visat {
   .denuncias-modelo .replica-conteudo main > .card {
-    margin:0!important;padding:0 15px!important;border:0!important;
+    margin:0!important;padding:0!important;border:0!important;
     border-radius:0!important;box-shadow:none!important
   }
-  .denuncias-modelo .replica-conteudo main > .vx.card {padding-inline:0!important}
   .denuncias-modelo .replica-conteudo main > .vx > h2 {padding-inline:15px!important}
   .denuncias-modelo .replica-conteudo main > .card + .card {
-    margin-top:20px!important;padding-top:18px!important;border-top:1px solid #dce4eb!important
+    margin-top:12px!important
   }
 }
   .denuncias-modelo .vx-passo {
@@ -198,18 +197,25 @@ html,body{height:auto!important;min-height:100%;padding:0!important;background:v
   .denuncias-modelo .vx-item button,.denuncias-modelo .vx-botao {
     flex:0 0 auto;max-width:100%;width:fit-content!important;min-width:0!important;text-align:center!important
   }
-  .denuncias-modelo .guide,.denuncias-modelo .contato {gap:16px 32px}
-  .denuncias-modelo main :is(.guide,.contato) > section {
-    margin:0!important;padding:0!important;border:0!important;
-    background:transparent!important;box-shadow:none!important
+  .denuncias-modelo main :is(.guide,.contato) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important
   }
-  .denuncias-modelo .replica-conteudo main .work-guide .intro {margin:0 0 14px!important}
+  .denuncias-modelo main .guide {margin-top:12px!important}
+  .denuncias-modelo main .orientacoes-intro,
+  .denuncias-modelo main :is(.guide,.contato) > section {
+    margin:0!important;padding:14px!important;min-width:0;
+    border:1px solid #dce4eb!important;border-radius:12px!important;
+    background:#fff!important;box-shadow:none!important
+  }
+  .denuncias-modelo .replica-conteudo main .work-guide .intro,
+  .denuncias-modelo .replica-conteudo main .support p {margin:0!important}
+  .denuncias-modelo main .channels a {border-bottom:0!important}
   .denuncias-modelo .replica-conteudo main .guide :is(p,li) {
     margin-bottom:0;text-align:left!important;hyphens:none!important
   }
   .denuncias-modelo .replica-conteudo main .support a {white-space:normal;overflow-wrap:anywhere}
   @media (max-width:800px) {
-    .denuncias-modelo .guide,.denuncias-modelo .contato {grid-template-columns:minmax(0,1fr)!important}
+    .denuncias-modelo main :is(.guide,.contato) {grid-template-columns:minmax(0,1fr)!important}
   }
   @media (max-width:600px) {
     .denuncias-modelo .vx-passo {margin-top:14px!important}
@@ -273,8 +279,10 @@ if (new URLSearchParams(location.search).get('modo') !== 'oficial') {
 </section>
 
     <section class="work-guide card" aria-labelledby="orientacoes-trabalho">
-      <h2 id="orientacoes-trabalho">Orientações para denúncias de saúde do trabalhador</h2>
-      <p class="intro">Comunique riscos à saúde nos ambientes de trabalho de Florianópolis pelo Formulário da Vigilância em Saúde.</p>
+      <div class="orientacoes-intro">
+        <h2 id="orientacoes-trabalho">Orientações para denúncias de saúde do trabalhador</h2>
+        <p class="intro">Comunique riscos à saúde nos ambientes de trabalho de Florianópolis pelo Formulário da Vigilância em Saúde.</p>
+      </div>
 
       <div class="guide">
         <section>

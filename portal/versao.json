@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "adc222084c67eb43",
-  "sha256": "adc222084c67eb43284200db2ab0458134b7ac7cad6e7a73c14bed4dbbfca950",
+  "versao": "17139d954a257539",
+  "sha256": "17139d954a2575392648ba2d82e0d89bc9c4315e10af9394fcec53209f2663a4",
   "paginas": [
     "index",
     "como-notificar",
@@ -87,7 +87,7 @@
     "conteudo/conheca.html": "766740405ac74524306f6415c479793893660230e99fe333e627eb02b9d4ac48",
     "conteudo/contatos.html": "b5d2794cc2f5cd265b0254bf22b9c6571262fab51b25236b78d12f903768a277",
     "conteudo/dados.html": "798f1bea3af4416cd9038318fdb86a3052168b8ac5d773222d25be9477c28f6a",
-    "conteudo/denuncias.html": "5153bcf412d8ea8ae7ad3f77db68bdc8c8bc32fcb764497ac4d17d553a225ad7",
+    "conteudo/denuncias.html": "7e86627904038e7dcefcfa312cba3f8efff538753f395ca11ddc0b1443abc458",
     "conteudo/doencas.html": "9b63240e7028796cd52c8eea90cee0425d993feeffcc8e249948bbb1eba73233",
     "conteudo/index.html": "3fdd6121f77ac09fc21d3bac4681b34fcef82b8022377b4b335a84e7eddce70d",
     "conteudo/inspecoes.html": "9f20c59c262627f7b1fdee7d0897e1abbd1be46c52c6ecb09063a9b53fb7abe3",
