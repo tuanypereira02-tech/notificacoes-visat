@@ -12,11 +12,11 @@ prepara e confere a cópia de teste antes de enviar os arquivos. A ligação das
 hospedagens e as incorporações no Google Sites precisam estar configuradas
 conforme o guia.
 
-Cópia do site de direcionamento de notificações compulsórias, mantida pela VISAT/SMS Florianópolis com preenchimento automático e regras de qualidade dos formulários de Saúde do Trabalhador.
+Notifica VISAT – Ficha Digital: sistema de notificação dos agravos de Saúde do Trabalhador, com preenchimento automático e regras de qualidade dos formulários, concebido e desenvolvido por Tuany Flesch Pereira para uso da VISAT/SMS Florianópolis.
 
 Encaminhamento das fichas identificadas: PDF final enviado ao e-mail institucional saudetrab.sms.pmf@floripa.sc.gov.br.
 
-## Alterações em relação ao original
+## Funcionalidades desenvolvidas
 
 - js/autopreenchimento.js e js/autopreenchimento-listas.js: idade, CEP, CNPJ, unidade (CNES), município, CBO e CNAE.
 - js/cid-qualificado.js (modelo VISAT 2026.11-1):
