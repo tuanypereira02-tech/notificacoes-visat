@@ -152,3 +152,7 @@ html:root:has(.vo-equipe[open],.vo-cartao[open],.visat-resumo-dialog[open]) > bo
 .vo-cartao .vo-escolha input[type=radio] {min-width:18px;min-height:18px;width:18px;height:18px;margin:0;padding:0;accent-color:#163b76}
 .vo-cartao .vo-escolha .vo-selo {font-size:18px}
 .vo-pin {white-space:nowrap}
+
+.vo-equipe .vo-selo.vo-processando,.vo-cartao .vo-selo.vo-processando,.vo-pin.vo-processando {background:#1769aa;color:#fff}
+.vo-equipe .vo-opcoes {overflow-x:auto;max-width:100%}
+.vo-ferramentas .vo-filtros {flex-wrap:wrap}

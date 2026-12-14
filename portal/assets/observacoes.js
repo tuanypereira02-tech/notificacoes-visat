@@ -15,6 +15,7 @@
     [9, '[data-visat-cid="mental"]', 'Edição da CID-10 do Sinan Net', 'concluido', 'Transtornos mentais · Campo CID-10 do diagnóstico', 'O Ministério da Saúde disponibiliza o Sinan Net em âmbito nacional. A instalação local utiliza a classificação nacional da CID-10. F90 e suas subcategorias F90.0, F90.1, F90.8 e F90.9 conferem com a tabela nacional da RNDS.']
   ].map(([numero,seletor,titulo,situacao,local,texto]) => ({numero,seletor,titulo,situacao,local,texto}));
   const status = {
+    processando:['◷','Processando'],
     ...Object.fromEntries(['feito','aprovado','verificado','concluido','ajuste','conferido'].map(k=>[k,['✓','Implementado']])),
     ...Object.fromEntries(['parcial','deferido','pendente','revisao'].map(k=>[k,['!','Pendente']]))
   };
@@ -47,7 +48,7 @@
   const fechar=elemento('button','Fechar','vr-fechar');fechar.type='button';linha.append(titulo,fechar);
   const filtros=elemento('div',null,'vr-filtros');
   const [labelEscopo,escopo]=filtro('Exibir',[['todos','Todas as páginas'],['ficha','Esta ficha']]);
-  const [labelEstado,estado]=filtro('Situação',[['todos','Todas'],['ok','✓ Implementado'],['pendente','! Pendente']]);
+  const [labelEstado,estado]=filtro('Situação',[['todos','Todas'],['ok','✓ Implementado'],['processando','◷ Processando'],['pendente','! Pendente']]);
   filtros.append(labelEscopo,labelEstado);topo.append(linha,filtros);
   const corpo=elemento('div',null,'vr-corpo');dialog.append(topo,corpo);document.body.append(dialog);
   const mensagem='';
@@ -59,7 +60,7 @@
     const rows=registros.filter(r=>!restrito || (r.seletor && ficha.querySelector(r.seletor)) || r.numero===8)
       .map(r=>({...r,grupo:'Qualificação das fichas',prefixo:'Ajuste'}));
     // O painel da equipe organiza as sugestões; esta lista preserva os ajustes técnicos.
-    const quais=rows.filter(r=>estado.value==='todos' || (status[r.situacao][0]==='✓'?'ok':'pendente')===estado.value);
+    const quais=rows.filter(r=>estado.value==='todos' || (r.situacao==='processando'?'processando':status[r.situacao][0]==='✓'?'ok':'pendente')===estado.value);
     const frag=document.createDocumentFragment();
     const contagem=elemento('p',quais.length+' '+(quais.length===1?'item':'itens')+(mensagem&&!restrito?' · '+mensagem:''),'vr-contagem');
     contagem.setAttribute('role','status');frag.append(contagem);
@@ -276,11 +277,16 @@
     if (o) localizar(o);
   }
   window.addEventListener('hashchange',()=>{hashAberto='';lerHash();});
-  const situacoesEditora = {ajuste:'Implementado',pendente:'Pendente'};
+  const situacoesEditora = {ajuste:'Implementado',processando:'Processando',pendente:'Pendente'};
   function situacao(o) {
-    return resolvidas.has(classificarObservacao(o)) ? 'Implementado' : 'Pendente';
+    return situacoesEditora[opcaoSituacao(o)];
+  }
+  function opcaoSituacao(o) {
+    const codigo=classificarObservacao(o);
+    return resolvidas.has(codigo)?'ajuste':codigo==='processando'?'processando':'pendente';
   }
   function estiloSituacao(codigo) {
+    if (codigo==='processando') return ['◷','processando'];
     return resolvidas.has(codigo) ? ['✓','concluida'] : ['!','pendente'];
   }
   function acompanharSituacoes() {
@@ -313,22 +319,27 @@
     const numeroDigitado=painelEquipe.querySelector('[data-foco=numero]')?.value || '';
     const principais=lista.filter(o=>principalDe(o)===o);
     const abertas=principais.filter(o=>!resolvidas.has(classificarObservacao(o)));
-    const colegas=new Map(nomesColegas.map(nome=>[nome,{total:0,abertas:0}]));
+    const andamento=abertas.filter(o=>opcaoSituacao(o)==='processando');
+    const pendentes=abertas.filter(o=>opcaoSituacao(o)==='pendente');
+    const colegas=new Map(nomesColegas.map(nome=>[nome,{total:0,abertas:0,processando:0}]));
     for (const o of lista) {
       const nome=dadosPublicos(o).nome || 'Não informado';
-      if (!colegas.has(nome)) colegas.set(nome,{total:0,abertas:0});
+      if (!colegas.has(nome)) colegas.set(nome,{total:0,abertas:0,processando:0});
       const c=colegas.get(nome);
       c.total++;
-      if (!resolvidas.has(classificarObservacao(principalDe(o)))) c.abertas++;
+      const categoria=opcaoSituacao(principalDe(o));
+      if (categoria==='pendente') c.abertas++;
+      if (categoria==='processando') c.processando++;
     }
     const topo=el('header'), filtros=el('div',null,'vo-filtros'), corpo=el('div',null,'vo-corpo');
     topo.append(el('h2','Observações da equipe'),acaoIcone('Fechar','×',()=>painelEquipe.close()));
     const opcoesFiltro = [
       ['Todas','☷',principais.length], ['Por colega','👥',lista.length],
-      ['Pendentes','!',abertas.length], ['Implementados','✓',principais.length-abertas.length]
+      ['Pendentes','!',pendentes.length], ['Processando','◷',andamento.length], ['Implementados','✓',principais.length-abertas.length]
     ];
     for (const [rotulo,simbolo,n] of opcoesFiltro) {
       const b=acaoIcone(rotulo+' ('+n+')',simbolo,()=>{filtroAtual=rotulo;montarEquipe();},'vo-filtro');
+      if (simbolo==='◷') b.firstElementChild.classList.add('vo-selo','vo-processando');
       if (simbolo==='!' || simbolo==='✓') b.firstElementChild.classList.add('vo-selo',simbolo==='!'?'vo-pendente':'vo-concluida');
       b.append(el('span',String(n)));
       b.dataset.foco=rotulo; b.setAttribute('aria-pressed',String(rotulo===filtroAtual)); filtros.append(b);
@@ -343,7 +354,7 @@
     const ferramentas=el('div',null,'vo-ferramentas');
     ferramentas.append(filtros,form);
     const legenda=el('p',null,'vo-legenda');
-    for (const [simbolo,classe,rotulo] of [['✓','concluida','Implementado'],['!','pendente','Pendente']]) {
+    for (const [simbolo,classe,rotulo] of [['✓','concluida','Implementado'],['◷','processando','Processando'],['!','pendente','Pendente']]) {
       const chave=el('span',null,'vo-chave');
       chave.append(el('span',simbolo,'vo-selo vo-'+classe),el('span',rotulo));
       legenda.append(chave);
@@ -351,7 +362,8 @@
     form.onsubmit=e=>{e.preventDefault();const o=lista.find(o=>numeroDe(o)===Number(num.value)); if(o)localizar(o);else aviso.textContent='Número não localizado.';};
     const opcoes=el('div',null,'vo-opcoes');
     let exibidas=principais;
-    if (filtroAtual==='Pendentes') exibidas=abertas;
+    if (filtroAtual==='Pendentes') exibidas=pendentes;
+    if (filtroAtual==='Processando') exibidas=andamento;
     if (filtroAtual==='Implementados') exibidas=principais.filter(o=>resolvidas.has(classificarObservacao(o)));
     if (filtroAtual==='Alteradas') {
       exibidas=principais.filter(o=>alteradas.has(o.id));
@@ -366,10 +378,10 @@
       select.dataset.foco='colega';select.onchange=()=>{colegaAtual=select.value;montarEquipe();};
       opcoes.append(campo('Colega',select));
       const sum=el('table'), cap=el('caption','Colaborações por colega'),thead=sum.createTHead().insertRow();
-      ['Colega','Enviadas','Pendentes','Implementados'].forEach(t=>thead.append(el('th',t)));
+      ['Colega','Enviadas','Pendentes','Processando','Implementados'].forEach(t=>thead.append(el('th',t)));
       sum.prepend(cap);const tbody=sum.createTBody();
       nomes.filter(n=>!colegaAtual||n===colegaAtual).forEach(n=>{const c=colegas.get(n),tr=tbody.insertRow();
-        [n,c.total,c.abertas,c.total-c.abertas].forEach(t=>tr.append(el('td',t)));});opcoes.append(sum);
+        [n,c.total,c.abertas,c.processando,c.total-c.abertas-c.processando].forEach(t=>tr.append(el('td',t)));});opcoes.append(sum);
       exibidas=lista.filter(o=>!colegaAtual||(dadosPublicos(o).nome||'Não informado')===colegaAtual);
     }
     for (const o of exibidas) {
@@ -811,6 +823,8 @@
   }
 
   function classificarObservacao(obs) {
+    // O serviço de observações já aceita "parcial" como estado intermediário.
+    if (obs.situacaoEditora==='parcial' || obs.situacaoEditora==='processando') return 'processando';
     if (resolvidas.has(obs.situacaoEditora) || ['pendente','revisao','deferido','parcial'].includes(obs.situacaoEditora)) return obs.situacaoEditora;
     var st = registroObservacao(obs);
     if (['feito','aprovado'].includes(obs.situacao)) return obs.situacao;
@@ -874,7 +888,8 @@
       pino.type = 'button';
       pino.className = 'vo-pin';
       pino.dataset.obsId = obs.id;
-      pino.textContent = numero + ' !';
+      pino.classList.toggle('vo-processando',situacao==='processando');
+      pino.textContent = numero + ' ' + estiloSituacao(situacao)[0];
       pino.id='obs-'+numero;
       var leitura = registro.resolucao ? (window.visatResumoPublico?.status[situacao]?.[1] || '') + ' · ' + registro.titulo + '\n' + registro.local + '\n' + registro.resolucao : ((obs.situacaoEditora || obs.situacao) ? (window.visatResumoPublico?.status[situacao]?.join(' ') || '') + ' · ' : '') + dadosPublicos(obs).texto;
       var data = dataObservacao(obs);
@@ -932,7 +947,7 @@
       const form=el('form'), grupo=el('fieldset',null,'vo-escolha'), aviso=el('p',null,'vo-aviso');
       const salvar=el('button','Salvar situação','vo-primario');salvar.type='submit';
       grupo.append(el('legend','Situação'));
-      const atual=resolvidas.has(classificarObservacao(obs))?'ajuste':'pendente';
+      const atual=opcaoSituacao(obs);
       for (const [valor,rotulo] of Object.entries(situacoesEditora)) {
         const opcao=el('label'), radio=el('input');
         radio.type='radio';radio.name='situacao';radio.value=valor;radio.checked=valor===atual;
@@ -947,7 +962,7 @@
         e.preventDefault();
         const valor=form.elements.namedItem('situacao').value;
         if (!Object.hasOwn(situacoesEditora,valor)) return;
-        enviar({acao:'atualizarSituacao',id:obs.id,pagina:obs.pagina,situacao:valor,
+        enviar({acao:'atualizarSituacao',id:obs.id,pagina:obs.pagina,situacao:valor==='processando'?'parcial':valor,
           esperadoEditado:String(obs.editado||''),codigoEdicao:codigoResponsavel},caixa);
       };
       caixa.append(form);
@@ -961,7 +976,7 @@
       if(reg.resolucao)corpo.append(el('p',reg.resolucao));
       const finalizada=resolvidas.has(classificarObservacao(principalDe(obs)));
       const proxima=reg.notaRevisao || (reg.replica==='parcial' && reg.resolucao?.match(/Falta[^.]*\.?/i)?.[0]) ||
-        (finalizada?'Acompanhamento concluído.':'Aguardar avaliação da equipe VISAT.');
+        (finalizada?'Acompanhamento concluído.':opcaoSituacao(principalDe(obs))==='processando'?'Concluir o ajuste em andamento.':'Aguardar avaliação da equipe VISAT.');
       corpo.append(el('p','Próxima ação: '+proxima));
       const data=rotuloDataDeAjuste(reg);
       if(finalizada && data)corpo.append(el('p',data,'vo-situacao'));
