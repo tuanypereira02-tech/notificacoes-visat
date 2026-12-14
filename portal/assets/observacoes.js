@@ -248,6 +248,10 @@
       hashAberto=''; avisarMovimento('Carregando a situação da observação…'); carregar(); return;
     }
     o = principalDe(o);
+    if (resolvidas.has(classificarObservacao(o))) {
+      abrirCaixa(0, 0, o);
+      return;
+    }
     const url = endereco(o);
     if (!url) return;
     if (painelEquipe.open) painelEquipe.close();
@@ -863,6 +867,8 @@
     daPagina().forEach(function (obs) {
       var registro = registroObservacao(obs);
       if (registro.registroPrincipal && lista.some(function (o) { return o.id === registro.registroPrincipal; })) return;
+      var situacao = classificarObservacao(obs);
+      if (resolvidas.has(situacao)) return;
       var numero = numeroDe(obs);
       var pino = document.createElement('button');
       pino.type = 'button';
@@ -870,7 +876,6 @@
       pino.dataset.obsId = obs.id;
       pino.textContent = numero;
       pino.id='obs-'+numero;
-      var situacao = classificarObservacao(obs);
       var leitura = registro.resolucao ? (window.visatResumoPublico?.status[situacao]?.[1] || '') + ' · ' + registro.titulo + '\n' + registro.local + '\n' + registro.resolucao : ((obs.situacaoEditora || obs.situacao) ? (window.visatResumoPublico?.status[situacao]?.join(' ') || '') + ' · ' : '') + dadosPublicos(obs).texto;
       var data = dataObservacao(obs);
       if (data) leitura = data + ' · ' + leitura;
@@ -879,15 +884,6 @@
       if (registro.resultado) pino.dataset.revisaoEquipe = registro.resultado;
       var rotulo = 'Ler observação '+numero+' · Sugestão de: '+(dadosPublicos(obs).nome||'não informado');
 
-      var resolvida = ['ajuste','aprovado','verificado','feito'].includes(situacao);
-      pino.classList.toggle('vo-implementada', resolvida);
-      if (resolvida) {
-        var marca = document.createElement('span');
-        marca.className = 'vo-verificado';
-        marca.setAttribute('aria-hidden', 'true');
-        marca.textContent = '✓';
-        pino.appendChild(marca);
-      }
       var nomeSituacao = window.visatResumoPublico?.status[situacao][1];
       pino.setAttribute('aria-label', rotulo + (nomeSituacao ? ' · ' + nomeSituacao : '') + (ajuste ? ' · ' + ajuste : ''));
       pino.addEventListener('mouseenter', function () { mostrarLeitura(pino, leitura); });
