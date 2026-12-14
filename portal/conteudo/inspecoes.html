@@ -34,35 +34,53 @@ main h1{font-size:22px!important;text-align:left;color:#0A1F5C}
 <link rel="stylesheet" href="../fichas/assets/tema-pmf.css"><header><p class="notice">RÉPLICA PARA TESTES</p><div class="bar"><div class="bar-inner"><button class="nav-toggle" type="button" aria-controls="menu" aria-expanded="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu</button><a class="site-link" aria-label="VISAT, início" href="index.html">VISAT</a></div><nav hidden id="menu" class="nav" aria-label="Menu do portal"><a href="index.html">Início</a><a href="como-notificar.html">Notifica Floripa</a><a href="acidentes.html">Acidentes de trabalho</a><a href="doencas.html">Doenças do trabalho</a><a href="denuncias.html">Denúncias</a><a href="inspecoes.html" aria-current="page">Inspeções</a><a href="legislacao.html">Legislação</a><a href="materiais.html">Materiais e cursos</a><a href="contatos.html">Contatos</a><a href="dados.html">Dados e indicadores</a><a href="conheca.html">Conheça a VISAT</a></nav></div></header><nav class="crumb" aria-label="Você está em"><a href="index.html">Início</a><span aria-hidden="true">›</span><span aria-current="page">Inspeções</span></nav></template></div><div class="replica-conteudo"><div class="portal"><div class="vp-conteudo"><main>
 <style>
 .riscos-intro { margin: 0 0 16px; }
-.riscos-cartoes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; align-items: start; }
-.riscos-cartoes details { grid-column: span 2; border: 1px solid #becbd0; border-radius: 12px; background: #fff; }
-.riscos-cartoes details:nth-child(n+4) { grid-column: span 3; }
-.riscos-cartoes details[open] { border-color: #9a4628; }
-.riscos-cartoes summary { cursor: pointer; padding: 16px; color: #163246; }
 @layer cartoes-visat {
-  .replica-conteudo main > h1 { text-transform: none !important; }
-  .replica-conteudo main .riscos-cartoes > details > summary { font-size: 16px !important; }
-  .replica-conteudo main .riscos-cartoes > details > summary > small { font-weight: 400 !important; }
+  .replica-conteudo main > h1 {text-transform:none!important}
+  .riscos-cartoes {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:start}
+  .riscos-cartoes > details {
+    grid-column:span 2;min-width:0;margin:0!important;padding:0!important;
+    border:1px solid #cbd4dc!important;border-radius:12px!important;
+    box-shadow:0 2px 6px rgb(10 31 92 / 5%)!important
+  }
+  .riscos-cartoes > details:nth-child(n+4) {grid-column:span 3}
+  .replica-conteudo main .riscos-cartoes summary.cartao-visat {
+    cursor:pointer;list-style:none;min-height:94px!important;
+    border:0!important;box-shadow:none!important;border-radius:11px!important
+  }
+  .riscos-cartoes summary::-webkit-details-marker {display:none}
+  .riscos-cartoes summary::after,.riscos-cartoes summary::before {content:none!important}
+  .replica-conteudo main .riscos-cartoes summary > strong {
+    grid-area:1 / 2;color:#0a1f5c!important;letter-spacing:-.015em!important;
+    font:750 16px/1.3 "Montserrat VISAT",Arial,sans-serif!important
+  }
+  .replica-conteudo main .riscos-cartoes summary > small {
+    font:400 14px/20px Roboto,Arial,sans-serif!important;letter-spacing:normal!important
+  }
+  .riscos-cartoes details:is(:hover,[open],:focus-within) {border-color:#0079b8!important}
+  .replica-conteudo main .riscos-cartoes summary.cartao-visat:is(:hover,:focus-visible) {
+    background:#f2f8fd!important;box-shadow:inset 0 3px #0079b8!important
+  }
+  .riscos-cartoes summary:focus-visible {outline:3px solid #005884;outline-offset:-3px}
+  .replica-conteudo main .riscos-cartoes summary.cartao-visat:is(:hover,:focus-visible) .icone-atalho {
+    color:#fff!important;background:#0a1f5c!important
+  }
+  .riscos-cartoes .desc {margin:0 14px!important;padding:0 0 14px!important;hyphens:none!important}
+  @media (max-width:920px) {
+    .riscos-cartoes {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .riscos-cartoes > details:nth-child(n) {grid-column:auto}
+    .riscos-cartoes > details:last-child {grid-column:1/-1}
+  }
+  @media (max-width:600px) {.riscos-cartoes {grid-template-columns:minmax(0,1fr)}}
 }
-.riscos-cartoes summary:focus-visible { outline: 3px solid #005884; outline-offset: -4px; }
-.riscos-cartoes svg { display: block; width: 28px; height: 28px; margin: 8px 0; fill: none; stroke: #9a4628; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.riscos-cartoes strong, .riscos-cartoes small { display: block; }
-.riscos-cartoes .desc { border-top: 1px solid #d9dfe0; margin: 0 16px; padding: 14px 0 16px; }
-@media (max-width: 740px) {
-  .riscos-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .riscos-cartoes details:nth-child(n) { grid-column: auto; }
-  .riscos-cartoes details:last-child { grid-column: 1 / -1; }
-}
-@media (max-width: 500px) { .riscos-cartoes { grid-template-columns: 1fr; } }
 </style>
 <h1>Inspeções e riscos ocupacionais</h1>
 <p class="riscos-intro">Explore os cinco grupos</p>
 <section class="riscos-cartoes" aria-label="Grupos de riscos ocupacionais">
-<details><summary><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 18c4-12 8 12 12 0s8 12 12 0M4 10c4-8 8 8 12 0s8 8 12 0"/></svg><strong>Agentes físicos</strong></summary><p class="desc">Formas de energia a que o trabalhador pode estar exposto, como ruído, vibração, calor, frio, pressões anormais e radiações ionizantes ou não ionizantes. A umidade também merece atenção na avaliação do ambiente de trabalho.</p></details>
-<details><summary><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 3h8M14 3v10L5 27h22l-9-14V3M10 20h12"/></svg><strong>Agentes químicos</strong></summary><p class="desc">Substâncias, compostos ou produtos que podem entrar no organismo pela respiração, pela pele ou por ingestão. Podem estar presentes no ar como poeiras, fumos, névoas, neblinas, gases ou vapores.</p></details>
-<details><summary><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v5M16 25v5M2 16h5M25 16h5M6 6l4 4M22 22l4 4M26 6l-4 4M10 22l-4 4M9 16a7 7 0 1 0 14 0 7 7 0 1 0-14 0"/></svg><strong>Agentes biológicos</strong></summary><p class="desc">Incluem bactérias, vírus, fungos e parasitas. A exposição pode ocorrer pelo contato com materiais potencialmente contaminados, como sangue e outros fluidos.</p></details>
-<details><summary><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 30 28H2zM16 12v8M16 23v2"/></svg><strong>Riscos de acidentes (ou mecânicos)</strong></summary><p class="desc">Situações que podem causar lesão, como operar máquinas sem proteção, manusear ferramentas ou trabalhar com eletricidade. Outros exemplos incluem quedas em altura, incêndios, acidentes de trânsito e acidentes com animais peçonhentos.</p></details>
-<details><summary><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M21 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 11l-5 8 7 3 2 8M13 19l-4 10M18 11l7 6M4 8v14h9"/></svg><strong>Riscos ergonômicos</strong><small>Inclui fatores psicossociais relacionados ao trabalho</small></summary><p class="desc">Envolvem posturas, esforço físico, repetitividade, levantamento de cargas, mobiliário e organização do trabalho, como ritmo, jornada, pausas e metas. Incluem exigências cognitivas, como atenção, memória e tomada de decisões, e fatores psicossociais relacionados ao trabalho, como demandas excessivas, baixa autonomia, falta de apoio e situações de violência.</p></details>
+<details><summary class="cartao-visat"><span class="icone-atalho"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 18c4-12 8 12 12 0s8 12 12 0M4 10c4-8 8 8 12 0s8 8 12 0"/></svg></span><strong>Agentes físicos</strong><small>Ruído, vibração, calor, frio e radiações.</small></summary><p class="desc">Formas de energia a que o trabalhador pode estar exposto, como ruído, vibração, calor, frio, pressões anormais e radiações ionizantes ou não ionizantes. A umidade também merece atenção na avaliação do ambiente de trabalho.</p></details>
+<details><summary class="cartao-visat"><span class="icone-atalho"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 3h8M14 3v10L5 27h22l-9-14V3M10 20h12"/></svg></span><strong>Agentes químicos</strong><small>Poeiras, fumos, gases e vapores.</small></summary><p class="desc">Substâncias, compostos ou produtos que podem entrar no organismo pela respiração, pela pele ou por ingestão. Podem estar presentes no ar como poeiras, fumos, névoas, neblinas, gases ou vapores.</p></details>
+<details><summary class="cartao-visat"><span class="icone-atalho"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v5M16 25v5M2 16h5M25 16h5M6 6l4 4M22 22l4 4M26 6l-4 4M10 22l-4 4M9 16a7 7 0 1 0 14 0 7 7 0 1 0-14 0"/></svg></span><strong>Agentes biológicos</strong><small>Bactérias, vírus, fungos e parasitas.</small></summary><p class="desc">Incluem bactérias, vírus, fungos e parasitas. A exposição pode ocorrer pelo contato com materiais potencialmente contaminados, como sangue e outros fluidos.</p></details>
+<details><summary class="cartao-visat"><span class="icone-atalho"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 30 28H2zM16 12v8M16 23v2"/></svg></span><strong>Riscos de acidentes (ou mecânicos)</strong><small>Quedas, choques elétricos e máquinas sem proteção.</small></summary><p class="desc">Situações que podem causar lesão, como operar máquinas sem proteção, manusear ferramentas ou trabalhar com eletricidade. Outros exemplos incluem quedas em altura, incêndios, acidentes de trânsito e acidentes com animais peçonhentos.</p></details>
+<details><summary class="cartao-visat"><span class="icone-atalho"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M21 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 11l-5 8 7 3 2 8M13 19l-4 10M18 11l7 6M4 8v14h9"/></svg></span><strong>Riscos ergonômicos</strong><small>Inclui fatores psicossociais relacionados ao trabalho</small></summary><p class="desc">Envolvem posturas, esforço físico, repetitividade, levantamento de cargas, mobiliário e organização do trabalho, como ritmo, jornada, pausas e metas. Incluem exigências cognitivas, como atenção, memória e tomada de decisões, e fatores psicossociais relacionados ao trabalho, como demandas excessivas, baixa autonomia, falta de apoio e situações de violência.</p></details>
 </section>
 </main></div></div></div><div data-visat-moldura="rodape"><template shadowrootmode="open">
   <link rel="stylesheet" href="../fichas/assets/rodape-portal.css?v=05cb21edef">
