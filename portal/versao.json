@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "6f7bf4d18f8a9d6b",
-  "sha256": "6f7bf4d18f8a9d6bb36a38ebc4f079bd6ef1316cc1d9b3f1b9521e1025150b74",
+  "versao": "717f3775865aa013",
+  "sha256": "717f3775865aa013c988ba2209326367f73a59b807a089fe36feaa5f824a6d54",
   "paginas": [
     "index",
     "como-notificar",
@@ -28,6 +28,7 @@
     "assets/ajustes-sites-inspecoes.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-legislacao.css": "6f10f6b3506004e76fce6d6ce459a59e23571656ab335d5060682b1c68bb9067",
     "assets/ajustes-sites-materiais.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
+    "assets/denuncia-tipo.webp": "d50bbb6ae7965b1947716e714cfa3f49fbd7533dcaa1f11e7bb34601f9636867",
     "assets/entrada-visat.js": "25bf8d1dc5e65d3bbbdae0a652ed34095dc59641d6b85ff46e0508fa44f56891",
     "assets/filtrar-nrs.js": "971bc7c64555e887833ebdeb5d0cabd56db860d12f4ff7444b88e8d69487ba48",
     "assets/inicio-orientacao-visat.webp": "e3777d95f2831918649ec7a22ce5366c876a297a35f0a356fb7f7ebcb8dc3709",
@@ -86,7 +87,7 @@
     "conteudo/conheca.html": "766740405ac74524306f6415c479793893660230e99fe333e627eb02b9d4ac48",
     "conteudo/contatos.html": "b5d2794cc2f5cd265b0254bf22b9c6571262fab51b25236b78d12f903768a277",
     "conteudo/dados.html": "798f1bea3af4416cd9038318fdb86a3052168b8ac5d773222d25be9477c28f6a",
-    "conteudo/denuncias.html": "c0218a82294ad24ffd13b8c5195f2198d5b02c495d2abdfdf5bbe40c83f74a3d",
+    "conteudo/denuncias.html": "5bc6b318fa4ef1d652704e4f8b51c63d70a67b36049f2fe6a1d675d1e3b9addb",
     "conteudo/doencas.html": "9b63240e7028796cd52c8eea90cee0425d993feeffcc8e249948bbb1eba73233",
     "conteudo/index.html": "3fdd6121f77ac09fc21d3bac4681b34fcef82b8022377b4b335a84e7eddce70d",
     "conteudo/inspecoes.html": "9f20c59c262627f7b1fdee7d0897e1abbd1be46c52c6ecb09063a9b53fb7abe3",
