@@ -13,7 +13,7 @@ footer { background: var(--visat-fundo-barras, #0A1F5C); }
   margin: 0 auto;
   padding: 18px clamp(16px, 2.4vw, 32px) 14px;
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, .85fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   position: relative;
   gap: 10px clamp(18px, 4vw, 54px);
   align-items: start;
@@ -97,11 +97,7 @@ details.credito {
 @media (max-width: 64rem) {
   .rodape-conteudo { padding-bottom: 46px; }
 }
-@media (max-width: 720px) {
-  .rodape-conteudo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
-  .identificacao { grid-column: 1 / -1; }
-}
-@media (max-width: 380px) {
-  .rodape-conteudo { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 600px) {
+  .rodape-conteudo { grid-template-columns: minmax(0, 1fr); gap: 18px; }
 }
 @media print { :host { display: none; } }
