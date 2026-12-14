@@ -560,6 +560,12 @@
     });
   }
 
+  function limitarCentroMarcador(x) {
+    // Mantém os 44 px do marcador dentro da tela sem alterar a coordenada salva.
+    var margem = 24;
+    return Math.max(margem, Math.min(x, document.documentElement.clientWidth - margem));
+  }
+
   function limitarAlturaMarcador(y) {
     var rodape = document.querySelector('body > main + [data-visat-moldura="rodape"]');
     if (!rodape) return y;
@@ -574,11 +580,10 @@
     var quadroRolagem = 0;
 
     function atualizarPosicao() {
-      var w = largura();
       var h = document.documentElement.scrollHeight;
       var dx = gesto.x - gesto.inicioX + window.scrollX - gesto.scrollX;
       var dy = gesto.y - gesto.inicioY + window.scrollY - gesto.scrollY;
-      gesto.posX = Math.min(Math.max(gesto.baseX + dx, 16), Math.max(16, w - 16));
+      gesto.posX = limitarCentroMarcador(gesto.baseX + dx);
       gesto.posY = limitarAlturaMarcador(Math.min(Math.max(gesto.baseY + dy, 16), Math.max(16, h - 16)));
       pino.style.left = gesto.posX + 'px';
       pino.style.top = gesto.posY + 'px';
@@ -781,7 +786,7 @@
     pinosAncorados.forEach(function (entrada) {
       var alvo = buscarAlvo(entrada.opcoes);
       if (!alvo) {
-        entrada.pino.style.left = (entrada.obs.xr * largura()) + 'px';
+        entrada.pino.style.left = limitarCentroMarcador(entrada.obs.xr * largura()) + 'px';
         entrada.pino.style.top = limitarAlturaMarcador(entrada.obs.y) + 'px';
         return;
       }
@@ -911,7 +916,7 @@
       pino.setAttribute('aria-label', rotulo + (nomeSituacao ? ' · ' + nomeSituacao : '') + (ajuste ? ' · ' + ajuste : ''));
       pino.addEventListener('mouseenter', function () { mostrarLeitura(pino, leitura); });
       pino.addEventListener('mouseleave', esconderLeitura);
-      pino.style.left = (obs.xr * largura()) + 'px';
+      pino.style.left = limitarCentroMarcador(obs.xr * largura()) + 'px';
       pino.style.top = limitarAlturaMarcador(obs.y) + 'px';
       var prefixo = 'docs-mapeamento-visat-';
       var chave = obs.id.startsWith(prefixo) ? obs.id.slice(prefixo.length) : '';
