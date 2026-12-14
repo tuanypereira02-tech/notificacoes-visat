@@ -1,10 +1,10 @@
 .notice { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 12px; }
 .notice .visat-resumo-abrir {
   display:inline-flex; align-items:center; justify-content:center; max-width:100%;
-  padding:6px 12px; border:1px solid #163B76; border-radius:6px;
-  background:#163B76; color:white; cursor:pointer; font:600 14px/1.25 Roboto,Arial,sans-serif;
+  padding:6px 12px; border:1px solid var(--portal-titulo, #0A1F5C); border-radius:6px;
+  background:var(--portal-titulo, #0A1F5C); color:white; cursor:pointer; font:600 14px/1.25 Roboto,Arial,sans-serif;
 }
-.notice .visat-resumo-abrir:hover { background:#0A1F5C; }
+.notice .visat-resumo-abrir:hover { background:#164A7B; }
 .visat-resumo-abrir:focus-visible, .visat-resumo-dialog :focus-visible { outline:3px solid #0079B8;outline-offset:2px; }
 .visat-resumo-dialog {
   position:fixed; inset:0; margin:auto; width:min(43rem,calc(100vw - 2rem)); max-height:82vh;

@@ -148,11 +148,14 @@ html:root:has(.vo-equipe[open],.vo-cartao[open],.visat-resumo-dialog[open]) > bo
 .vo-cartao .vo-escolha {display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0;min-width:0}
 .vo-cartao .vo-escolha legend {font-weight:700;margin-bottom:8px}
 .vo-cartao .vo-escolha label {display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;border:1px solid #cad4df;border-radius:7px;cursor:pointer}
-.vo-cartao .vo-escolha label:has(:checked) {border-color:#163b76;background:#ecf4fc}
-.vo-cartao .vo-escolha input[type=radio] {min-width:18px;min-height:18px;width:18px;height:18px;margin:0;padding:0;accent-color:#163b76}
+.vo-cartao .vo-escolha label:has(:checked) {border-color:var(--portal-titulo, #0A1F5C);background:#ecf4fc}
+.vo-cartao .vo-escolha input[type=radio] {min-width:18px;min-height:18px;width:18px;height:18px;margin:0;padding:0;accent-color:var(--portal-titulo, #0A1F5C)}
 .vo-cartao .vo-escolha .vo-selo {font-size:18px}
 .vo-pin {white-space:nowrap}
 
 .vo-equipe .vo-selo.vo-processando,.vo-cartao .vo-selo.vo-processando,.vo-pin.vo-processando {background:#1769aa;color:#fff}
 .vo-equipe .vo-opcoes {overflow-x:auto;max-width:100%}
 .vo-ferramentas .vo-filtros {flex-wrap:wrap}
+
+.vo-atalhos :is(.vo-botao,.vo-nova) {background:var(--portal-titulo,#0A1F5C);color:#fff;border:1px solid #809bc0}
+.vo-atalhos :is(.vo-botao,.vo-nova):hover {background:#164a7b}
