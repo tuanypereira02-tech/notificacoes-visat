@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "608eda65510e2d67",
-  "sha256": "608eda65510e2d67475536a86129c65161a7631757d21c228f8089e90371b029",
+  "versao": "dcdf79a8beabd8bb",
+  "sha256": "dcdf79a8beabd8bb8db149ea3bf92b95597016054324334af52b1203c90fe889",
   "paginas": [
     "index",
     "como-notificar",
@@ -43,7 +43,7 @@
     "assets/moldura-visat.css": "9df40e4e674a298296b0bacaaf261f659180d6d3fb29109ea255765e3940a17c",
     "assets/moldura-visat.js": "b0ee3168a260bb74c2ac2d1337fede48bd728e14b1ec0a748668cf791bc45f7e",
     "assets/observacoes-status.json": "5ecf5aea2116bb845543d02ef9552fd6220e9bb7428cf39f9d39239df40fa994",
-    "assets/observacoes.css": "81893eceadbc8b5c90c537728c87c6a8a1ea9f07fb4b9378f486911ee886d627",
+    "assets/observacoes.css": "738a538b3ce615a8851bc60d072088dee026ed5c1d20d9646308cc753bcc486c",
     "assets/observacoes.js": "8d34a6b6aa19dce613685417e4077523063f9b61b3910f305028ed4ddfd041f0",
     "assets/orientacoes/orientacao-servidor-CIAS.pdf": "1bb3d2746bdbc3c8534768a8c6331d45c02c5122e872d62793a755f3e6c53d8b",
     "assets/orientacoes/orientacao-trabalhador-CAT.pdf": "74d4d54a86dec0283e96c159622a68ab94baa118c84d42dc2061ac6dbca92fb4",
