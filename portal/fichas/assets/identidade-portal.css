@@ -32,7 +32,10 @@
 }
 
 :root {
-  --portal-titulo: #0A1F5C;
+  --visat-fundo-barras: #0A1F5C;
+  --portal-titulo: var(--visat-fundo-barras);
+  --visat-largura: 1200px;
+  --visat-margem: clamp(16px, 2.4vw, 32px);
   --portal-icone: #0079B8;
   --portal-borda: #c6d6e0;
   --portal-fonte: "Montserrat VISAT", Arial, sans-serif;
@@ -214,4 +217,22 @@
   html body main .perfis .tx small {font:400 13px/1.5 Roboto,Arial,sans-serif!important}
   html body main .item details summary {font:600 14px/1.25 Roboto,Arial,sans-serif!important}
   html body main :is(.ficha,.ficha-inline,form) :is(label,input,select,textarea) {font-family:Roboto,Arial,sans-serif!important;font-size:14px!important}
+}
+
+@layer tipografia-visat {
+  html[data-modo="replica"] body:has(> header.topo > div > h1.visat-titulo-pagina) > :is(header.topo,main) {
+    box-sizing:border-box!important;width:min(100%,var(--visat-largura))!important;
+    max-width:none!important;margin-inline:auto!important;padding-inline:var(--visat-margem)!important
+  }
+  header.topo:has(h1.visat-titulo-pagina) > div {max-width:none!important}
+  header.topo h1.visat-titulo-pagina {
+    padding-inline:12px!important;margin-inline:-12px!important;text-align:left!important
+  }
+  #destino.destino:not([hidden]) {display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px}
+  #destino.destino:not([hidden]) > * {grid-column:1 / -1;min-width:0}
+  #destino.destino:not([hidden]) > p:has(+ a.btn) {grid-column:1}
+  #destino.destino:not([hidden]) > p + a.btn {grid-column:2;margin:0}
+  @media(max-width:700px){
+    #destino.destino:not([hidden]) {display:flex!important;flex-direction:column;align-items:flex-start}
+  }
 }
