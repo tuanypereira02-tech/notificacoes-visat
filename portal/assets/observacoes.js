@@ -15,9 +15,8 @@
     [9, '[data-visat-cid="mental"]', 'Edição da CID-10 do Sinan Net', 'concluido', 'Transtornos mentais · Campo CID-10 do diagnóstico', 'O Ministério da Saúde disponibiliza o Sinan Net em âmbito nacional. A instalação local utiliza a classificação nacional da CID-10. F90 e suas subcategorias F90.0, F90.1, F90.8 e F90.9 conferem com a tabela nacional da RNDS.']
   ].map(([numero,seletor,titulo,situacao,local,texto]) => ({numero,seletor,titulo,situacao,local,texto}));
   const status = {
-    feito:['✅','Feito'],aprovado:['✅','Aprovado'],verificado:['✅','Conferido'],concluido:['✅','Concluído'],
-    ajuste:['✅','Implementado'],conferido:['✅','Conferido em homologação'],parcial:['🟡','Implementado parcialmente'],
-    deferido:['🟡','Deferido, aguardando aplicação'],pendente:['❌','Precisa de qualificação'],revisao:['🟡','Em revisão']
+    ...Object.fromEntries(['feito','aprovado','verificado','concluido','ajuste','conferido'].map(k=>[k,['✓','Implementado']])),
+    ...Object.fromEntries(['parcial','deferido','pendente','revisao'].map(k=>[k,['!','Pendente']]))
   };
   function elemento(tag,texto,classe) {
     const el = document.createElement(tag);
@@ -48,7 +47,7 @@
   const fechar=elemento('button','Fechar','vr-fechar');fechar.type='button';linha.append(titulo,fechar);
   const filtros=elemento('div',null,'vr-filtros');
   const [labelEscopo,escopo]=filtro('Exibir',[['todos','Todas as páginas'],['ficha','Esta ficha']]);
-  const [labelEstado,estado]=filtro('Situação',[['todos','Todas'],['ok','✅ Aprovado, feito ou conferido'],['pendente','❌ Precisa de qualificação'],['revisao','🟡 Em revisão, parcial ou deferido']]);
+  const [labelEstado,estado]=filtro('Situação',[['todos','Todas'],['ok','✓ Implementado'],['pendente','! Pendente']]);
   filtros.append(labelEscopo,labelEstado);topo.append(linha,filtros);
   const corpo=elemento('div',null,'vr-corpo');dialog.append(topo,corpo);document.body.append(dialog);
   const mensagem='';
@@ -60,9 +59,7 @@
     const rows=registros.filter(r=>!restrito || (r.seletor && ficha.querySelector(r.seletor)) || r.numero===8)
       .map(r=>({...r,grupo:'Qualificação das fichas',prefixo:'Ajuste'}));
     // O painel da equipe organiza as sugestões; esta lista preserva os ajustes técnicos.
-    const quais=rows.filter(r=>estado.value==='todos' ||
-      (estado.value==='ok' && ['ajuste','conferido','aprovado','concluido','verificado','feito'].includes(r.situacao)) ||
-      (estado.value==='revisao' && ['revisao','parcial','deferido'].includes(r.situacao)) || r.situacao===estado.value);
+    const quais=rows.filter(r=>estado.value==='todos' || (status[r.situacao][0]==='✓'?'ok':'pendente')===estado.value);
     const frag=document.createDocumentFragment();
     const contagem=elemento('p',quais.length+' '+(quais.length===1?'item':'itens')+(mensagem&&!restrito?' · '+mensagem:''),'vr-contagem');
     contagem.setAttribute('role','status');frag.append(contagem);
@@ -268,21 +265,12 @@
     if (o) localizar(o);
   }
   window.addEventListener('hashchange',()=>{hashAberto='';lerHash();});
-  const situacoesEditora = {
-    revisao:'Em revisão', deferido:'Deferida', parcial:'Parcial', ajuste:'Implementada',
-    feito:'Feito', aprovado:'Aprovado', verificado:'Conferida', pendente:'Precisa de qualificação'
-  };
+  const situacoesEditora = {ajuste:'Implementado',pendente:'Pendente'};
   function situacao(o) {
-    const s = classificarObservacao(o);
-    const rotulos = {ajuste:'Implementada',conferido:'Conferida',aprovado:'Aprovada',concluido:'Concluída',verificado:'Conferida',feito:'Realizada',parcial:'Parcial',deferido:'Deferida',pendente:'Precisa de qualificação',revisao:'Em revisão'};
-    return rotulos[s] || 'Em revisão';
+    return resolvidas.has(classificarObservacao(o)) ? 'Implementado' : 'Pendente';
   }
   function estiloSituacao(codigo) {
-    if (resolvidas.has(codigo)) return ['✓','concluida'];
-    if (codigo === 'pendente') return ['!','pendente'];
-    if (codigo === 'parcial') return ['◐','validacao'];
-    if (codigo === 'deferido') return ['→','validacao'];
-    return ['◷','validacao'];
+    return resolvidas.has(codigo) ? ['✓','concluida'] : ['!','pendente'];
   }
   function acompanharSituacoes() {
     let anterior = {};
@@ -326,10 +314,11 @@
     topo.append(el('h2','Observações da equipe'),acaoIcone('Fechar','×',()=>painelEquipe.close()));
     const opcoesFiltro = [
       ['Todas','☷',principais.length], ['Por colega','👥',lista.length],
-      ['Em revisão','◷',abertas.length], ['Resolvidas','✓',principais.length-abertas.length]
+      ['Pendentes','!',abertas.length], ['Implementados','✓',principais.length-abertas.length]
     ];
     for (const [rotulo,simbolo,n] of opcoesFiltro) {
       const b=acaoIcone(rotulo+' ('+n+')',simbolo,()=>{filtroAtual=rotulo;montarEquipe();},'vo-filtro');
+      if (simbolo==='!' || simbolo==='✓') b.firstElementChild.classList.add('vo-selo',simbolo==='!'?'vo-pendente':'vo-concluida');
       b.append(el('span',String(n)));
       b.dataset.foco=rotulo; b.setAttribute('aria-pressed',String(rotulo===filtroAtual)); filtros.append(b);
     }
@@ -343,7 +332,7 @@
     const ferramentas=el('div',null,'vo-ferramentas');
     ferramentas.append(filtros,form);
     const legenda=el('p',null,'vo-legenda');
-    for (const [simbolo,classe,rotulo] of [['✓','concluida','Resolvida'],['◷','validacao','Em revisão'],['!','pendente','Pendente']]) {
+    for (const [simbolo,classe,rotulo] of [['✓','concluida','Implementado'],['!','pendente','Pendente']]) {
       const chave=el('span',null,'vo-chave');
       chave.append(el('span',simbolo,'vo-selo vo-'+classe),el('span',rotulo));
       legenda.append(chave);
@@ -351,8 +340,8 @@
     form.onsubmit=e=>{e.preventDefault();const o=lista.find(o=>numeroDe(o)===Number(num.value)); if(o)localizar(o);else aviso.textContent='Número não localizado.';};
     const opcoes=el('div',null,'vo-opcoes');
     let exibidas=principais;
-    if (filtroAtual==='Em revisão') exibidas=abertas;
-    if (filtroAtual==='Resolvidas') exibidas=principais.filter(o=>resolvidas.has(classificarObservacao(o)));
+    if (filtroAtual==='Pendentes') exibidas=abertas;
+    if (filtroAtual==='Implementados') exibidas=principais.filter(o=>resolvidas.has(classificarObservacao(o)));
     if (filtroAtual==='Alteradas') {
       exibidas=principais.filter(o=>alteradas.has(o.id));
       opcoes.append(el('strong','Situações alteradas'),botaoAcao('Marcar como vistas',()=>{
@@ -366,7 +355,7 @@
       select.dataset.foco='colega';select.onchange=()=>{colegaAtual=select.value;montarEquipe();};
       opcoes.append(campo('Colega',select));
       const sum=el('table'), cap=el('caption','Colaborações por colega'),thead=sum.createTHead().insertRow();
-      ['Colega','Enviadas','Em revisão','Resolvidas'].forEach(t=>thead.append(el('th',t)));
+      ['Colega','Enviadas','Pendentes','Implementados'].forEach(t=>thead.append(el('th',t)));
       sum.prepend(cap);const tbody=sum.createTBody();
       nomes.filter(n=>!colegaAtual||n===colegaAtual).forEach(n=>{const c=colegas.get(n),tr=tbody.insertRow();
         [n,c.total,c.abertas,c.total-c.abertas].forEach(t=>tr.append(el('td',t)));});opcoes.append(sum);
@@ -811,7 +800,7 @@
   }
 
   function classificarObservacao(obs) {
-    if (Object.hasOwn(situacoesEditora, obs.situacaoEditora)) return obs.situacaoEditora;
+    if (resolvidas.has(obs.situacaoEditora) || ['pendente','revisao','deferido','parcial'].includes(obs.situacaoEditora)) return obs.situacaoEditora;
     var st = registroObservacao(obs);
     if (['feito','aprovado'].includes(obs.situacao)) return obs.situacao;
     if (obs.situacao === 'revisao' && st.replica !== 'parcial') return 'revisao';
@@ -874,7 +863,7 @@
       pino.type = 'button';
       pino.className = 'vo-pin';
       pino.dataset.obsId = obs.id;
-      pino.textContent = numero;
+      pino.textContent = numero + ' !';
       pino.id='obs-'+numero;
       var leitura = registro.resolucao ? (window.visatResumoPublico?.status[situacao]?.[1] || '') + ' · ' + registro.titulo + '\n' + registro.local + '\n' + registro.resolucao : ((obs.situacaoEditora || obs.situacao) ? (window.visatResumoPublico?.status[situacao]?.join(' ') || '') + ' · ' : '') + dadosPublicos(obs).texto;
       var data = dataObservacao(obs);
@@ -929,18 +918,25 @@
     const dados=obs ? dadosPublicos(obs) : {nome:'',origem:'',texto:''};
     if (editar === 'situacao') {
       if (!obs || !codigoResponsavel || !servidorSituacoes) { caixaAberta=null;return; }
-      const form=el('form'), select=el('select'), aviso=el('p',null,'vo-aviso');
+      const form=el('form'), grupo=el('fieldset',null,'vo-escolha'), aviso=el('p',null,'vo-aviso');
       const salvar=el('button','Salvar situação','vo-primario');salvar.type='submit';
-      for(const [valor,rotulo] of Object.entries(situacoesEditora)) select.add(new Option(rotulo,valor));
-      const atual=classificarObservacao(obs);
-      if (!Object.hasOwn(situacoesEditora,atual)) select.add(new Option(situacao(obs),atual),0);
-      select.value=atual;
+      grupo.append(el('legend','Situação'));
+      const atual=resolvidas.has(classificarObservacao(obs))?'ajuste':'pendente';
+      for (const [valor,rotulo] of Object.entries(situacoesEditora)) {
+        const opcao=el('label'), radio=el('input');
+        radio.type='radio';radio.name='situacao';radio.value=valor;radio.checked=valor===atual;
+        const [simbolo,classe]=estiloSituacao(valor);
+        const selo=el('span',simbolo,'vo-selo vo-'+classe);
+        selo.setAttribute('aria-hidden','true');
+        opcao.append(radio,selo,el('span',rotulo));grupo.append(opcao);
+      }
       aviso.setAttribute('role','status');
-      form.append(campo('Situação',select),aviso,salvar);
+      form.append(grupo,aviso,salvar);
       form.onsubmit=e=>{
         e.preventDefault();
-        if (!Object.hasOwn(situacoesEditora,select.value)) {select.focus();return;}
-        enviar({acao:'atualizarSituacao',id:obs.id,pagina:obs.pagina,situacao:select.value,
+        const valor=form.elements.namedItem('situacao').value;
+        if (!Object.hasOwn(situacoesEditora,valor)) return;
+        enviar({acao:'atualizarSituacao',id:obs.id,pagina:obs.pagina,situacao:valor,
           esperadoEditado:String(obs.editado||''),codigoEdicao:codigoResponsavel},caixa);
       };
       caixa.append(form);
@@ -1018,7 +1014,7 @@
       caixa.append(form);
     }
     document.body.append(caixa);caixa.showModal();
-    (caixa.querySelector('select') || header.querySelector('button')).focus({preventScroll:true});
+    (caixa.querySelector('input[type=radio]:checked,select') || header.querySelector('button')).focus({preventScroll:true});
   }
 
   var ultimo = 0, ux = 0, uy = 0; document.addEventListener('contextmenu', function (e) { var agora = Date.now(); if (agora - ultimo < 900 && Math.abs(e.pageX - ux) < 30 && Math.abs(e.pageY - uy) < 30) { e.preventDefault(); ultimo = 0; abrirCaixa(e.pageX, e.pageY, null); return; } ultimo = agora; ux = e.pageX; uy = e.pageY; }, true);  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return;
