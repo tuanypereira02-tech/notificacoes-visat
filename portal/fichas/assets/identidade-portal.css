@@ -127,3 +127,16 @@
     }
   }
 }
+
+/* Cor de leitura compartilhada no portal e nas orientações das fichas. */
+:root { --portal-texto: #283747; }
+@layer identidade-portal {
+  .replica-conteudo main,
+  .replica-conteudo main :is(h1,h2,h3,h4,h5,h6,summary,p,li,dt,dd,td,blockquote,figcaption,small,div.card,.desc,.intro),
+  .replica-conteudo main :is(p,li,dt,dd,summary,td) :is(strong,b,em),
+  html[data-modo="replica"] main :is(p.obs,.introducao p,.nota) {
+    &:not(:is(a,button,[role="button"],[role="alert"],.erro,.alerta,.aviso,.obrigatorio,.vx-etapa,.vo-pin,.vo-selo,.badge,.btn,footer)):not(:is(a,button,[role="button"],[role="alert"],.erro,.alerta,.aviso,.vo-cartao,.vo-equipe,.visat-pesquisa,footer) *) {
+      color: var(--portal-texto) !important;
+    }
+  }
+}
