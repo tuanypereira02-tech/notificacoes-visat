@@ -120,3 +120,12 @@ html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa form {
     .replica-conteudo main :where(.atalhos-iniciais,.materiais-cartoes,#legislacao-nrs-lista):not([hidden]) {grid-template-columns:minmax(0,1fr)!important}
   }
 }
+
+/* O atalho de teclado aponta para o conteúdo, sem emoldurar a página inteira. */
+.replica-conteudo main#conteudo:focus,
+.replica-conteudo main[tabindex="-1"]:focus {
+  outline:none!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.replica-conteudo main#conteudo:target:focus-visible h1 {color:#075d8b!important}

@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "97484a188fcee06f",
-  "sha256": "97484a188fcee06fb84f1b97b45b940c801f4f13f39f6ac238a2be5f032712cb",
+  "versao": "5eddd54ffa5f9a98",
+  "sha256": "5eddd54ffa5f9a981190909c2b01144cccebc029a17186500741e735fc3a1df2",
   "paginas": [
     "index",
     "como-notificar",
@@ -72,7 +72,7 @@
     "assets/pack/p70.svg.gz": "0c08a70f6d92fd43330b59ef747c125d051c1c5589abd2291c793add8fedb8f6",
     "assets/pack/p71.svg.gz": "59f48e5dc4a8b243f95cb68eebb34179d70a4b978055412722dfd8b09d697478",
     "assets/pack/p97.svg.gz": "5aadb1ba0c0ef97296f0c40d9e1ab983643745be9346216556b1d128b6c738ac",
-    "assets/padrao-visat.css": "428788a47d23c8cb416d0b60abeaf21a44c46f130ca6b33e3787d9229177bbff",
+    "assets/padrao-visat.css": "470a754cd5f2c07ee822173b627fbaf95e1bdc9f9230dff2e0b9db388a84978a",
     "assets/pagina-visat.css": "91f23c25d9e225b324a87daa63dc17c7fee5c4b03d239ebf55814c20eddbaa4b",
     "assets/pesquisa-visat.js": "29dbb4219b783c48099902e2ca28017de0d5699fbdc20ff14aab5f2833256270",
     "assets/ponte.png": "b294955ad264c2bb69ad117e8377d141be6670ce2437502a77030610c112de1e",
