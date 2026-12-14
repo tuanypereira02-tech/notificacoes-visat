@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "f610b20ec42e7186",
-  "sha256": "f610b20ec42e71861042ff5a87ccfd80d2de94600d2b4d85784b91367517b92d",
+  "versao": "1b464e240f12b215",
+  "sha256": "1b464e240f12b215c14f590fb09503a0e2dc837317dcbc946ec6d25f3fdfd189",
   "paginas": [
     "index",
     "como-notificar",
@@ -43,7 +43,7 @@
     "assets/moldura-visat.js": "fe205b02b132da82f66ed22d327c5fbdb4dff5cef0a515d6f26a28ea8fd20fd6",
     "assets/observacoes-status.json": "5ecf5aea2116bb845543d02ef9552fd6220e9bb7428cf39f9d39239df40fa994",
     "assets/observacoes.css": "5e27f6560d8e73f900028118b811dfb175b9e0849c831f1ccbd1d2a92880f32d",
-    "assets/observacoes.js": "87cb0eaaa510c88799ac48f81a48936af49bfe0c11b3175145a4d44e9c4ca01c",
+    "assets/observacoes.js": "4d5541b65a27acf958a55ba8d6f3bd30b898e5b6aae5355c4b9ae4baba657583",
     "assets/orientacoes/orientacao-servidor-CIAS.pdf": "1bb3d2746bdbc3c8534768a8c6331d45c02c5122e872d62793a755f3e6c53d8b",
     "assets/orientacoes/orientacao-trabalhador-CAT.pdf": "74d4d54a86dec0283e96c159622a68ab94baa118c84d42dc2061ac6dbca92fb4",
     "assets/pack/p106.svg.gz": "c5f0538b8535809c11af990b19777912dc51a375047cb4a1d7ddc8a22744b87b",
@@ -81,7 +81,7 @@
     "como-notificar.html": "1bfa651e085f73f26923cd97af18cffc2336f42570aec3ecaa1238bf83debbb0",
     "conheca.html": "cae1ccdc4cbfdee6641fd34f759156779fce6cd73c2b021ea588d37b02cf8e8a",
     "contatos.html": "c2d4061beeecc9c6bd27ac478eedb7bcd6155668a9bb1c2d89b48d91829b0496",
-    "conteudo/acidentes.html": "5d0a98f09cd7d61d43d48db5ab7eb590c91f73d391377b60a6d4ee81b6c1c510",
+    "conteudo/acidentes.html": "74145f062eaca07b005b03e38701419f94bc67dc1485ec06774692cd4adce82f",
     "conteudo/como-notificar.html": "f4b09b5487beca1929c43ff3e1778dda671fb9e49f6d31c6bd92124a383f1a1c",
     "conteudo/conheca.html": "f71999c9522f40ca4970a662b3a7c7c5c4346d7b6024128c69f67d395ae59061",
     "conteudo/contatos.html": "90f318c6c05c1ac462b67ac805b7856bb734ed00901e7980332c69075498af18",

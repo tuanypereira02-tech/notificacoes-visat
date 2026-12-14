@@ -644,13 +644,13 @@
     ["#acesso"]
   ],
   "acidentes-referencia": [
-    ["main summary","Acidente de trabalho com exposição a material biológico"]
+    ["main summary","Acidente de Trabalho com Exposição a Material Biológico"]
   ],
   "contatos-dados-funcionais": [
     ["#equipe"]
   ],
   "material-biologico-link-secao": [
-    ["main summary","Acidente de trabalho com exposição a material biológico"]
+    ["main summary","Acidente de Trabalho com Exposição a Material Biológico"]
   ],
   "contatos-presencial": [
     ["#presencial"]
@@ -669,8 +669,8 @@
     ]
   ],
   "material-biologico-pack": [
-    ["h2","Orientação e protocolo","Acidente de trabalho com exposição a material biológico"],
-    ["main summary","Acidente de trabalho com exposição a material biológico"]
+    ["h2","Orientação e protocolo","Acidente de Trabalho com Exposição a Material Biológico"],
+    ["main summary","Acidente de Trabalho com Exposição a Material Biológico"]
   ],
   "doencas-disturbio-voz-esus": [
     [".content p","Obs.","Distúrbio de voz relacionado ao trabalho"],
@@ -709,8 +709,8 @@
     ["main summary","Painéis da VISAT"]
   ],
   "material-biologico-f02": [
-    ["h2","Orientação e protocolo","Acidente de trabalho com exposição a material biológico"],
-    ["main summary","Acidente de trabalho com exposição a material biológico"]
+    ["h2","Orientação e protocolo","Acidente de Trabalho com Exposição a Material Biológico"],
+    ["main summary","Acidente de Trabalho com Exposição a Material Biológico"]
   ],
   "doencas-pair-pack": [
     ["main summary","Perda auditiva relacionada ao trabalho e PAIR"]
