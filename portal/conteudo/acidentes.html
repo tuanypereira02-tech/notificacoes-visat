@@ -706,17 +706,19 @@ for (const item of itensPack) {
   </footer>
 </template></div>
 <link rel="stylesheet" href="../assets/ajustes-sites-acidentes.css"><style id="titulos-acidente">
+@layer identidade-portal {
 .replica-conteudo .vp-conteudo main {
-  --tamanho-titulo-acidente:clamp(24px,3.5vw,36px);
+  --tamanho-titulo-acidente:clamp(1.55rem,2.7vw,2.15rem);
 }
 .replica-conteudo .vp-conteudo main :is(h1,h2,h3,h4,h5,h6,.accident-groups>details>summary,#cat-cias details.vinculo>summary,#pack-mb .pack-name) {
   font-size:var(--tamanho-titulo-acidente)!important;
-  line-height:1.18!important;
+  line-height:1.17!important;
   overflow-wrap:anywhere;
   white-space:normal;
   max-height:none;
 }
 .replica-conteudo .vp-conteudo main #pack-mb .pack-grid {
   grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));
+}
 }
 </style></body></html>
