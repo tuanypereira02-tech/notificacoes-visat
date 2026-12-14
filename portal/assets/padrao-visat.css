@@ -104,7 +104,7 @@ html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa form {
   }
   .replica-conteudo main :is(.atalho-inicial,.cartao-visat) > :is(p,small,span:nth-child(2)) {
     grid-area:2 / 2!important;margin:0!important;padding:0!important;color:#405466!important;
-    text-align:left!important;font:400 13px/1.5 Roboto,Arial,sans-serif!important;
+    text-align:left!important;font:400 14px/20px Roboto,Arial,sans-serif!important;
     white-space:normal!important;overflow-wrap:anywhere!important;overflow:visible!important
   }
   .replica-conteudo main a:is(.atalho-inicial,.cartao-visat):is(:hover,:focus-visible) {

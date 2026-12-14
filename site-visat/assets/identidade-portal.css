@@ -55,6 +55,8 @@
     border-radius: 10px !important;
     background: linear-gradient(100deg, #eaf6fc, #fff 85%) !important;
   }
+  /* Mesma cor de título das demais páginas do portal */
+  h1.visat-titulo-pagina { color: #283747 !important; }
   :is(.replica-conteudo main, .visat-inicio main) h1::after {
     display: none !important;
   }

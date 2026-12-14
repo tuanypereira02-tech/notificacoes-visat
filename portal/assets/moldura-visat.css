@@ -99,7 +99,7 @@
 .nav-secao button[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
 .nav .nav-filhas a { padding-inline-start: 45px; font-size: .94rem; }
 .crumb {
-  display: flex;
+  display: none;
   flex-wrap: wrap;
   align-items: center;
   gap: .5rem;
