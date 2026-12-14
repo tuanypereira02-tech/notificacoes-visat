@@ -44,7 +44,7 @@ a{color:#0A1F5C;text-underline-offset:.18em}
 ol{margin:0;padding-inline-start:1.4em}
 li+li{margin-top:6px}
 .note{margin:0 0 16px;padding:12px 16px;border-left:4px solid #0079B8;border-radius:8px;background:#F3F8FC}
-.contato{display:grid;grid-template-columns:1fr 2fr}
+.contato{display:block}
 .contato>section{min-width:0}
 .contato>section+section{padding-left:26px;border-left:1px solid #CFE3F0}
 .support{padding-right:26px;overflow-wrap:anywhere}
@@ -194,8 +194,10 @@ html,body{height:auto!important;min-height:100%;padding:0!important;background:v
   .denuncias-modelo .vx-item button,.denuncias-modelo .vx-botao {
     flex:0 0 auto;max-width:100%;width:fit-content!important;min-width:0!important;text-align:center!important
   }
-  .denuncias-modelo main .contato {
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important
+  .denuncias-modelo main .contato {display:block!important}
+  .denuncias-modelo main .channels {gap:10px!important}
+  @media (min-width:1050px) {
+    .denuncias-modelo main .channels {grid-template-columns:repeat(4,minmax(0,1fr))!important}
   }
   .denuncias-modelo main .guide {display:block!important;margin-top:12px!important}
   .denuncias-modelo main .orientacoes-intro,
@@ -204,15 +206,10 @@ html,body{height:auto!important;min-height:100%;padding:0!important;background:v
     border:1px solid #dce4eb!important;border-radius:12px!important;
     background:#fff!important;box-shadow:none!important
   }
-  .denuncias-modelo .replica-conteudo main .work-guide .intro,
-  .denuncias-modelo .replica-conteudo main .support p {margin:0!important}
+  .denuncias-modelo .replica-conteudo main .work-guide .intro {margin:0!important}
   .denuncias-modelo main .channels a {border-bottom:0!important}
   .denuncias-modelo .replica-conteudo main .guide :is(p,li) {
     margin-bottom:0;text-align:left!important;hyphens:none!important
-  }
-  .denuncias-modelo .replica-conteudo main .support a {white-space:normal;overflow-wrap:anywhere}
-  @media (max-width:800px) {
-    .denuncias-modelo main .contato {grid-template-columns:minmax(0,1fr)!important}
   }
   @media (max-width:600px) {
     .denuncias-modelo .vx-passo {margin-top:14px!important}
@@ -294,11 +291,6 @@ if (new URLSearchParams(location.search).get('modo') !== 'oficial') {
     </section>
 
     <div class="card contato">
-<section class="support">
-      <h2>Orientação da VISAT</h2>
-      <p><a href="mailto:saudetrab.sms.pmf@floripa.sc.gov.br">saudetrab.sms.pmf@floripa.sc.gov.br</a> · <a href="tel:+554832391589">(48) 3239-1589</a></p>
-    </section>
-
     <section>
       <h2>Outros canais por assunto</h2>
       <div class="channels">
@@ -365,6 +357,23 @@ if (new URLSearchParams(location.search).get('modo') !== 'oficial') {
   </script>
 </div></div></div><div class="den-referencia-rodape" aria-hidden="true"><span id="den-alvo-rodape"></span></div><div data-visat-moldura="rodape"><template shadowrootmode="open">
   <link rel="stylesheet" href="../fichas/assets/rodape-portal.css?v=logo-pmf">
+  <style>
+    .rodape-conteudo {
+      grid-template-columns:minmax(0,1.4fr) minmax(245px,1fr) minmax(0,.73fr) minmax(0,1fr);
+      column-gap:clamp(16px,1.8vw,24px);
+    }
+    .orientacoes-visat a {
+      display:flex;width:fit-content;font-weight:400;text-decoration:none;overflow-wrap:anywhere
+    }
+    .orientacoes-visat a:is(:focus-visible,:hover) {color:#bfe6ff}
+    @media (max-width:1040px) {
+      .rodape-conteudo {grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+      .identificacao {grid-column:auto}
+    }
+    @media (max-width:600px) {
+      .rodape-conteudo {grid-template-columns:minmax(0,1fr)}
+    }
+  </style>
   <footer>
     <div class="rodape-conteudo">
       <div class="identificacao">
@@ -372,6 +381,11 @@ if (new URLSearchParams(location.search).get('modo') !== 'oficial') {
         <p>Secretaria Municipal de Saúde de Florianópolis</p>
         <img class="logo-rodape-pmf" src="../assets/logos/pmf.png" width="394" height="106" loading="lazy" alt="Prefeitura de Florianópolis">
       </div>
+      <section class="orientacoes-visat" aria-labelledby="rodape-orientacoes">
+        <h2 id="rodape-orientacoes">Orientações VISAT</h2>
+        <a href="mailto:saudetrab.sms.pmf@floripa.sc.gov.br">saudetrab.sms.pmf@floripa.sc.gov.br</a>
+        <a href="tel:+554832391589">(48) 3239 1589</a>
+      </section>
       <nav aria-labelledby="rodape-servicos">
         <h2 id="rodape-servicos">Serviços da VISAT</h2>
         <ul>
