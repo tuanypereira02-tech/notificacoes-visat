@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "3958545a55676e23",
-  "sha256": "3958545a55676e23223e3e4a97ddf0252a8b2cf04d264c198f5d21c67d053266",
+  "versao": "e1e3888bd23971ff",
+  "sha256": "e1e3888bd23971ff4ed5601b9d4f94e638f7be6143687099a0a7dd2a78f40aed",
   "paginas": [
     "index",
     "como-notificar",
@@ -44,7 +44,7 @@
     "assets/observacoes-status.json": "5ecf5aea2116bb845543d02ef9552fd6220e9bb7428cf39f9d39239df40fa994",
     "assets/observacoes.css": "5e27f6560d8e73f900028118b811dfb175b9e0849c831f1ccbd1d2a92880f32d",
     "assets/observacoes.js": "87cb0eaaa510c88799ac48f81a48936af49bfe0c11b3175145a4d44e9c4ca01c",
-    "assets/orientacoes/orientacao-servidor-CIAS.pdf": "242aeb846b764c2d3ed6049d45ae67e4d6191ba0c282d174c26cca24a4b81b7d",
+    "assets/orientacoes/orientacao-servidor-CIAS.pdf": "1bb3d2746bdbc3c8534768a8c6331d45c02c5122e872d62793a755f3e6c53d8b",
     "assets/orientacoes/orientacao-trabalhador-CAT.pdf": "74d4d54a86dec0283e96c159622a68ab94baa118c84d42dc2061ac6dbca92fb4",
     "assets/pack/p106.svg.gz": "c5f0538b8535809c11af990b19777912dc51a375047cb4a1d7ddc8a22744b87b",
     "assets/pack/p108-mini.webp": "44598b1a13a4ebf30d7887478c041ea767cefe6fb14f13452c707693791b9c92",
@@ -81,7 +81,7 @@
     "como-notificar.html": "1bfa651e085f73f26923cd97af18cffc2336f42570aec3ecaa1238bf83debbb0",
     "conheca.html": "cae1ccdc4cbfdee6641fd34f759156779fce6cd73c2b021ea588d37b02cf8e8a",
     "contatos.html": "c2d4061beeecc9c6bd27ac478eedb7bcd6155668a9bb1c2d89b48d91829b0496",
-    "conteudo/acidentes.html": "c7e54392d534044a455e70dff6f23eec43262f802a158751424f5d81145bc352",
+    "conteudo/acidentes.html": "c9716e1bd0f34e86d5eba31bc646cd8df4e45f00a9d46488fb9a75fda286f2a3",
     "conteudo/como-notificar.html": "f4b09b5487beca1929c43ff3e1778dda671fb9e49f6d31c6bd92124a383f1a1c",
     "conteudo/conheca.html": "f71999c9522f40ca4970a662b3a7c7c5c4346d7b6024128c69f67d395ae59061",
     "conteudo/contatos.html": "90f318c6c05c1ac462b67ac805b7856bb734ed00901e7980332c69075498af18",
