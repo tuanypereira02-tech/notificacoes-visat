@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "9cf2d6b05c076c34",
-  "sha256": "9cf2d6b05c076c3415f93c897ed3f2d31c40d2bc81ad720d00ea7c0c16f6d14c",
+  "versao": "f423d4304faa4084",
+  "sha256": "f423d4304faa40848e530a50376f754db2302154b1ba3803b1dd2a075c11635e",
   "paginas": [
     "index",
     "como-notificar",
@@ -18,7 +18,7 @@
   "arquivos": {
     "acidentes.html": "dde6041f8d5a88d81c50fd25df0ee9bddee5eaeff957a89572d7a13a49a2cd49",
     "assets/abrir-fichas.js": "48ead65f585c958df6dc63eb5b80c2dced130f8a29b367ca66e337782fe11fb6",
-    "assets/ajustes-sites-acidentes.css": "80eaf4bc2aab733d2558c8da93e8666f3ba83fe5d1e0f5b9438e109d8cc4e573",
+    "assets/ajustes-sites-acidentes.css": "6082f600f824889e1f14eb9eb8e6d8cdea416f35baa6edd05a65fedfecd5389a",
     "assets/ajustes-sites-conheca.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-contatos.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
     "assets/ajustes-sites-dados.css": "8515022c12728b80d35996cfacd47a0e093d0a07966d6632ceda081f06e06508",
@@ -81,7 +81,7 @@
     "como-notificar.html": "1bfa651e085f73f26923cd97af18cffc2336f42570aec3ecaa1238bf83debbb0",
     "conheca.html": "cae1ccdc4cbfdee6641fd34f759156779fce6cd73c2b021ea588d37b02cf8e8a",
     "contatos.html": "c2d4061beeecc9c6bd27ac478eedb7bcd6155668a9bb1c2d89b48d91829b0496",
-    "conteudo/acidentes.html": "ea3869f17468925eb922ae3df79affadc99efae8178bf380356e5f7c02be4f71",
+    "conteudo/acidentes.html": "6ee8a0599690a52cbac10aea511cb3ffc9a4e5e979b7095d6379a602dad3b355",
     "conteudo/como-notificar.html": "731254962e2938d3c74e5638098680e00a364df4b7f362b8bfeeb7eb1874bd28",
     "conteudo/conheca.html": "6dd300d7504cf5120b660f8069eedca2125b1c06cc26613c2c8739ec008fd509",
     "conteudo/contatos.html": "48a8a5b60e6d0a79ae809089d3ff4e75e93320a73e303d82c8c4c9ae2da308c2",
