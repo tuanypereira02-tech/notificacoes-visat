@@ -389,7 +389,15 @@
       const fila=el('div',null,'vo-linha-observacao'),acoes=el('div',null,'vo-acoes-observacao');
       const [simbolo,classe]=estiloSituacao(classificarObservacao(principal));
       const rotulo=situacao(principal);
-      const abrir=acaoIcone('Ir ao comentário','↗',()=>localizar(o));
+      const abrir=acaoIcone('Ir ao comentário','',()=>localizar(o));
+      const balao=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      balao.setAttribute('viewBox','0 0 24 24');
+      balao.setAttribute('width','19');balao.setAttribute('height','19');
+      balao.setAttribute('aria-hidden','true');
+      const contorno=document.createElementNS(balao.namespaceURI,'path');
+      contorno.setAttribute('d','M5 3h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2ZM7 8h10M7 12h7');
+      contorno.setAttribute('fill','none');contorno.setAttribute('stroke','currentColor');contorno.setAttribute('stroke-width','1.8');
+      balao.append(contorno);abrir.replaceChildren(balao);
       abrir.dataset.foco='ir-'+numeroDe(o);
       if (codigoResponsavel) {
         const editar=acaoIcone('Editar','✎',()=>abrirCaixa(0,0,o,true));
