@@ -19,6 +19,10 @@ footer { background: var(--visat-fundo-barras, #0A1F5C); }
   align-items: start;
 }
 .rodape-conteudo > * { min-width: 0; overflow-wrap: break-word; }
+.identificacao {
+  width: fit-content;
+  max-width: 100%;
+}
 .identificacao strong, h2 {
   display: block;
   margin: 0 0 8px;
@@ -30,9 +34,13 @@ footer { background: var(--visat-fundo-barras, #0A1F5C); }
   display: block;
   box-sizing: border-box;
   margin-top: 9px;
-  width: min(100%, 190px);
+  /* A marca acompanha a largura do texto, sem alargar a coluna. */
+  width: 0;
+  min-width: 100%;
+  max-width: 394px;
+  image-rendering: auto;
   height: auto;
-  padding: 6px 8px;
+  padding: 4px 6px;
   border-radius: 6px;
   background: #fff;
 }
