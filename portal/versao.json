@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versao": "a477e96d3398d616",
-  "sha256": "a477e96d3398d616b891d38f677a37580d55e48a706df2394d92d681c61aba75",
+  "versao": "7cc7da4c266d334b",
+  "sha256": "7cc7da4c266d334b3bc69153787ddec0b67c36d09a2246eda62f5f882d5e2f26",
   "paginas": [
     "index",
     "como-notificar",
@@ -44,7 +44,7 @@
     "assets/observacoes-status.json": "5ecf5aea2116bb845543d02ef9552fd6220e9bb7428cf39f9d39239df40fa994",
     "assets/observacoes.css": "5e27f6560d8e73f900028118b811dfb175b9e0849c831f1ccbd1d2a92880f32d",
     "assets/observacoes.js": "87cb0eaaa510c88799ac48f81a48936af49bfe0c11b3175145a4d44e9c4ca01c",
-    "assets/orientacoes/orientacao-servidor-CIAS.pdf": "242aeb846b764c2d3ed6049d45ae67e4d6191ba0c282d174c26cca24a4b81b7d",
+    "assets/orientacoes/orientacao-servidor-CIAS.pdf": "1bb3d2746bdbc3c8534768a8c6331d45c02c5122e872d62793a755f3e6c53d8b",
     "assets/orientacoes/orientacao-trabalhador-CAT.pdf": "74d4d54a86dec0283e96c159622a68ab94baa118c84d42dc2061ac6dbca92fb4",
     "assets/pack/p106.svg.gz": "c5f0538b8535809c11af990b19777912dc51a375047cb4a1d7ddc8a22744b87b",
     "assets/pack/p108-mini.webp": "44598b1a13a4ebf30d7887478c041ea767cefe6fb14f13452c707693791b9c92",
