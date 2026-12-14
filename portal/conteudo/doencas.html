@@ -101,10 +101,17 @@ html,body{height:auto!important;min-height:100%;padding:0!important;background:v
   </footer>
 </template></div>
 <link rel="stylesheet" href="../assets/ajustes-sites-doencas.css"><style id="visat-doencas-compacto">
+/* Retira apenas a moldura geral, preservando as bordas individuais. */
+html body .replica-conteudo main .groups{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;overflow:visible!important}
+@layer identidade-portal{
+html body .replica-conteudo main .groups{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;overflow:visible!important}
+html body .replica-conteudo main .groups>details>.content{padding-top:8px!important}
+}
+
 /* Agravos: títulos discretos e conteúdo alinhado à margem do ícone. */
 html body .replica-conteudo main .groups>details>summary{font-size:16px!important;line-height:1.35!important}
-html body .replica-conteudo main .groups>details>.content{padding:0 20px 14px 14px!important}
-@media(max-width:600px){html body .replica-conteudo main .groups>details>summary{font-size:15px!important}html body .replica-conteudo main .groups>details>.content{padding:0 14px 14px!important}}
+html body .replica-conteudo main .groups>details>.content{padding:8px 20px 14px 14px!important}
+@media(max-width:600px){html body .replica-conteudo main .groups>details>summary{font-size:15px!important}html body .replica-conteudo main .groups>details>.content{padding:8px 14px 14px!important}}
 @layer identidade-portal {
 html body .replica-conteudo main .groups>details>summary{font-size:16px!important;line-height:1.35!important}
 @media(max-width:600px){html body .replica-conteudo main .groups>details>summary{font-size:15px!important}}
