@@ -9,6 +9,10 @@
 body{margin:0;font-family:Roboto,Arial,sans-serif;background:#fff;color:#1d2733}
 .topo{background:#fff;color:var(--azul);padding:26px 24px 20px;border-bottom:1px solid var(--linha)}
 .topo div{max-width:1080px;margin:auto}.topo small{color:var(--cinza);letter-spacing:.12em;font-size:12px}
+@layer tipografia-visat {
+  header.topo > div > h1.visat-titulo-pagina {margin-inline:0!important;padding-inline:15px!important}
+  header.topo > div > h1.visat-titulo-pagina + p {box-sizing:border-box;padding-inline:15px}
+}
 .topo h1{margin:6px 0 2px;font-size:22px;letter-spacing:.04em}.topo p{margin:0;opacity:.85;font-size:14px}
 main{max-width:1080px;margin:auto;padding:22px 24px}
 .passo{display:flex;align-items:center;gap:10px;margin:6px 0 12px;font-weight:500;color:var(--azul);font-size:18px}

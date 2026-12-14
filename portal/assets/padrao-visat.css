@@ -164,10 +164,13 @@ html[data-modo="oficial"]:has(#pack-mb) .visat-pesquisa form {
   }
   html.visat-replica-nativa:not(.visat-inicio) .replica-conteudo main h1 {
     box-sizing:border-box!important;width:auto!important;max-width:none!important;
-    margin:0 -12px 18px!important;padding:16px 12px!important;text-align:left!important
+    margin:0 0 18px!important;padding:16px 15px!important;text-align:left!important
   }
   .replica-conteudo main :is(h1+p,.intro,.riscos-intro,.conceito-acidente p,.linha-visat > p:not(.acoes-visat)) {
     padding-inline:0!important;margin-inline:0!important;max-width:none!important;text-align:left!important
+  }
+  html.visat-replica-nativa:not(.visat-inicio) .replica-conteudo main h1 + p {
+    box-sizing:border-box;padding-inline:15px!important
   }
   .replica-conteudo main .linha-visat {
     display:flex!important;align-items:center!important;flex-wrap:wrap;gap:10px 20px;
