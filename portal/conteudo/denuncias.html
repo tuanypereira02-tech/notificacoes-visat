@@ -40,9 +40,7 @@ a{color:#0A1F5C;text-underline-offset:.18em}
 .vx-botao:hover,.vx-botao:focus{background:#0A1F5C}
 .vx-img{display:block;width:100%;max-width:520px;height:auto;margin-top:10px;border:1px solid #CFE3F0;border-radius:8px}
 .intro{color:#505B65;margin:-8px 0 16px}
-.guide{display:grid;grid-template-columns:1.2fr 1fr}
-.guide section{min-width:0;padding-right:26px}
-.guide section+section{padding:0 0 0 26px;border-left:1px solid #CFE3F0}
+.guide section{min-width:0}
 ol{margin:0;padding-inline-start:1.4em}
 li+li{margin-top:6px}
 .note{margin:0 0 16px;padding:12px 16px;border-left:4px solid #0079B8;border-radius:8px;background:#F3F8FC}
@@ -69,9 +67,8 @@ header{margin-bottom:14px}
 .vx-item button{min-height:40px;font-size:15px}
 .vx-botao{display:flex;font-size:16px}
 h3{font-size:16px}
-.guide,.contato{grid-template-columns:1fr}
-.guide section{padding:0}
-.guide section+section,.contato>section+section{margin-top:16px;padding:16px 0 0;border-left:0;border-top:1px solid #CFE3F0}
+.contato{grid-template-columns:1fr}
+.contato>section+section{margin-top:16px;padding:16px 0 0;border-left:0;border-top:1px solid #CFE3F0}
 .support{padding:0}
 }
 .vx-nota{margin:14px 0 0;padding:10px 12px;border-radius:8px;background:#F3F5F8;border:1px solid #DDE3EA;font-size:12px;line-height:1.6;color:#283747}.vx-nota strong{color:#0A1F5C}.vx-base{display:block;margin-top:6px;font-size:11px;color:#5B6B7B}@media (max-width:480px){.vx-nota{font-size:16px}.vx-base{font-size:14px}}
@@ -197,10 +194,10 @@ html,body{height:auto!important;min-height:100%;padding:0!important;background:v
   .denuncias-modelo .vx-item button,.denuncias-modelo .vx-botao {
     flex:0 0 auto;max-width:100%;width:fit-content!important;min-width:0!important;text-align:center!important
   }
-  .denuncias-modelo main :is(.guide,.contato) {
+  .denuncias-modelo main .contato {
     grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important
   }
-  .denuncias-modelo main .guide {margin-top:12px!important}
+  .denuncias-modelo main .guide {display:block!important;margin-top:12px!important}
   .denuncias-modelo main .orientacoes-intro,
   .denuncias-modelo main :is(.guide,.contato) > section {
     margin:0!important;padding:14px!important;min-width:0;
@@ -215,7 +212,7 @@ html,body{height:auto!important;min-height:100%;padding:0!important;background:v
   }
   .denuncias-modelo .replica-conteudo main .support a {white-space:normal;overflow-wrap:anywhere}
   @media (max-width:800px) {
-    .denuncias-modelo main :is(.guide,.contato) {grid-template-columns:minmax(0,1fr)!important}
+    .denuncias-modelo main .contato {grid-template-columns:minmax(0,1fr)!important}
   }
   @media (max-width:600px) {
     .denuncias-modelo .vx-passo {margin-top:14px!important}
@@ -292,10 +289,6 @@ if (new URLSearchParams(location.search).get('modo') !== 'oficial') {
             <li><strong>Tipo e motivo:</strong> Saúde do Trabalhador; o que ocorre, em qual atividade e quando.</li>
             <li><strong>Anexos:</strong> fotos ou documentos, se houver.</li>
           </ul>
-        </section>
-        <section>
-          <h3>Escolha o tipo de sigilo</h3>
-          <p>Antes de preencher, escolha <strong>Sigiloso</strong>, <strong>Anônimo</strong> ou <strong>Sem Sigilo</strong>.</p>
         </section>
       </div>
     </section>
