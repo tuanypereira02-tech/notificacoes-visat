@@ -166,10 +166,20 @@
 
   const basePortal = new URL('../', document.currentScript.src);
   const nomesColegas = [
-    'Tuany Flesch Pereira', 'Mariana Dal Ri', 'Flávia Soares da Cruz',
-    'Milena Godinho Sabino', 'Luana Vieira', 'Patrícia Vieira Marques',
-    'Kenny Del Hoyo', 'Ricardo Vieira'
-  ];
+    "Patrícia Vieira Marques",
+    "Milena Godinho Sabino",
+    "Flávia Soares da Cruz",
+    "Mariana Dal Ri",
+    "Tuany Flesch Pereira",
+    "Kenny Del Hoyo",
+    "Ricardo Camargo Vieira",
+    "Luana Staack Camargo Vieira"
+];
+  const nomesAnteriores = new Map([
+    ['Luana Vieira','Luana Staack Camargo Vieira'],
+    ['Luana Camargo Vieira','Luana Staack Camargo Vieira'],
+    ['Ricardo Vieira','Ricardo Camargo Vieira']
+  ]);
   const origens = ['Réplica (digitada pela pessoa)', 'Entregue impressa ou à mão', 'Documento de mapeamento', 'Reunião', 'Mensagem (WhatsApp ou e-mail)'];
   const nomesPaginas = {'index':'Início','como-notificar':'Notifica Floripa','notificacao':'Notifica Floripa','consulta-sites':'Notifica Floripa','acidentes':'Acidentes de trabalho','doencas':'Doenças relacionadas ao trabalho','denuncias':'Denúncias','inspecoes':'Inspeções','legislacao':'Legislação','materiais':'Materiais e cursos','contatos':'Contatos','dados':'Dados e indicadores','conheca':'Conheça a VISAT'};
   const resolvidas = new Set(['ajuste','conferido','aprovado','concluido','verificado','feito']);
@@ -216,7 +226,8 @@
     const texto = String(o.texto || '');
     const m = /^\[Sugestão de: ([^|\]\r\n]+) \| Origem: ([^\]\r\n]+)\]\s*/u.exec(texto);
     const origem = String(o.origem || m?.[2] || '').trim();
-    return {nome:String(o.sugestaoDe || m?.[1] || '').trim(), origem:origensAbreviadas[origem] || origem,
+    const nome = String(o.sugestaoDe || m?.[1] || '').trim();
+    return {nome:nomesAnteriores.get(nome) || nome, origem:origensAbreviadas[origem] || origem,
       texto:m ? texto.slice(m[0].length) : texto};
   }
   function principalDe(o) {
@@ -349,7 +360,7 @@
       }));
     }
     if (filtroAtual==='Por colega') {
-      const nomes=[...colegas.keys()].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      const nomes=[...colegas.keys()];
       const select=el('select');select.add(new Option('Todos os colegas',''));
       nomes.forEach(n=>select.add(new Option(n,n)));select.value=colegaAtual;
       select.dataset.foco='colega';select.onchange=()=>{colegaAtual=select.value;montarEquipe();};
@@ -943,7 +954,7 @@
     } else if(obs && !editar) {
       const reg=registroObservacao(obs),corpo=el('div',null,'vo-conteudo'),rodape=el('footer');
       corpo.append(el('div',nomePagina(obs)+' · '+situacao(principalDe(obs)),'vo-situacao'),
-        el('p','Sugestão de: '+(dados.nome || 'não informado')),el('p','Origem: '+(dados.origem || 'não informada')),
+        el('p','Sugestão de: '+(dados.nome || 'não informado')),
         el('blockquote',dados.texto));
       const criado=dataObservacao(obs);
       if(criado)corpo.append(el('p','Registrada em '+criado,'vo-meta'));
@@ -957,12 +968,12 @@
       for(const original of lista.filter(o=>registroObservacao(o).registroPrincipal===obs.id)){
         const d=el('details'),summary=el('summary','Inclui a observação nº '+numeroDe(original)+' · Ver original');
         const anterior=dadosPublicos(original);
-        d.append(summary,el('p',anterior.texto),el('p','Sugestão de: '+(anterior.nome||'não informado')+' · '+(anterior.origem||'Origem não informada')));
+        d.append(summary,el('p',anterior.texto),el('p','Sugestão de: '+(anterior.nome||'não informado')));
         if(chaveGuardada(original.id)||codigoResponsavel)d.append(botaoAcao('Editar original',()=>abrirCaixa(x,y,original,true)));
         corpo.append(d);
       }
       const historico=el('details');historico.append(el('summary','Ver histórico'));
-      const campos={sugestaoDe:'Nome do colega ajustado',origem:'Origem ajustada',texto:'Texto ajustado',situacao:'Situação atualizada'};
+      const campos={sugestaoDe:'Nome do colega ajustado',texto:'Texto ajustado',situacao:'Situação atualizada'};
       for(const h of Array.isArray(obs.historico)?obs.historico:[]) {
         const dt=new Date(h.data);
         if(campos[h.campo]&&!Number.isNaN(dt.getTime()))historico.append(el('p',campos[h.campo]+' em '+dt.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})));
@@ -980,23 +991,24 @@
       caixa.append(corpo,rodape,retorno);
     } else {
       if(obs && !chave && !codigoResponsavel){caixaAberta=null;return;}
-      const form=el('form'), colega=el('select'),outro=el('input'),origem=el('select'),texto=el('textarea'),aviso=el('p',null,'vo-aviso');
+      const form=el('form'), colega=el('select'),outro=el('input'),texto=el('textarea'),aviso=el('p',null,'vo-aviso');
       const nomes = new Set(nomesColegas);
-      if (dados.nome) nomes.add(dados.nome);
+      const externo = dados.nome && !nomes.has(dados.nome);
       colega.append(new Option('Selecione',''), ...Array.from(nomes, nome=>new Option(nome,nome)));
       colega.required=true;
       colega.add(new Option('Outro (digitar nome)','outro'));outro.type='text';outro.maxLength=100;
       outro.autocomplete='off';const labelOutro=campo('Nome e sobrenome',outro);labelOutro.hidden=true;
       function exibirOutro(){labelOutro.hidden=colega.value!=='outro';outro.required=!labelOutro.hidden;}
       colega.onchange=exibirOutro;
-      colega.value=dados.nome;
+      colega.value=externo?'outro':dados.nome;
+      if (externo) outro.value=dados.nome;
       exibirOutro();
-      origem.required=true;origem.add(new Option('Selecione',''));origens.forEach(n=>origem.add(new Option(n,n)));origem.value=dados.origem;
+      const origem = dados.origem || origens[0];
       texto.required=true;texto.rows=4;texto.maxLength=4800;texto.value=dados.texto;
       aviso.setAttribute('role','status');
       const salvar=el('button','Salvar','vo-primario');salvar.type='submit';
       const id=obs?.id || Date.now()+'-'+crypto.randomUUID().slice(0,8);
-      form.append(campo('Sugestão de',colega),labelOutro,campo('Origem da sugestão',origem),campo('Observação',texto),aviso,salvar);
+      form.append(campo('Sugestão de',colega),labelOutro,campo('Observação',texto),aviso,salvar);
       form.onsubmit=e=>{
         e.preventDefault();
         const nome=(colega.value==='outro'?outro.value:colega.value).trim().replace(/\s+/g,' ');
@@ -1005,7 +1017,7 @@
         }
         const comentario=texto.value.trim();
         if(!comentario){texto.focus();return;}
-        const d={id,pagina:obs?.pagina || pagina,sugestaoDe:nome,origem:origem.value,texto:'[Sugestão de: '+nome+' | Origem: '+origem.value+']\n'+comentario};
+        const d={id,pagina:obs?.pagina || pagina,sugestaoDe:nome,origem:origem,texto:'[Sugestão de: '+nome+' | Origem: '+origem+']\n'+comentario};
         if(chave)d.chaveMovimento=chave;
         if(obs){d.acao='editar';d.esperadoEditado=String(obs.editado||'');if(codigoResponsavel)d.codigoEdicao=codigoResponsavel;}
         else {Object.assign(d,{acao:'criar',titulo:document.title,xr:x/largura(),y});}
