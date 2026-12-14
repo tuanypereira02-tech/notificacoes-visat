@@ -696,7 +696,10 @@ for (const item of itensPack) {
 #mb-orientacao .alerta-mb > span {flex:1 1 0;min-width:0;max-width:none!important}
 main .conceito-cabecalho {display:flex;gap:14px;align-items:center;margin-bottom:10px}
 main .conceito-cabecalho .conceito-titulo {min-width:0}
-main .conceito-card .conceito-acidente {width:100%}
+.vp-conteudo main .conceito-card {flex-direction:column;align-items:stretch;gap:10px;padding-inline:20px}
+main .conceito-card .conceito-acidente {flex:none;width:100%;margin:0}
+main .conceito-card .conceito-acidente p:last-child {margin-bottom:0}
+main .conceito-card .conceito-acoes {flex-direction:row!important;flex-wrap:wrap;gap:8px!important}
 main .conceito-card .conceito-acidente p + p {margin-top:8px!important}
 @layer cartoes-visat {
   .replica-conteudo .vp-conteudo main :is(p,aside.alert,li,.alerta-mb > span) {
