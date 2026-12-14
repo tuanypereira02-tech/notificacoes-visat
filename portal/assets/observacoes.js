@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   if (window.VisatModo === 'oficial' || location.hostname.endsWith('.github.io')) return;
-  const css = new URL('resumo-observacoes.css?v=3', document.currentScript.src).href;
+  const css = new URL('resumo-observacoes.css?v=4', document.currentScript.src).href;
   const registros = [
     [1, '[data-visat-cid]', 'Consulta à CID-10', 'ajuste', 'Réplica · Campos de CID da ficha', 'A ficha carrega a tabela do agravo para conferir o código e mostrar sua descrição.'],
     [2, '#sinan-unid', 'Unidade notificadora e CNES', 'ajuste', 'Réplica e Google Site VISAT · Identificação da unidade notificadora', 'Ao mudar o município, a unidade anterior é limpa. Escolha novamente uma unidade da localidade informada.'],
@@ -38,7 +38,7 @@
   if (!faixa && !document.querySelector('.visat-aviso-replica') && !document.documentElement.classList.contains('visat-fichas')) return;
   if (faixa) estilo(cabecalho);
   estilo(document.head);
-  const abrir=elemento('button','☷','visat-resumo-abrir');abrir.type='button';
+  const abrir=elemento('button','Lista de observações e ajustes','visat-resumo-abrir');abrir.type='button';
   abrir.title='Lista de observações e ajustes';abrir.setAttribute('aria-label',abrir.title);abrir.setAttribute('aria-haspopup','dialog');
   faixa?.append(abrir);
   const dialog=elemento('dialog',null,'visat-resumo-dialog');
