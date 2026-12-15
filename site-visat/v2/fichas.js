@@ -296,6 +296,7 @@
     escolaridade: { op: ["Pré-escola infantil", "Ensino fundamental incompleto", "Ensino fundamental completo", "Ensino médio incompleto", "Ensino médio completo", "Superior incompleto", "Superior completo", "Não informado", "Não se aplica"] }
   });
   const residenciaVoz = adaptar(residencia, { zona: { op: ["Urbana", "Rural", "Periurbana", "Silvestre"] } });
+  // Notificação inicial municipal. A conclusão da investigação é registrada no e-SUS Sinan.
   const casoVoz = C("caso", "Classificação do caso", "chips1", { op: ["Suspeito", "Confirmado"], obrig: true, larg: 3 });
   const cidVoz = C("cid_diag", "CID-10 específico", "cid", { ficha: "voz", larg: 6 });
   const geraisVoz = gerais([C("dt_evento", "Início sintomas", "data", { obrig: true, larg: 3 })], casoVoz);
@@ -318,10 +319,7 @@
       tempoExp("Tempo exposição às situações de risco"),
       C("tempo_voz_ant", "Tempo em funções anteriores com uso intenso da voz", "tempo", { larg: 6, un: ["Dia", "Mês", "Ano"] })
     ]},
-    { titulo: "Relação com o trabalho e fechamento", campos: [
-      C("relacao", "Relação com o trabalho evidenciada?", "sel", { op: ["Sim", "Não", "Em investigação"], larg: 6 }),
-      cat, cias, descricao()
-    ]}
+    { titulo: "Fechamento", campos: [cat, cias, descricao()] }
   ]};
 
   window.FICHAS = F;

@@ -193,8 +193,7 @@
     "Exposição ao longo da vida profissional": "Exposição",
     "Tabagismo e outros trabalhadores": "Tabagismo",
     "Sinais, sintomas e histórico vocal": "Sinais e sintomas",
-    "Exposição no trabalho": "Exposição",
-    "Relação com o trabalho e fechamento": "Fechamento"
+    "Exposição no trabalho": "Exposição"
   };
   const nomesIndice = {
     "Exames do acidentado": "Exames acidentado",

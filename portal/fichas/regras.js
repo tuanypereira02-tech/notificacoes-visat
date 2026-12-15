@@ -478,6 +478,17 @@
     cnpj_principal: "cnpjPrincipal", nome_principal: "empresaPrincipal", cnae_principal: "cnaePrincipal" };
   Object.entries(CHAVES).forEach(([n, k]) => { const c = campo(n); if (c) { c.dataset.key = k; c.setAttribute("autocomplete", "off"); } });
 
+  // A consulta alternativa de CEP pode trazer só o nome e a UF do município.
+  let municipiosCep;
+  async function codigoMunicipioCep(r) {
+    const codigo = String(r.ibge || "").match(/^(\d{6})\d?$/)?.[1];
+    if (codigo) return codigo;
+    municipiosCep ??= fetch(`${CFG.dados || "data"}/municipios.json`)
+      .then(res => res.json()).catch(() => { municipiosCep = null; return []; });
+    const nome = norm(r.localidade.trim());
+    return (await municipiosCep).find(([,cidade, uf]) => uf === r.uf && norm(cidade) === nome)?.[0] || "";
+  }
+
   // 2. Endereço da residência e do empregador. Cada bloco controla suas próprias consultas.
   for (const sufixo of ["res", "emp"]) {
     const empresa = sufixo === "emp";
@@ -495,10 +506,10 @@
       [logr]: [cep, bairro, ...detalhes],
       [bairro]: [cep, logr, ...detalhes]
     };
-    const chave = nome => nome === cep ? V.soDigitos(val(nome)) : norm(val(nome).trim());
+    const chave = nome => nome === cep ? val(nome).trim().replace(/^(\d{5})-(\d{3})$/, "$1$2") : norm(val(nome).trim());
     const anteriores = {}, iniciais = {};
     const memorizar = nome => { iniciais[nome] = anteriores[nome] = chave(nome); };
-    let revisao = 0, tempoRua, consulta, cidadeDoCep = false;
+    let revisao = 0, tempoRua, consulta, cidadeDoCep = false, ibgeAnterior = "";
     function cancelarConsultas() {
       ++revisao;
       clearTimeout(tempoRua);
@@ -527,31 +538,45 @@
       if (codigo) municipio.dataset.codigo = codigo;
       municipio.dispatchEvent(new Event("change", {bubbles:true}));
     }
-    async function pesquisarCep(digitos) {
-      const pedido = revisao;
+    async function consultarCep(url) {
       const controle = consulta = new AbortController();
+      const prazo = setTimeout(() => controle.abort(), 4000);
       try {
-        const resposta = await fetch(`https://viacep.com.br/ws/${digitos}/json/`, {signal:controle.signal});
-        if (!resposta.ok) return;
-        const r = await resposta.json();
-        if (pedido !== revisao || (!empresa && val("pais_res") !== "Brasil") || chave(cep) !== digitos ||
-            r.erro || !r.localidade || !r.uf || V.soDigitos(r.cep || "") !== digitos) return;
-        const codigo = String(r.ibge || "").slice(0,6);
-        const mudou = val(ibge) ? val(ibge) !== codigo :
-          municipio.value && norm(municipio.value.split(" – ")[0].trim()) !== norm(r.localidade);
-        if (mudou && empresa) {
-          definir(numero);
-          form.dispatchEvent(new Event("visat:troca-municipio-empresa"));
-        } else if (mudou) limpar(["tel_res", "zona"]);
-        cidadeDoCep = !municipio.value || !!mudou;
-        if (r.logradouro || mudou) definir(logr, r.logradouro || "");
-        if (r.bairro || mudou) definir(bairro, r.bairro || "");
-        atualizarMunicipio(`${r.localidade} – ${r.uf}${codigo ? " ("+codigo+")" : ""}`, r.uf, codigo);
+        const resposta = await fetch(url, {signal:controle.signal, credentials:"omit", referrerPolicy:"no-referrer"});
+        return resposta.ok ? await resposta.json() : null;
       } catch (_) {
-        // A edição manual continua disponível quando a consulta não responde.
+        return null;
       } finally {
+        clearTimeout(prazo);
         if (consulta === controle) consulta = null;
       }
+    }
+    async function pesquisarCep(digitos) {
+      const pedido = revisao;
+      const atual = () => pedido === revisao && chave(cep) === digitos && (empresa || val("pais_res") === "Brasil");
+      const confere = r => r && !r.erro && r.localidade && r.uf && V.soDigitos(String(r.cep || "")) === digitos;
+      let r = await consultarCep(`https://viacep.com.br/ws/${digitos}/json/`);
+      if (!atual()) return;
+      if (!confere(r)) {
+        const b = await consultarCep(`https://brasilapi.com.br/api/cep/v1/${digitos}`);
+        if (!atual() || !b) return;
+        r = {cep:b.cep, localidade:b.city, uf:b.state, logradouro:b.street, bairro:b.neighborhood};
+        if (!confere(r)) return;
+      }
+      const codigo = await codigoMunicipioCep(r);
+      if (!atual()) return;
+      const anterior = val(ibge) || ibgeAnterior;
+      const mudou = anterior && codigo ? anterior !== codigo :
+        municipio.value && (norm(municipio.value.split(" – ")[0].trim()) !== norm(r.localidade) || (val(uf) && val(uf) !== r.uf));
+      ibgeAnterior = "";
+      if (mudou && empresa) {
+        definir(numero);
+        form.dispatchEvent(new Event("visat:troca-municipio-empresa"));
+      } else if (mudou) limpar(["tel_res", "zona"]);
+      cidadeDoCep = !municipio.value || !!mudou;
+      if (r.logradouro || mudou) definir(logr, r.logradouro || "");
+      if (r.bairro || mudou) definir(bairro, r.bairro || "");
+      atualizarMunicipio(`${r.localidade} – ${r.uf}${codigo ? " ("+codigo+")" : ""}`, r.uf, codigo);
     }
     for (const [nome, campos] of Object.entries(dependentes)) {
       const c = campo(nome);
@@ -563,33 +588,50 @@
         cancelarConsultas();
         doc?.dispatchEvent(new Event("visat:edicao-endereco"));
         delete c.dataset.codigo;
-        if (nome === mun) cidadeDoCep = false;
+        if (nome === mun) { cidadeDoCep = false; ibgeAnterior = ""; }
         if (iniciais[nome] && atual !== iniciais[nome]) {
           limpar(campos);
           iniciais[nome] = "";
-          const trocaMunicipio = nome === mun || (nome === cep && cidadeDoCep);
           if (nome === cep && cidadeDoCep) {
+            // Ao corrigir o CEP, só descarte a empresa se a nova cidade for diferente.
+            ibgeAnterior = val(ibge);
             limpar([mun, uf, ibge]);
             cidadeDoCep = false;
           }
-          if (empresa && trocaMunicipio) form.dispatchEvent(new Event("visat:troca-municipio-empresa"));
+          if (empresa && nome === mun) form.dispatchEvent(new Event("visat:troca-municipio-empresa"));
         }
         anteriores[nome] = atual;
-        if (nome === cep && atual.length === 8) {
+        if (nome === cep && /^\d{8}$/.test(atual) && atual !== "00000000" && (empresa || val("pais_res") === "Brasil")) {
+          if (!c.value.includes("-")) {
+            const pos = c.selectionStart;
+            c.value = atual.slice(0, 5) + "-" + atual.slice(5);
+            const cursor = pos > 5 ? pos + 1 : pos;
+            c.setSelectionRange(cursor, cursor);
+          }
           memorizar(cep);
           pesquisarCep(atual);
         }
       }
       c.addEventListener("focus", () => memorizar(nome));
-      c.addEventListener("input", e => { if (e.isTrusted) editar(); });
+      c.addEventListener("input", e => { if (e.isTrusted || nome === cep) editar(); });
       c.addEventListener("visat:sugestao-selecionada", editar);
-      c.addEventListener("change", () => { editar(); memorizar(nome); }, true);
+      c.addEventListener("change", () => {
+        editar();
+        memorizar(nome);
+        // Apagar e digitar outro CEP no mesmo campo ainda é uma correção.
+        // Só confirme a exclusão do município ao sair com o CEP vazio.
+        if (nome === cep && !chave(cep) && ibgeAnterior) {
+          ibgeAnterior = "";
+          if (empresa) form.dispatchEvent(new Event("visat:troca-municipio-empresa"));
+        }
+      }, true);
     }
     if (empresa) {
       // Uma seleção de CNPJ substitui o endereço de uma só vez, sem consultas parciais.
       doc?.addEventListener("visat:endereco-cadastro", e => {
         cancelarConsultas();
         cidadeDoCep = false;
+        ibgeAnterior = "";
         const r = e.detail;
         if (!r) { limpar([mun, ...dependentes[mun]]); return; }
         definir(cep, r.cep || "");
@@ -603,6 +645,7 @@
       campo("pais_res")?.addEventListener("change", () => {
         cancelarConsultas();
         cidadeDoCep = false;
+        ibgeAnterior = "";
         if (val("pais_res") !== "Brasil") limpar([mun, ...dependentes[mun]]);
       });
     }
@@ -666,8 +709,6 @@
       if (/\((223[2-9]|225[123]|214[1-9]|2410|234[1-9]|2515|2516)\d{2}\)\s*$/.test(val("ocupacao")) &&
           /^(Analfabeto|[145]ª|Ensino fundamental|Ensino médio|Educação superior incompleta|Pré-escola|Superior incompleto)/i.test(val("escolaridade")))
         a.push("Confira a ocupação (CBO) e a escolaridade: a família ocupacional indicada é de nível superior.");
-      if (val("caso") === "Confirmado" && ["Não", "Em investigação"].includes(val("relacao")))
-        a.push("Confira a classificação do caso e a relação com o trabalho: o caso confirmado exige relação evidenciada.");
       const cid = val("cid_lesao").toUpperCase().match(/^([ST]\d{2})/);
       if (cid) {
         const g = { S0: "cabeça", S1: "pescoço", S2: "tórax", S3: "abdome", S4: "superior", S5: "superior", S6: "superior", S7: "inferior", S8: "inferior", S9: "inferior", T15: "cabeça", T26: "cabeça" };
