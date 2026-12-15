@@ -264,12 +264,13 @@
     let msgCnae = "";
     if (!cn) { const cand = await cnaeCandidatos(r.cnae), cc = campo("cnae");
       if (!continua()) return;
-      if (cand.length && cc) { msgCnae = " Escolha o CNAE na lista.";
+      if (cand.length && cc) {
         if (!cc.value && [doc, campo("nome_empresa")].includes(document.activeElement)) {
           transferindoFoco = true;
           try { cc.focus({preventScroll:true}); } finally { transferindoFoco = false; }
         }
         cc.dispatchEvent(new CustomEvent("visat:atividades", {detail:cand}));
+        if (!cc.value && document.activeElement !== cc) msgCnae = "Escolha o CNAE na lista.";
       }
     }
     // Base local: complementa com a Receita (BrasilAPI) o telefone e a situação cadastral
@@ -280,8 +281,8 @@
     }).catch(() => {});
     const mostrar = (n, v) => { const c = campo(n); if (!c) return; c.value = v || ""; c.closest("label").classList.toggle("oculto", !v); };
     mostrar("situacao_cad", r.situacao ? r.situacao.charAt(0) + r.situacao.slice(1).toLowerCase() : ""); mostrar("matriz_filial", r.tipo === "Matriz" || r.tipo === "1" ? "Matriz" : r.tipo === "Filial" || r.tipo === "2" ? "Filial" : r.tipo);
-    avisar(doc, `Empresa identificada (${fonte})${r.tipo ? " · " + r.tipo : ""}${r.situacao && r.situacao !== "ATIVA" ? " · situação: " + r.situacao : ""}.${msgCnae}`);
-    setTimeout(() => { if (continua()) avisar(doc, ""); }, 6000);
+    avisar(doc, msgCnae.trim());
+    if (msgCnae) setTimeout(() => { if (continua()) avisar(doc, ""); }, 6000);
   }
   doc?.addEventListener("blur", e => {
     if (e.relatedTarget !== campo("cnae") || !transferindoFoco) preencherEmpregador(e);
@@ -323,12 +324,6 @@
   });
   cnaePrincipal?.addEventListener("input", () => avisar(cnaePrincipal, ""));
 
-  // 9. Confirmações curtas do município (somem após 2,5 s)
-  ["mun_res", "mun_emp", "mun_ocor"].forEach(n => { const c = campo(n); if (c) c.addEventListener("change", () => {
-    if (/\(\d{6,7}\)\s*$/.test(c.value)) { avisar(c, "Município identificado."); setTimeout(() => avisar(c, ""), 2500); }
-  }); });
-
-  // 10. Município de residência sem CEP: lista de bairros não é exigida; CEP com 8 dígitos → endereço (ViaCEP, já no motor)
 })();
 
 // ---------- Localizador de empresa, CEP pelo endereço e coerência (VISAT) ----------
