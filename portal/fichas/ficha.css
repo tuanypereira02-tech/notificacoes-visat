@@ -261,3 +261,11 @@ main.ficha .bloco > h2 { --visat-h2:20px; }
     & .indice-alternar {order:1;grid-area:auto;justify-self:stretch;justify-content:center;background:#edf6fc;color:#0a1f5c;border-radius:0 0 11px 0}
   }
 }
+.indice-alternar {min-height:36px;padding-block:5px}
+@media (min-width:761px) {
+  .indice-lista {gap:0}
+  .indice-lista button {min-height:36px;padding:5px 10px;gap:6px}
+}
+@media (max-width:760px) {
+  .indice-alternar {min-height:44px}
+}
