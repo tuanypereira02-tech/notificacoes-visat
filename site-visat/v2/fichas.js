@@ -52,7 +52,7 @@
     C("situacao", "Situação mercado de trabalho", "sel", { op: ["Empregado registrado com carteira assinada", "Empregado não registrado", "Autônomo/conta própria", "Servidor público estatutário", "Servidor público celetista", "Aposentado", "Desempregado", "Trabalho temporário", "Cooperativado", "Trabalhador avulso", "Empregador", "Outros", "Ignorado"], obrig: true, larg: 6 }),
     tempoOcup ? C("tempo_ocup", "Tempo na ocupação", "tempo", { larg: 4, un: ["Mês", "Ano"] }) : C("tempo_ocup_txt", "Tempo na ocupação", "txt", { larg: 4 }),
     C("aplicativo", "Trabalha por aplicativo?", "sel", { op: SNNI, larg: 4, fichas: APP }),
-    C("qual_app", "Qual aplicativo?", "txt", { larg: 4, se: ["aplicativo", "Sim"], fichas: APP }),
+    C("qual_app", "Qual aplicativo?", "txt", { larg: 4, placeholder: "iFood, 99, Uber…", se: ["aplicativo", "Sim"], fichas: APP }),
     C("ocupacao_ant", "Ocupação anterior (CBO)", "lista", { base: "cbo", larg: 6 }),
     C("local_atuacao", "Local de atuação (unidade, setor ou órgão)", "txt", { larg: 6, seEm: ["situacao", ["Servidor público estatutário", "Servidor público celetista"]] })
   ]});

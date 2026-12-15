@@ -312,3 +312,8 @@ main.ficha .indice-titulo, main.ficha .bloco > h2 { --visat-h2:18px; }
 #ficha .visat-bairros button:focus-visible {
   background:#dceaf5!important; color:#0a1f5c!important; outline:2px solid #0079b8;
 }
+
+#ficha input[name="qual_app"]::placeholder {
+  color: rgb(33 43 53 / 65%);
+  opacity: 1;
+}
