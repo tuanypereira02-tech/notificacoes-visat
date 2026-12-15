@@ -246,3 +246,8 @@
     border: 0 !important;
   }
 }
+
+/* Padrão: títulos de página em CAIXA ALTA em todas as páginas (exceto o destaque do Início) */
+@layer tipografia-visat {
+  html:not(.visat-inicio) body :is(h1, #fake-titulo) { text-transform: uppercase !important; }
+}
