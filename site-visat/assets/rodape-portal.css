@@ -43,3 +43,6 @@ details.credito{display:inline;max-inline-size:none;text-align:left}
 /* (i) na mesma linha de "VISAT"; ao passar o mouse, os créditos seguem na mesma linha */
 .credito summary>span{vertical-align:middle;position:relative;top:-1px}
 .credito>span,.credito summary::after{display:inline;margin:0 0 0 8px;white-space:normal;max-width:none}
+/* segunda linha: Equipe VISAT (i) abaixo da linha da Prefeitura */
+.linha-equipe{margin-block-start:2px}
+.linha-equipe .credito summary>span{margin-inline-start:2px}
