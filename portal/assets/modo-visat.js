@@ -13,7 +13,7 @@
   'use strict';
   if (window.VisatPortal) return;
   var entrada = new URL(window.location.href);
-  // Os dois endereços do GitHub Pages servem o mesmo portal; cada um mantém os próprios links.
+  // Os dois endereços do GitHub Pages servem o mesmo portal; o segundo é o divulgado.
   var HOSPEDAGENS = ['https://tuanypereira02-tech.github.io', 'https://visat-floripa.github.io'];
   var hospedagem = HOSPEDAGENS.indexOf(entrada.origin) >= 0 ? entrada.origin : HOSPEDAGENS[0];
   if (HOSPEDAGENS.indexOf(entrada.origin) >= 0 &&
@@ -44,7 +44,7 @@
   var PAGES_BASE = new URL('/notificacoes-visat/', hospedagem);
   // Endereço oficial também usado no menu do Google Sites. A entrada direta
   // permite ao perfil receber o teclado sem atravessar os quadros do Sites.
-  var notifica = new URL('portal/fichas/consulta-sites.html?modo=oficial', PAGES_BASE);
+  var notifica = new URL('/notificacoes-visat/portal/fichas/consulta-sites.html?modo=oficial', HOSPEDAGENS[1]);
   var pages = [
     ['index.html', 'inicio', 'Início', 'portal saúde trabalhador'],
     ['como-notificar.html', 'como-notificar', 'Notifica Floripa – Saúde do Trabalhador', 'como notificar notificação ficha sinan celk cievs formulário'],
@@ -67,7 +67,7 @@
   var mode = routesOnly || new URLSearchParams(window.location.search).get('modo') === 'oficial'
     ? 'oficial' : 'replica';
   var menuDaFicha = !routesOnly && mode === 'oficial' && window.parent === window &&
-    entrada.origin === notifica.origin &&
+    HOSPEDAGENS.indexOf(entrada.origin) >= 0 &&
     (entrada.pathname === notifica.pathname || entrada.pathname === new URL('ficha.html', notifica).pathname);
   var scriptURL = ownScript && ownScript.src ? new URL(ownScript.src, window.location.href) : null;
   // A raiz do próprio asset preserva subdiretórios do Pages e a raiz do Connect.
@@ -137,7 +137,7 @@
     try { url = new URL(href, base || window.location.href); } catch (e) { return null; }
     if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
     var page = null;
-    if (url.origin === notifica.origin && url.pathname === notifica.pathname &&
+    if (HOSPEDAGENS.indexOf(url.origin) >= 0 && url.pathname === notifica.pathname &&
         url.searchParams.get('modo') === 'oficial') page = pageKeys.get('como-notificar');
     if (!page && url.origin === portalBase.origin) page = localPaths.get(url.pathname);
     if (!page && url.origin === SITES.origin) {
@@ -350,6 +350,10 @@
     var interna = resolve(endereco);
     if (interna ? interna.page.slug !== 'como-notificar' :
         url.origin !== portalBase.origin && url.origin !== PAGES_BASE.origin) return;
+    // Os guias que abrem em outra aba usam o endereço divulgado; o download precisa da mesma origem.
+    if (!interna && mode === 'oficial' && HOSPEDAGENS.indexOf(url.origin) >= 0 && !anchor.hasAttribute('download')) {
+      endereco = HOSPEDAGENS[1] + url.pathname + url.search + url.hash;
+    }
     anchor.removeAttribute('href');
     anchor.setAttribute('role', 'link');
     anchor.tabIndex = 0;

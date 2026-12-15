@@ -73,7 +73,7 @@ function click(f,anchor,overrides={}) {
  let external=f.make('a',{href:'https://other.example/acidentes.html',target:'_blank'});api.prepareLink(external);equal(external.getAttribute('target'),'_blank');
  f=fixture('?modo=oficial');const ordinary=f.make('a',{href:'denuncias.html#assunto'});const host=f.make('div');const shadow=host.attachShadow();const shadowLink=f.make('a',{href:'como-notificar.html'},shadow);const fallbackHost=f.make('div');const template=f.make('template',{shadowrootmode:'open'},fallbackHost);const fallbackLink=f.make('a',{href:'dados.html'},template.content);f.make('script',{'data-so-replica-src':'../assets/moldura-visat.js'},f.d.head);
  api=f.runMode();equal(api.mode,'oficial');equal(ordinary.href,api.url('denuncias.html','#assunto'));equal(ordinary.getAttribute('target'),'_top');equal(shadowLink.href,api.url('como-notificar.html'));ok(fallbackHost.shadowRoot);equal(fallbackLink.href,api.url('dados.html'));equal(f.d.querySelectorAll('script[src]').length,0);
- const notificar='https://tuanypereira02-tech.github.io/notificacoes-visat/portal/fichas/consulta-sites.html?modo=oficial';
+ const notificar='https://visat-floripa.github.io/notificacoes-visat/portal/fichas/consulta-sites.html?modo=oficial';
  for (const page of api.pages) equal(api.url(page.file),page.slug==='como-notificar'?notificar:'https://sites.google.com/view/visat-sms-pmf/'+encodeURIComponent(page.slug));
  equal(api.resolve(notificar).href,notificar);
  equal(api.resolve('como-notificar.html?ficha=1e').href,notificar+'&ficha=1e');
