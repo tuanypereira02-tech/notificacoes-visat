@@ -467,10 +467,13 @@
   }
   async function checarCid(inp) {
     const tipo = inp.dataset.cid, info = document.getElementById("info-" + inp.name);
-    const cod = (inp.value.match(/^[A-Za-z]\d{2}(\.\d)?/) || [""])[0].toUpperCase();
+    const valorInicial = inp.value;
+    const cod = (valorInicial.match(/^[A-Za-z]\d{2}(\.\d)?/) || [""])[0].toUpperCase();
+    info.classList.remove("cid-ldrt");
     info.textContent = ""; inp.dataset.cidOk = "";
     if (!cod) return;
     const lista = await listaCid(tipo);
+    if (inp.value !== valorInicial) return;
     const r = lista.find(x => x.c === cod);
     const completar = d => { if (d && !inp.value.toUpperCase().startsWith(cod + " ")) inp.value = `${cod} ${d}`; };
     if (tipo === "causa" || tipo === "lesao") {
@@ -486,13 +489,17 @@
     inp.dataset.cidOk = "1"; if (r) completar(r.d);
     if (r && r.l) {
       const ag = (r.a || []).map(i => b.agentes[i]).slice(0, 3).join("; ");
+      info.classList.add("cid-ldrt");
       info.textContent = `Consta da LDRT (cap. ${r.cap}, p. ${r.p})${ag ? " · Agentes: " + ag : ""}`;
     } else info.textContent = `${r ? r.d + " · " : ""}Atenção: CID do escopo, mas fora da LDRT.`;
   }
   const checarEMarcar = async inp => { await checarCid(inp); marcar(inp, erroDoCampo(inp)); };
   form.querySelectorAll("input[data-cid]").forEach(inp => {
     const dl = document.getElementById(inp.getAttribute("list"));
+    const info = document.getElementById("info-" + inp.name);
     inp.addEventListener("input", async () => {
+      // Ao reabrir as sugestões sem editar, a explicação ainda é do CID selecionado.
+      if (inp.dataset.abrindo !== "1" && info.classList.contains("cid-ldrt")) info.textContent = "";
       const t = normal(inp.value.trim());
       if (t.length < 2) { dl.replaceChildren(); return; }
       const lista = await listaCid(inp.dataset.cid);
