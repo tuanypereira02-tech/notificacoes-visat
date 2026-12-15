@@ -280,26 +280,91 @@
       b.hidden = !mostra;
     });
   }
-  // Linhas completas: sem espaço vazio à direita, o último campo de cada linha ocupa a sobra (12 colunas)
-  function balancear() {
-    if (!matchMedia("(min-width:900px)").matches) { form.querySelectorAll(".grade > *").forEach(x => x.style.gridColumn = ""); return; }
-    form.querySelectorAll(".grade").forEach(g => {
-      let soma = 0, ultimo = null;
-      const fechar = () => { if (ultimo && soma < 12) ultimo.style.gridColumn = `span ${Number(ultimo.dataset.larg) + 12 - soma}`; };
-      [...g.children].filter(x => !x.hidden && !x.classList.contains("oculto") && getComputedStyle(x).display !== "none").forEach(x => {
-        const n = Number((x.className.match(/\bc(\d+)\b/) || [0, 12])[1]); x.dataset.larg = n; x.style.gridColumn = "";
-        if (soma + n > 12) { fechar(); soma = 0; }
-        soma += n; ultimo = x;
-        if (soma === 12) { soma = 0; ultimo = null; }
-      });
-      fechar();
-    });
+  // Distribui os campos visíveis respeitando os grupos que devem ficar juntos.
+  const medida = document.createElement("canvas").getContext("2d");
+  const fixos = {cpf:3,cns:3,nome_mae:6,tipo:3,mun_ocor:6,dt_atendimento:3,mun_atend:4,us_atendimento:5};
+  const inteiros = new WeakMap();
+  function textoSelecionado(c) {
+    if (!c?.value) return "";
+    if (c.tagName === "SELECT") return c.selectedOptions[0]?.textContent || "";
+    return c.matches("input[data-base],input[data-cid],input[role=combobox],input[name=nome_empresa],input[name=nome_principal]") ? c.value : "";
   }
-  form.addEventListener("change", () => { condicionais(); balancear(); }); condicionais(); balancear();
-  addEventListener("resize", balancear);
-  // Campos que aparecem ou somem por preenchimento automático (CNPJ, CEP etc.) também reorganizam as linhas, sem espaços vazios
-  let reb = 0; new MutationObserver(() => { cancelAnimationFrame(reb); reb = requestAnimationFrame(balancear); })
-    .observe(form, { subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+  function larguraTexto(c, valor) {
+    if (!valor) return 0;
+    const estilo = getComputedStyle(c);
+    medida.font = estilo.fontWeight+" "+estilo.fontSize+" "+estilo.fontFamily;
+    return Math.ceil(medida.measureText(estilo.textTransform === "uppercase" ? valor.toUpperCase() : valor).width) + 46;
+  }
+  function balancear() {
+    const grande = matchMedia("(min-width:900px)").matches;
+    const colunas = grande ? 12 : matchMedia("(min-width:560px)").matches ? 2 : 1;
+    const planos = [];
+    for (const g of form.querySelectorAll(".grade")) {
+      if (!g.clientWidth) continue;
+      const estilo = getComputedStyle(g), espaco = parseFloat(estilo.columnGap) || 0;
+      const unidade = (g.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight) + espaco) / colunas;
+      const bio = !!g.querySelector('[data-nome="tipo_exp"]');
+      const acidente = !!g.querySelector('input[name="mun_ocor"]');
+      let usados = 0, anterior;
+      function fechar() {
+        if (anterior) anterior.n += colunas - usados;
+        usados = 0; anterior = null;
+      }
+      for (const x of g.children) {
+        if (x.hidden || x.classList.contains("oculto") || getComputedStyle(x).display === "none") continue;
+        const c = x.matches("label") ? x.querySelector("input,select") : null;
+        const nome = c?.name;
+        const base = Number(x.className.match(/\bc(\d+)\b/)?.[1] || 12);
+        const texto = textoSelecionado(c), largura = larguraTexto(c, texto);
+        const fixo = grande && (nome === "hora_acidente" ? (bio ? 4 : 3) :
+          bio && nome === "local" ? 8 : nome === "tipo" && !acidente ? 0 : fixos[nome]);
+        const minimo = grande ? base : base <= 4 ? 1 : colunas;
+        const n = fixo || Math.min(colunas, Math.max(minimo, Math.ceil((largura+espaco)/unidade)));
+        if (usados+n>colunas || ["cpf","hora_acidente","dt_atendimento","nome_principal"].includes(nome)) fechar();
+        anterior = {x,c,n,largura,texto};
+        planos.push(anterior);
+        usados += n;
+        if (usados === colunas) fechar();
+      }
+      fechar();
+    }
+    for (const {x,n} of planos) {
+      const span = "span "+(n*12/colunas);
+      if (x.style.gridColumn !== span) x.style.gridColumn = span;
+    }
+    // Só repetir o valor se ele não couber nem com a nova largura.
+    for (const p of planos) p.cortado = p.texto && p.c.clientWidth && (p.largura>p.c.clientWidth || p.c.scrollWidth>p.c.clientWidth);
+    for (const {x,c,texto,cortado} of planos) {
+      if (!c) continue;
+      let detalhe = inteiros.get(c);
+      if (cortado) {
+        if (!detalhe) {
+          detalhe = el("span", {class:"valor-inteiro", "aria-hidden":"true"});
+          detalhe.style.overflowWrap = "anywhere";
+          inteiros.set(c,detalhe);
+        }
+        if (detalhe.textContent !== texto) detalhe.textContent = texto;
+        if (!detalhe.isConnected) (c.closest(".cid") || c).after(detalhe);
+      } else detalhe?.remove();
+    }
+  }
+  let reb = 0;
+  function reagendar() {
+    cancelAnimationFrame(reb);
+    reb = requestAnimationFrame(balancear);
+  }
+  form.addEventListener("change", () => { condicionais(); reagendar(); });
+  form.addEventListener("input", e => {
+    inteiros.get(e.target)?.remove();
+    if (!e.isTrusted || !e.target.value) reagendar();
+  });
+  form.addEventListener("focusout", reagendar);
+  condicionais(); balancear();
+  addEventListener("resize", reagendar);
+  document.fonts.ready.then(reagendar);
+  new MutationObserver(registros => {
+    if (registros.some(r => r.target.matches(".bloco,.grade > *,input[data-cid]"))) reagendar();
+  }).observe(form, {subtree:true, attributes:true, attributeFilter:["class","hidden","data-cid-ok"]});
 
   // ---------------- Idade ----------------
   function idade() {
@@ -425,18 +490,7 @@
       const ordenada = [...lista].sort((a, b) => ordemAlfabetica.compare(a.c, b.c));
       dl.replaceChildren(...ordenada.map(x => el("option", { value: `${x.c} ${x.d}` })));
     });
-    if (inp.name === "cid_causa") {
-      const texto = el("span", {hidden:true, "aria-hidden":"true"});
-      texto.style.overflowWrap = "anywhere";
-      inp.closest(".cid").after(texto);
-      const mostrarInteiro = () => {
-        texto.hidden = !inp.value || inp.scrollWidth <= inp.clientWidth;
-        texto.textContent = texto.hidden ? "" : inp.value;
-      };
-      inp.addEventListener("input", () => { texto.hidden = true; });
-      inp.addEventListener("change", async () => { await checarEMarcar(inp); mostrarInteiro(); });
-      new ResizeObserver(mostrarInteiro).observe(inp);
-    } else inp.addEventListener("change", () => checarEMarcar(inp));
+    inp.addEventListener("change", async () => { await checarEMarcar(inp); reagendar(); });
   });
 
   // ---------------- CNPJ (base VISAT) e CEP (ViaCEP) ----------------
