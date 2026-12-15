@@ -13,14 +13,14 @@ footer { background: var(--visat-fundo-barras, #0A1F5C); }
   margin: 0 auto;
   padding: 18px clamp(16px, 2.4vw, 32px) 14px;
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   position: relative;
   gap: 10px clamp(18px, 4vw, 54px);
   align-items: start;
 }
 .rodape-conteudo > * { min-width: 0; overflow-wrap: break-word; }
 .identificacao {
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
 }
 .identificacao strong, h2 {
@@ -30,19 +30,30 @@ footer { background: var(--visat-fundo-barras, #0A1F5C); }
   font: 750 16px/1.35 "Montserrat VISAT", Arial, sans-serif;
 }
 .identificacao p { margin: 0; color: #e0ebf4; font-size: 14px; }
-.logo-rodape-pmf {
-  display: block;
-  box-sizing: border-box;
+.marcas-rodape {
+  display: grid;
+  grid-template-columns: minmax(0, 305fr) minmax(0, 231fr);
+  gap: 12px;
+  width: min(100%, 548px);
   margin-top: 9px;
-  /* A marca acompanha a largura do texto, sem alargar a coluna. */
-  width: 0;
-  min-width: 100%;
-  max-width: 394px;
-  image-rendering: auto;
+}
+.marcas-rodape img {
+  display: block;
+  width: 100%;
   height: auto;
+  min-width: 0;
   padding: 4px 6px;
   border-radius: 6px;
   background: #fff;
+  object-fit: contain;
+}
+@media (max-width: 760px) {
+  .rodape-conteudo { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 460px) {
+  .marcas-rodape { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .logo-rodape-pmf { max-width: 305px; }
+  .logo-rodape-visat { max-width: 231px; }
 }
 ul { list-style: none; margin: 0; padding: 0; }
 a {
