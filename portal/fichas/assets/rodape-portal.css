@@ -33,3 +33,10 @@ details.credito{display:flex;flex-direction:column;align-items:flex-end;max-inli
 @media (hover:hover){.credito:not([open]) summary:hover::after{content:attr(data-autoria)}}
 @media (max-width:860px){.rodape-conteudo{grid-template-columns:minmax(0,1fr);gap:22px}.ponte{width:100%;height:220px;bottom:auto;opacity:.18}.base-conteudo{flex-direction:column}details.credito{align-self:flex-end}}
 @media print{:host{display:none}}
+/* (i) logo após o texto da faixa; créditos abrem abaixo, alinhados à esquerda */
+.base-conteudo{display:block}
+.linha-base{margin:0;color:#d7e2ee;font-size:13px;line-height:22px}
+details.credito{display:inline;max-inline-size:none;text-align:left}
+.credito summary{display:inline;cursor:pointer}
+.credito summary>span{display:inline-grid;vertical-align:-5px;margin-inline-start:8px}
+.credito>span,.credito summary::after{display:block;margin-block-start:8px;max-width:62rem;text-align:left;color:#e0ebf4;font-size:12.5px;line-height:1.55}
