@@ -97,6 +97,25 @@ def com_moldura(html: str, menu: str, onde: str) -> str:
     return substituir(html, "<body>", "<body>\n" + menu, f"{onde} (menu)")
 
 
+def enderecos_regionais(empresas: bytes) -> bytes:
+    """Cruza por CNPJ exato a cada atualização da base, sem duplicar nomes ou contatos."""
+    chaves = {r[0] for r in json.loads(empresas)}
+    pasta = FONTE / "data" / "cnpj-floripa"
+    indice = json.loads((pasta / "indice.json").read_bytes())
+    encontrados = {}
+    for arquivo in sorted(set(indice["registros"].values())):
+        with (pasta / arquivo).open(encoding="utf8") as registros:
+            for linha in registros:
+                cnpj, _, _, bairro, municipio, tipo, cnae, cep, rua, numero = json.loads(linha)
+                if cnpj in chaves:
+                    if cnpj in encontrados:
+                        raise Erro("CNPJ repetido no cadastro regional")
+                    encontrados[cnpj] = [bairro, municipio, tipo, cnae, cep, rua, numero]
+    if not encontrados:
+        raise Erro("Nenhuma correspondência encontrada na base regional")
+    return (json.dumps(encontrados, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode()
+
+
 def montar(fontes: dict[str, bytes]) -> dict[str, bytes]:
     saida: dict[str, bytes] = {}
     for nome in V2:
@@ -120,6 +139,7 @@ def montar(fontes: dict[str, bytes]) -> dict[str, bytes]:
     saida["config.js"] = config.encode()
     for nome in DADOS:
         saida[f"data/{nome}"] = fontes[f"data/{nome}"]
+    saida["data/empresas-regiao.json"] = enderecos_regionais(fontes["data/empresas-visat.json"])
     for nome in ASSETS:
         saida[nome] = fontes[nome]
     saida["README.md"] = (

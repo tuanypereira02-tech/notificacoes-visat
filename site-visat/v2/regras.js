@@ -20,21 +20,25 @@
     const i = inp.selectionStart, f = inp.selectionEnd, up = inp.value.toLocaleUpperCase("pt-BR");
     if (up !== inp.value) { inp.value = up; try { inp.setSelectionRange(i, f); } catch (_) {} }
   }));
-  // Nome: bloqueia só entradas sem conteúdo útil (aceita partículas, apóstrofo, hífen e acentos)
-  const nome = campo("nome");
-  if (nome) nome.addEventListener("blur", () => {
-    const v = nome.value.trim();
-    nome.setCustomValidity(v && !/\p{L}{2,}/u.test(v) ? "Informe o nome completo." : "");
-    avisar(nome, nome.validationMessage);
-  });
+  for (const nome of [campo("nome"), campo("nome_mae")]) {
+    if (nome) nome.dataset.regra = "nome";
+  }
 
-  // 2. Telefone no padrão (DD) 99999-9999 ou (DD) 9999-9999; DDD sem zero; aviso se incompleto
+  // 2. Permita colar o número completo com +55 antes de aplicar a máscara nacional.
   form.querySelectorAll("[data-tel]").forEach(inp => {
+    inp.dataset.regra = "telefone";
+    inp.maxLength = 22;
     inp.addEventListener("input", () => {
-      let d = V.soDigitos(inp.value).replace(/^0+/, "").slice(0, 11);
+      const d = V.telefoneNacional(inp.value);
+      if (!/^\d{1,11}$/.test(d)) return;
+      const depois = V.soDigitos(inp.value.slice(inp.selectionStart)).length;
       inp.value = d.length > 2 ? `(${d.slice(0, 2)}) ${d.length > 10 ? d.slice(2, 7) + "-" + d.slice(7) : d.length > 6 ? d.slice(2, 6) + "-" + d.slice(6) : d.slice(2)}` : d;
+      if (depois) {
+        let pos = inp.value.length, faltam = depois;
+        while (pos && faltam) if (/\d/.test(inp.value[--pos])) faltam--;
+        inp.setSelectionRange(pos, pos);
+      }
     });
-    inp.addEventListener("blur", () => { const n = V.soDigitos(inp.value).length; avisar(inp, n && n < 10 ? "Telefone incompleto: informe DDD e número." : ""); });
   });
 
   // 4. Unidades de tempo no singular/plural conforme o número
@@ -85,6 +89,9 @@
       return "9";
     };
     let ultima = "";
+    causa.addEventListener("input", () => {
+      if (causa.dataset.abrindo !== "1") { ultima = ""; ajuda.textContent = ""; }
+    });
     const ajuda = document.createElement("small"); ajuda.className = "aviso-auto"; causa.closest("label").append(ajuda);
     const sugerir = () => {
       const forma = val("como"), local = val("local");
@@ -96,7 +103,7 @@
       const ehV = cod[0] === "V", n = Number(cod.slice(1));
       box(papel).hidden = !(ehV && n >= 10 && n <= 86); if (box(papel).hidden) papel.value = "";
       let sug = "", txt = "";
-      if (forma === "Outro") { txt = "A revisar: descreva como ocorreu em “Descrição do caso”. A VISAT atribui o código na revisão."; }
+      if (forma === "Outro") { txt = "Informe o CID da causa e descreva como ocorreu o acidente nas observações."; }
       else if (linha) {
         let q, nota = "";
         if (ehV) { const tr = local === "Via pública" ? true : (local && local !== "Ignorado" ? false : null);
@@ -105,12 +112,14 @@
           if (q === "9") nota = " · local não especificado, a conferir"; }
         sug = `${cod}.${q}`; txt = `Código sugerido pela forma, pelo detalhe e pelo local${nota}. Pode ser corrigido.`;
       }
-      ajuda.textContent = txt;
       const atual = causa.value.trim();
-      if (sug && (!atual || atual === ultima || atual.startsWith(ultima + " "))) {
-        causa.value = sug; causa.dispatchEvent(new Event("change", { bubbles: true }));
+      const automatico = ultima && (atual === ultima || atual.startsWith(ultima + " "));
+      ajuda.textContent = !atual || automatico || forma === "Outro" ? txt : "";
+      if ((!atual && sug) || automatico) {
+        ultima = sug;
+        causa.value = sug;
+        causa.dispatchEvent(new Event("change", { bubbles: true }));
       }
-      ultima = sug || ultima;
     };
     sugerir();
     form.addEventListener("change", e => { if (["como", "como_detalhe", "papel", "local", "tipo_local"].includes(e.target.name)) sugerir(); });
@@ -178,6 +187,9 @@
     }
     const regional = await RECEITA.porCnpj(d).catch(() => null);
     if (regional || !atual()) return regional;
+    const prioridade = await window.visatCadastroPrioritario?.(d);
+    if (!atual()) return null;
+    if (prioridade?.cp) return cadastroEmpresa(d, { ...prioridade, c: d }, atual);
     const emp = await base("empresas-visat");
     const e = emp?.find(x => x[0] === d);
     if (e) return { nome: e[2] || e[1], cnae: e[7], logr: e[8], num: e[9], bairro: e[11],
@@ -292,7 +304,8 @@
     set("nome_empresa", r.nome);
     const muns = await base("municipios");
     if (!continua()) return;
-    const m = muns && muns.find(x => V.soDigitos(x[0]) && x[2] === r.uf && x[1].normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase() === String(r.mun || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase());
+    const municipioCadastro = r.uf === "SC" && /^BALNEARIO DE PICARRAS$/i.test(r.mun) ? "Balneário Piçarras" : r.mun;
+    const m = muns && muns.find(x => V.soDigitos(x[0]) && x[2] === r.uf && x[1].normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase() === String(municipioCadastro || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase());
     cadastroAplicado = d;
     // Uma consulta de CNPJ pode terminar depois que o usuário já corrigiu o local de trabalho.
     if (enderecoInicial === edicaoEndereco) {
@@ -606,17 +619,25 @@
   }
 
   // 3. Coerência da ficha (decisões VISAT)
-  const anos = (de, ate) => { if (!de || !ate) return null; const a = new Date(de + "T00:00"), b = new Date(ate + "T00:00");
-    let n = b.getFullYear() - a.getFullYear(); if (b < new Date(b.getFullYear(), a.getMonth(), a.getDate())) n--; return n; };
-  const emAnos = (n, u) => ({ Hora: n / 8760, Dia: n / 365.25, "Mês": n / 12, Ano: n })[u];
+  // Compare na unidade informada, sem descartar os meses e dias após o último aniversário.
+  function limitesTempo(de, ate) {
+    if (!de || !ate || de >= ate) return null;
+    const a = new Date(de + "T00:00Z"), b = new Date(ate + "T00:00Z");
+    const dias = (b - a) / 86400000;
+    let meses = 12 * (b.getUTCFullYear() - a.getUTCFullYear()) + b.getUTCMonth() - a.getUTCMonth();
+    const fimMes = new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + 1, 0)).getUTCDate();
+    if (b.getUTCDate() < Math.min(a.getUTCDate(), fimMes)) meses--;
+    return { Hora: dias * 24, Dia: dias, "Mês": meses, Ano: meses / 12 };
+  }
   window.VisatCoerencia = {
     // Bloqueantes: tempo de exposição (agente ou tabaco) maior que a idade da pessoa
     erros() {
-      const e = [], ref = val("dt_evento") || val("dt_notificacao"), idade = anos(val("dt_nascimento"), ref);
-      if (idade === null) return e;
+      const e = [], limites = limitesTempo(val("dt_nascimento"), val("dt_evento") || val("dt_notificacao"));
+      if (!limites) return e;
       [["tempo_exp", "Tempo de exposição ao agente de risco"], ["tempo_fumo", "Tempo de exposição ao tabaco"], ["tempo_ocup", "Tempo de trabalho na ocupação"]].forEach(([n, r]) => {
         const c = campo(n); if (!c || c.closest("[hidden]") || !c.value) return;
-        const t = emAnos(Number(c.value), val(n + "_un")); if (t !== undefined && t > idade + 1e-9) e.push({ campo: c, texto: `${r} ultrapassa a idade da pessoa. Confira o valor e a unidade.` });
+        const limite = limites[val(n + "_un")];
+        if (limite !== undefined && Number(c.value) > limite) e.push({ campo: c, texto: `${r} ultrapassa a idade da pessoa. Confira o valor e a unidade.` });
       });
       return e;
     },

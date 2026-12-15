@@ -108,7 +108,12 @@
     }
   }
   const nomeEmpresa = 'Empresa ou empregador';
-  const trabalho = 'Trabalho da pessoa notificada';
+  // Os rótulos abreviados da empresa não devem alterar os campos de residência.
+  const chavesEmpresa = new Map([
+    ['Nome da empresa ou empregador', nomeEmpresa], ['CNPJ ou CPF', 'CNPJ ou CPF empregador'],
+    ['CEP', 'CEP da empresa'], ['Bairro', 'Bairro empresa'], ['Logradouro', 'Endereço empresa'],
+    ['UF', 'UF empresa'], ['Código IBGE (SINAN)', 'Código IBGE empresa']
+  ]);
   const atendimento = 'Atendimento, lesão e evolução';
   const ordemEmpresaExtensa = ['Empresa ou empregador','CNPJ ou CPF empregador','Empregador terceirizado?',
     'Atividade econômica (CNAE)','CEP da empresa','Endereço empresa','Número','Bairro empresa',
@@ -129,26 +134,24 @@
     // Ficha de material biológico: exames da pessoa acidentada e da pessoa-fonte no quadro do modelo aprovado
     const EXAMES = { 'Anti-HIV': 'AntiHIV', 'HBsAg': 'HBsAg', 'Anti-HBs': 'AntiHBs', 'Anti-HBc': 'AntiHBc', 'Anti-HCV': 'AntiHCV' };
     const BIO = 'Pessoa-fonte, exames e conduta';
-    if (secoesFicha.some(([t]) => t === 'Exames do acidentado (data zero)')) {
-      const exames = [];
-      for (const [t, itens] of secoesFicha) {
-        if (t === 'Exames do acidentado (data zero)') itens.forEach(([n, v]) => EXAMES[n] && v && exames.push({ id: 'sor' + EXAMES[n], chave: n, rotulo: n, valor: v }));
-        if (t === BIO) itens.forEach(([n, v]) => { if (!v) return;
-          if (EXAMES[n]) exames.push({ id: 'fonte' + EXAMES[n], chave: n, rotulo: n, valor: v });
-          else if (/^Pessoa-fonte conhecida/i.test(n)) exames.push({ id: 'fonte', chave: n, rotulo: n, valor: v }); });
-      }
-      secoesFicha = secoesFicha.filter(([t]) => t !== 'Exames do acidentado (data zero)').map(([t, itens]) => t === BIO ? [t, itens.filter(([n]) => !EXAMES[n] && !/^Pessoa-fonte conhecida/i.test(n)), exames] : [t, itens]);
-    }
-    for (const [original, itens, extras] of secoesFicha) {
-      if (extras && extras.length) { if (!secoes.has(original)) secoes.set(original, []); secoes.get(original).push(...extras); }
-      let secao = mapaV2[original] || nomesSecoes[original] || original;
+    for (const [original, itens] of secoesFicha) {
+      // A coleta omite seções vazias. Cada coluna do quadro pode ser a única preenchida.
+      const acidentado = original === 'Exames do acidentado (data zero)';
+      let secao = acidentado ? BIO : mapaV2[original] || nomesSecoes[original] || original;
       if (acidente && original === 'Fechamento') secao = atendimento;
       for (const [nome, valor] of itens) {
         if (!valor) continue;
+        if (secao === BIO && (EXAMES[nome] || /^Pessoa-fonte conhecida/i.test(nome))) {
+          const id = EXAMES[nome] ? (acidentado ? 'sor' : 'fonte') + EXAMES[nome] : 'fonte';
+          if (!secoes.has(BIO)) secoes.set(BIO, []);
+          secoes.get(BIO).push({ id, chave: nome, rotulo: nome, valor });
+          continue;
+        }
         // Rótulo da v2 → chave da ficha aprovada (pelo rótulo curto ou pelo extenso)
         let chave = nome;
         for (const [s, campos] of Object.entries(modelos)) for (const [curto, longo] of campos)
           if (normalizar(longo || curto) === normalizar(nome) || normalizar(curto) === normalizar(nome)) chave = curto;
+        if (secao === nomeEmpresa && chavesEmpresa.has(nome)) chave = chavesEmpresa.get(nome);
         let destino = secao;
         if (acidente && posicoes.get(atendimento).has(chave)) destino = atendimento;
         if (/^Descri/i.test(nome)) destino = 'Informações complementares';
@@ -163,7 +166,8 @@
           const suf = { 'Dados da notificação': ['notificação', 'de notificação'], 'Residência': ['residência', 'de residência'], 'Circunstâncias do acidente': ['ocorrência', 'de ocorrência'],
             [atendimento]: ['atendimento', 'de atendimento'], [nomeEmpresa]: ['empresa', 'da empresa'] }[destino];
           if (suf) { pôr(`Município / UF ${suf[0]}`, `Município ${suf[1]}`, m[1]); pôr(`UF ${suf[0]}`, `UF ${suf[1]}`, m[2]);
-            pôr('Código IBGE', `Código IBGE do município ${suf[1]}`, m[3]); continue; }
+            const ibge = 'Código IBGE ' + suf[0];
+            pôr(posicoes.get(destino)?.has(ibge) ? ibge : 'Código IBGE', `Código IBGE do município ${suf[1]}`, m[3]); continue; }
         }
         if (/^c[óo]digo ibge/i.test(nome) && secoes.get(destino).some(c => /^Código IBGE/.test(c.rotulo))) continue;
         pôr(chave, rotulo, v);

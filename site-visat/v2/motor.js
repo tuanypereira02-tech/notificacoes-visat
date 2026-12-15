@@ -57,12 +57,12 @@
 
   function montarCampo(c) {
     if (c.tipo === "nada" || (c.fichas && !c.fichas.includes(chave))) return null;
-    const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep, "data-caixa-alta": c.caixaAlta, "data-tel": c.tel, "data-causas": c.causas, placeholder: c.placeholder, readonly: c.somenteLeitura, "data-somente-tela": c.somenteTela, autocomplete: "off" };
+    const attrs = { name: c.nome, required: c.obrig && !c.oculto, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep, "data-caixa-alta": c.caixaAlta, "data-tel": c.tel, "data-causas": c.causas, placeholder: c.placeholder, readonly: c.somenteLeitura, "data-somente-tela": c.somenteTela, autocomplete: "off" };
     let controle;
     switch (c.tipo) {
       case "data": controle = el("input", { ...attrs, type: "date" }); if (c.hoje) controle.value = hojeLocal(); break;
       case "hora": controle = el("input", { ...attrs, type: "time" }); break;
-      case "num": controle = el("input", { ...attrs, type: "number", min: 0 }); break;
+      case "num": controle = el("input", { ...attrs, type: "number", min: c.nome === "quantos" ? 1 : 0 }); break;
       case "area": controle = el("textarea", { ...attrs, rows: 3 }); break;
       case "idade": controle = el("output", { name: c.nome, class: "calc" }, "—"); break;
       case "sel":
@@ -267,6 +267,13 @@
   // ---------------- Condicionais ----------------
   function valor(nome) { const c = form.elements[nome]; return c ? (c.value || "") : ""; }
   form.addEventListener("change", e => { const o = e.target.dataset.outro; if (o) { const t = form.elements[o + "__outro"]; t.hidden = !e.target.checked; if (!e.target.checked) t.value = ""; } });
+  // “Nenhum” exclui outras condutas. Vale sempre a última escolha antes de atualizar os campos dependentes.
+  form.addEventListener("change", ({ target }) => {
+    if (target.name !== "conduta" || target.type !== "checkbox" || !target.checked) return;
+    for (const item of form.querySelectorAll('input[name="conduta"]:checked')) {
+      if (item !== target && (item.value === "Nenhum" || target.value === "Nenhum")) item.checked = false;
+    }
+  });
   if (form.elements.expos_vida) {
     const exposicao = form.elements.expos_vida;
     const agentes = form.querySelectorAll('input[name="expos_cancer"]');
@@ -285,9 +292,30 @@
       if (b.dataset.se) { const [n, v] = b.dataset.se.split("="); mostra = valor(n) === v; }
       if (b.dataset.seInicio) { const [n, v] = b.dataset.seInicio.split("="); mostra = valor(n).startsWith(v); }
       if (b.dataset.seEm) { const [n, v] = b.dataset.seEm.split("="); mostra = v.split("|").includes(valor(n)); }
-      if (b.hidden !== !mostra && !mostra) // campo que some perde o valor: resposta oculta não vai para a ficha
-        b.querySelectorAll("input,select,textarea").forEach(x => { if (x.type === "radio" || x.type === "checkbox") x.checked = false; else x.value = ""; });
+      if (b.hidden === !mostra) return;
       b.hidden = !mostra;
+      if (mostra) {
+        // Ao reabrir um campo de tempo, restaurar o padrão sem reaproveitar a duração anterior.
+        const unidade = b.querySelector("select[data-unidade]");
+        if (unidade && !unidade.value && unidade.querySelector('option[value="Ano"]')) {
+          unidade.value = "Ano";
+          b.querySelector(".tempo input").dispatchEvent(new Event("input"));
+        }
+        return;
+      }
+      for (const x of b.querySelectorAll("input,select,textarea")) {
+        if (x.type === "radio" || x.type === "checkbox") x.checked = false;
+        else x.value = "";
+        marcar(x, "");
+        delete x.dataset.codigo;
+        for (const nome of [x.dataset.alvo, x.dataset.uf]) {
+          if (nome && form.elements[nome]) form.elements[nome].value = "";
+        }
+        if (x.dataset.base) {
+          x.dispatchEvent(new Event("visat:fechar-sugestoes"));
+          x.dispatchEvent(new Event("input"));
+        }
+      }
     });
   }
   // Distribui os campos visíveis respeitando os grupos que devem ficar juntos.
@@ -361,15 +389,18 @@
 
   // ---------------- Idade ----------------
   function idade() {
-    const ref = valor("dt_evento") || valor("dt_notificacao");
-    const i = V.idadeEmAnos(valor("dt_nascimento"), ref);
+    // O rótulo pede a idade de hoje. A comparação das durações usa a data do evento.
+    const nasc = form.elements.dt_nascimento;
+    const i = nasc?.value && !erroData(nasc) ? V.idadeEmAnos(nasc.value) : null;
     if (form.elements.idade) form.elements.idade.value = i === null ? "—" : i + (i === 1 ? " Ano" : " Anos");
   }
-  form.addEventListener("change", e => { if (["dt_nascimento", "dt_evento", "dt_notificacao"].includes(e.target.name)) idade(); });
+  form.elements.dt_nascimento?.addEventListener("input", idade);
 
   // O clique no rótulo precede a ativação nativa do botão de escolha única.
   function desmarcarOpcao(e, opcao) {
     if (!opcao?.checked || opcao.disabled) return;
+    // Na ficha de óbito, a evolução já vem definida e é a única opção.
+    if (opcao.defaultChecked && form.elements[opcao.name] === opcao) return;
     e.preventDefault();
     opcao.focus({preventScroll:true});
     opcao.checked = false;
@@ -431,34 +462,78 @@
       return [...porCodigo.values()];
     });
   }
+  const cidadeDoCnes = c => c.name === "unidade" ? form.elements.mun_notif : form.elements.mun_atend;
+  // O nome digitado à mão só identifica o município se não houver homônimos.
+  function municipioManual(texto) {
+    const codigo = texto.match(/^(\d{6})\d?$/)?.[1];
+    if (codigo) return BASES.municipios?.find(([id]) => id === codigo);
+    if (!texto) return;
+    const [, nome, uf] = texto.match(/^(.+?)(?:\s*[-–/]\s*([a-z]{2}))?$/);
+    const cidades = BASES.municipios?.filter(([,n,u]) => normal(n) === nome && (!uf || normal(u) === uf));
+    if (cidades?.length === 1) return cidades[0];
+  }
   function municipioDoServico(campo) {
-    if (campo.name !== "unidade") return "";
-    return form.elements.mun_notif.value.match(/(?:^|\()(\d{6})\d?\)?\s*$/)?.[1] || "";
+    if (campo.dataset.base !== "cnes") return "";
+    const texto = normal(cidadeDoCnes(campo)?.value).trim();
+    return texto.match(/\((\d{6})\d?\)$/)?.[1] || municipioManual(texto)?.[0] || "";
   }
   function compararLocal(municipio, a, b) {
     return municipio ? Number(b === municipio) - Number(a === municipio) : 0;
   }
   const siglaCentro = s => s.replace(/^(centro de saude|posto de saude|unidade basica de saude|ubs)\b/, "cs");
-  const servicoComNome = /\S\s+\((\d{7})\)\s*$/;
+  const codigoCnes = valor => /^\d{7}$/.test(valor.trim()) ? valor.trim() : valor.match(/\S\s+\((\d{7})\)\s*$/)?.[1] || "";
+  const buscaLista = (base, valor) => {
+    const termo = normal(valor).trim();
+    return (base === "cbo" || base === "cnae") && /^[\d.\s-]+$/.test(termo) ? V.soDigitos(termo) : termo;
+  };
   form.querySelectorAll("input[data-base]").forEach(inp => {
     const dl = document.getElementById(inp.getAttribute("list"));
-    const base = inp.dataset.base, ehMunicipio = base === "municipios", notificador = inp.name === "unidade";
+    const base = inp.dataset.base, ehMunicipio = base === "municipios", ehCnes = base === "cnes";
+    const alvo = inp.dataset.alvo && form.elements[inp.dataset.alvo];
     let pares = null, revisao = 0;
-    if (notificador) form.elements.mun_notif.addEventListener("change", () => {
-      revisao++;
-      dl.replaceChildren();
-      inp.dispatchEvent(new Event("visat:fechar-sugestoes"));
-    });
+    function gravarCodigo(codigo) {
+      inp.dataset.codigo = codigo;
+      if (alvo) alvo.value = codigo;
+    }
+    function avisoLista(texto) {
+      const lab = inp.closest("label");
+      let aviso = lab.querySelector(".aviso-lista");
+      if (!texto) { aviso?.remove(); return; }
+      if (!aviso) { aviso = el("small",{class:"aviso-auto aviso-lista",role:"status"}); lab.append(aviso); }
+      aviso.textContent = texto;
+    }
+    if (ehCnes) {
+      const cidade = cidadeDoCnes(inp);
+      const chaveCidade = () => municipioDoServico(inp) || normal(cidade.value).trim();
+      let anterior = chaveCidade();
+      cidade.addEventListener("change", async () => {
+        const atual = chaveCidade();
+        if (anterior === atual) return;
+        const pedido = ++revisao, valor = inp.value;
+        anterior = atual;
+        dl.replaceChildren();
+        inp.dispatchEvent(new Event("visat:fechar-sugestoes"));
+        const codigo = codigoCnes(valor);
+        if (!codigo) return;
+        const registro = (pares || await servicos()).find(([id]) => id === codigo);
+        if (pedido !== revisao || inp.value !== valor) return;
+        const municipio = municipioDoServico(inp);
+        if (!atual || (registro && municipio && registro[2] !== municipio)) {
+          inp.value = "";
+          gravarCodigo("");
+          avisoLista("");
+          inp.dispatchEvent(new Event("change", {bubbles:true}));
+        } else if (registro) avisoLista("");
+      });
+    }
     inp.addEventListener("input", async () => {
       const pedido = ++revisao;
       if (base === "cnae") inp.dataset.codigo = inp.value.match(/\((\d{5})\)$/)?.[1] || "";
-      if (notificador && !servicoComNome.test(inp.value)) {
-        inp.dataset.codigo = "";
-        form.elements.cnes.value = "";
-      }
-      let t = normal(inp.dataset.busca || inp.value); delete inp.dataset.busca;
-      if (ehMunicipio || base === "cbo" || base === "cnes") t = t.trim();
-      if (t.length < (ehMunicipio || notificador ? 1 : 2)) { dl.replaceChildren(); return; }
+      if (ehCnes) gravarCodigo(codigoCnes(inp.value));
+      if (inp.name === "mun_ocor" && !inp.value) gravarCodigo("");
+      if (inp.dataset.abrindo !== "1") avisoLista("");
+      let t = buscaLista(base, inp.dataset.busca || inp.value); delete inp.dataset.busca;
+      if (t.length < (ehMunicipio || ehCnes ? 1 : 2)) { dl.replaceChildren(); return; }
       if (!pares) {
         const dados = base === "cnes" ? await servicos() : await carregar(base);
         if (!dados) return;
@@ -469,17 +544,18 @@
       const inicio = t.replace(/\s+/g, " ");
       if (base === "cnes") t = siglaCentro(t);
       // Busca pelo início das palavras (ex.: "ner" → NEREU RAMOS)
-      const termos = t.split(/\s+/).filter(Boolean);
+      const termos = t.split(/[^a-z0-9]+/).filter(Boolean);
+      if (!termos.length) { dl.replaceChildren(); return; }
       const casa = d => {
         const nome = normal(d), p = nome.split(/[^a-z0-9]+/);
         if (base === "cnes" && siglaCentro(nome) !== nome) p.push("cs");
         return termos.every(x => p.some(w => w.startsWith(x)));
       };
       // Dentro do município, o início do nome vem antes de palavras no meio dele.
-      const prefixo = base === "cbo" || ehMunicipio || notificador ? inicio : "";
+      const prefixo = base === "cbo" || ehMunicipio || ehCnes ? inicio : "";
       const prioridade = nome => prefixo && normal(nome).startsWith(prefixo) ? 1 : 0;
       const compativel = codigo => inp.visatCnaes?.has(codigo) ? 1 : 0;
-      const porCnes = notificador && /^\d+$/.test(t);
+      const porCnes = ehCnes && /^\d+$/.test(t);
       const achados = pares.filter(([c, d]) => c.startsWith(t) || (!porCnes && casa(d)))
         .sort(([ca, a, ma], [cb, b, mb]) =>
           compararLocal(municipio, ma, mb) || compativel(cb) - compativel(ca) ||
@@ -488,16 +564,48 @@
         .slice(0, prefixo.length >= 4 ? 100 : 30);
       dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
     });
-    inp.addEventListener("change", () => {
-      const m = inp.value.match(notificador ? servicoComNome : /\((\d+)\)\s*$/);
-      inp.dataset.codigo = m ? m[1] : "";
-      if ((m || notificador) && inp.dataset.alvo && form.elements[inp.dataset.alvo]) form.elements[inp.dataset.alvo].value = inp.dataset.codigo;
+    inp.addEventListener("change", async () => {
+      const valor = inp.value, pedido = revisao;
+      avisoLista("");
+      if (ehCnes) {
+        const codigo = codigoCnes(valor);
+        gravarCodigo(codigo);
+        if (!codigo) return;
+        const registro = (pares || await servicos()).find(([id]) => id === codigo);
+        if (pedido !== revisao || inp.value !== valor) return;
+        if (!registro) { avisoLista("CNES ausente da lista local. Confira o código informado."); return; }
+        inp.value = registro[1] + " (" + codigo + ")";
+        const municipio = municipioDoServico(inp);
+        if (municipio && registro[2] !== municipio) avisoLista("Este serviço pertence a outro município. Confira a seleção.");
+        return;
+      }
+      const m = valor.match(/\((\d+)\)\s*$/);
+      gravarCodigo(m ? m[1] : "");
       if (m && inp.dataset.uf && form.elements[inp.dataset.uf]) { const uf = inp.value.match(/–\s*([A-Z]{2})\s*\(/); if (uf) form.elements[inp.dataset.uf].value = uf[1]; }
+      if (m || !valor.trim()) return;
+      const termo = buscaLista(base, valor);
+      if (ehMunicipio && inp.name !== "mun_emp") {
+        if (!BASES.municipios) await carregar(base);
+        if (pedido !== revisao || inp.value !== valor || !BASES.municipios) return;
+        const cidade = municipioManual(termo);
+        if (!cidade) { avisoLista("Confira o município e a UF ou selecione uma opção da lista."); return; }
+        gravarCodigo(cidade[0]);
+        if (inp.dataset.uf) form.elements[inp.dataset.uf].value = cidade[2];
+      } else if (base === "cbo" && /^\d{6}$/.test(termo)) {
+        const ocupacoes = pares || (await carregar(base))?.ocupacoes;
+        if (pedido !== revisao || inp.value !== valor || !ocupacoes) return;
+        const ocupacao = ocupacoes.find(([id]) => id === termo);
+        if (!ocupacao) { avisoLista("CBO ausente da lista local. Confira o código informado."); return; }
+        inp.value = ocupacao[1] + " (" + termo + ")";
+        gravarCodigo(termo);
+      }
     });
   });
 
   // ---------------- CID-10 (tabela DATASUS e base LDRT/CELK da VISAT) ----------------
   const faixa = (cod, ini, fim) => { const c = cod.replace(".", ""); return c.slice(0, ini.length) >= ini && c.slice(0, fim.length) <= fim; };
+  // Aceita a subcategoria com ou sem ponto, sem descartar dígitos a mais.
+  const normalizarCid = texto => texto.trim().replace(/^([a-z]\d{2})(\d)(?=\s|$)/i, "$1.$2");
   async function listaCid(tipo) {
     if (tipo === "causa" || tipo === "lesao") { const b = await carregar("cidat"); return b ? b[tipo].map(([c, d]) => ({ c, d })) : []; }
     const b = await carregar("ciddrt"); if (!b) return [];
@@ -507,28 +615,30 @@
   async function checarCid(inp) {
     const tipo = inp.dataset.cid, info = document.getElementById("info-" + inp.name);
     const valorInicial = inp.value;
-    const cod = (valorInicial.match(/^[A-Za-z]\d{2}(\.\d)?/) || [""])[0].toUpperCase();
+    const texto = normalizarCid(valorInicial);
+    const cod = texto.match(/^[a-z]\d{2}(?:\.\d)?(?=\s|$)/i)?.[0].toUpperCase();
     info.textContent = ""; inp.dataset.cidOk = "";
     if (!cod) return;
     const lista = await listaCid(tipo);
     if (inp.value !== valorInicial) return;
     const r = lista.find(x => x.c === cod);
-    const completar = d => { if (d && !inp.value.toUpperCase().startsWith(cod + " ")) inp.value = `${cod} ${d}`; };
+    inp.value = r ? cod + " " + r.d : cod + texto.slice(cod.length);
     if (tipo === "causa" || tipo === "lesao") {
       inp.dataset.cidOk = r ? "1" : "";
-      if (r) completar(r.d);
       info.textContent = r ? "" : "Código não encontrado na CID-10 para este campo.";
       return;
     }
-    if (tipo === "livre") { inp.dataset.cidOk = "1"; if (r) completar(r.d); info.textContent = ""; return; }
-    const b = BASES.ciddrt, faixas = b.fichas[tipo].faixas;
+    if (tipo === "livre") { inp.dataset.cidOk = "1"; return; }
+    const b = BASES.ciddrt, faixas = b?.fichas[tipo]?.faixas;
+    if (!faixas) { info.textContent = "Lista de CID indisponível. Tente novamente."; return; }
     const noEscopo = faixas.some(([i, f]) => faixa(cod, i, f));
     if (!noEscopo) { info.textContent = `CID fora do escopo desta ficha (${faixas.map(f => f[0] === f[1] ? f[0] : f.join("–")).join(", ")}).`; return; }
-    inp.dataset.cidOk = "1"; if (r) completar(r.d);
-    if (r && r.l) {
+    inp.dataset.cidOk = "1";
+    if (!r) { info.textContent = "Código ausente da lista local. Confira o CID informado."; return; }
+    if (r.l) {
       const ag = (r.a || []).map(i => b.agentes[i]).slice(0, 3).join("; ");
       info.textContent = `Consta da LDRT (cap. ${r.cap}, p. ${r.p})${ag ? " · Agentes: " + ag : ""}`;
-    } else info.textContent = `${r ? r.d + " · " : ""}Atenção: CID do escopo, mas fora da LDRT.`;
+    } else info.textContent = r.d + " · Atenção: CID do escopo, mas fora da LDRT.";
   }
   const checarEMarcar = async inp => { await checarCid(inp); marcar(inp, erroDoCampo(inp)); };
   form.querySelectorAll("input[data-cid]").forEach(inp => {
@@ -540,10 +650,10 @@
         info.textContent = "";
         inp.dataset.cidOk = "";
       }
-      const t = normal(inp.value.trim());
+      const t = normal(normalizarCid(inp.value));
       if (t.length < 2) { dl.replaceChildren(); return; }
       const lista = await listaCid(inp.dataset.cid);
-      if (inp.dataset.listaCompleta === "1" || t !== normal(inp.value.trim())) return;
+      if (inp.dataset.listaCompleta === "1" || t !== normal(normalizarCid(inp.value))) return;
       const porCodigo = /^[a-z]\d/.test(t);
       const achados = lista.filter(x => normal(x.c).startsWith(t) || normal(x.d).includes(t))
         .sort((a, b) => (porCodigo ? Number(normal(b.c).startsWith(t)) - Number(normal(a.c).startsWith(t)) : 0)
@@ -561,20 +671,44 @@
 
   // ---------------- Máscaras e validação ----------------
   function mascarar(c) {
-    const d = V.soDigitos(c.value), r = c.dataset.regra || (c.dataset.cep ? "cep" : "");
-    if (r === "cpf" || (r === "cpfcnpj" && d.length === 11)) c.value = d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
-    else if ((r === "cpfcnpj" || r === "cnpj" || (r === "documento" && /^[0-9.\s/\-]+$/.test(c.value) && V.cnpjValido(d))) && d.length === 14) c.value = d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
-    else if (r === "cep" && d.length === 8) c.value = d.replace(/(\d{5})(\d{3})$/, "$1-$2");
+    const r = c.dataset.regra || (c.dataset.cep ? "cep" : "");
+    if (!["cpf","cpfcnpj","cnpj","documento","cep"].includes(r)) return;
+    // Preserve entradas inválidas para que possam ser corrigidas, sem descartar caracteres.
+    const v = c.value.trim(), d = V.soDigitos(v);
+    if (r === "cep" && /^\d{5}-?\d{3}$/.test(v)) c.value = d.replace(/(\d{5})(\d{3})$/, "$1-$2");
+    else if ((r === "cpf" || r === "cpfcnpj" || r === "documento") && /^[\d.\s-]+$/.test(v) && d.length === 11)
+      c.value = d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+    else if (["cpfcnpj","cnpj","documento"].includes(r) && V.cnpjValido(v))
+      c.value = v.toUpperCase().replace(/[.\s/\-]/g, "").replace(/^(.{2})(.{3})(.{3})(.{4})(\d{2})$/, "$1.$2.$3/$4-$5");
   }
   function erroDoCampo(c) {
     if (c.closest("[hidden]") || c.type === "radio" || c.type === "checkbox") return "";
+    if (c.validity.badInput) return c.type === "date" ? "Confira a data informada." : c.type === "time" ? "Confira a hora informada." : "Informe um número válido.";
+    // O usuário corrige o serviço no campo visível, não no código auxiliar.
+    if (c.name === "cnes") return "";
+    if (c.name === "pais" && valor("pais_res") === "Outro país") {
+      if (!c.value.trim()) return "Informe o país de residência.";
+      if (normal(c.value.trim()) === "brasil") return "Selecione Brasil em País residência.";
+    }
     if (c.required && !c.value.trim()) return "Campo obrigatório.";
+    if (c.dataset.base === "cnes" && c.value.trim() && !codigoCnes(c.value) &&
+        (c.name === "unidade" || /^[\d.\s-]+$/.test(c.value))) {
+      return "Selecione o serviço na lista ou informe os 7 dígitos do CNES.";
+    }
     if (c.type === "date" && c.value) return erroData(c);
-    const regra = V.regras[c.dataset.regra]; if (regra && c.value) { const r = regra(c.value.trim()); if (r !== true) return r; }
+    if (c.type === "number" && c.value) {
+      if (c.validity.rangeUnderflow) return "O valor mínimo é " + c.min + ".";
+      if (c.name === "quantos" && !Number.isInteger(c.valueAsNumber)) return "Informe uma quantidade inteira de trabalhadores.";
+      const unidade = c.closest(".tempo")?.querySelector("select");
+      if (unidade && !unidade.value) return "Selecione a unidade de tempo.";
+    }
+    const regra = V.regras[c.dataset.regra || (c.dataset.cep ? "cep" : "")]; if (regra && c.value) { const r = regra(c.value.trim()); if (r !== true) return r; }
     if (c.dataset.cid && c.value && !c.dataset.cidOk) return "CID inválido ou fora do escopo desta ficha.";
     return "";
   }
   function marcar(c, msg) {
+    // O número e a unidade compartilham o rótulo. Só o número recebe a validação do par.
+    if (c.hasAttribute("data-unidade")) return;
     c.classList.toggle("invalido", !!msg);
     const lab = c.closest("label"); if (!lab) return;
     let m = lab.querySelector(".msg-campo");
@@ -587,10 +721,14 @@
 
   form.querySelectorAll('input[type=date]').forEach(d => { d.min = "1900-01-01"; d.max = hojeLocal(); });
   function erroData(c) {
-    if (c.value < c.min || c.value > c.max) return "Informe uma data entre 01/01/1900 e hoje.";
-    const evento = valor("dt_evento");
+    if (c.validity.rangeUnderflow || c.validity.rangeOverflow) return "Informe uma data entre 01/01/1900 e hoje.";
+    const evento = valor("dt_evento"), nascimento = valor("dt_nascimento");
     if (evento && c.name === "dt_nascimento" && c.value >= evento)
       return "A data de nascimento deve ser anterior à data do evento.";
+    if (nascimento && c.name !== "dt_evento" && c.value < nascimento)
+      return "A data não pode ser anterior ao nascimento.";
+    if (evento && c.name === "dt_notificacao" && ["at","obito","biologico"].includes(chave) && c.value < evento)
+      return "A notificação não pode ser anterior ao acidente.";
     if (evento && c.name === "dt_atendimento" && c.value < evento)
       return "O atendimento não pode ser anterior ao acidente.";
     if (evento && c.name === "dt_obito" && c.value < evento)
@@ -599,10 +737,14 @@
   }
 
   form.addEventListener("change", e => {
-    if (e.target.name !== "dt_evento") return;
-    ["dt_nascimento", "dt_atendimento", "dt_obito"].forEach(nome => {
-      const campo = form.elements[nome];
-      if (campo?.value) marcar(campo, erroDoCampo(campo));
+    if (e.target.hasAttribute("data-unidade")) {
+      const numero = e.target.closest(".tempo").querySelector("input");
+      marcar(numero, erroDoCampo(numero));
+    }
+    if (e.target.type !== "date") return;
+    idade();
+    form.querySelectorAll('input[type=date]').forEach(campo => {
+      if (campo.value || campo.classList.contains("invalido")) marcar(campo, erroDoCampo(campo));
     });
   });
 
@@ -657,7 +799,11 @@
         const cs = b.querySelectorAll("input:not([type=radio]):not([type=checkbox]),select,textarea,output");
         let v = [...cs].map(c => c.type === "date" && c.value ? c.value.split("-").reverse().join("/") : c.value).filter(x => x && x !== "—").join(" ");
         const un = b.querySelector("[data-unidade]");
-        if (un && un.value) { const n = Number(b.querySelector(".tempo input").value); v = n ? `${n} ${plural(un.value, n)}` : ""; }
+        if (un && un.value) {
+          const valorTempo = b.querySelector(".tempo input").value;
+          const n = Number(valorTempo);
+          v = valorTempo === "" ? "" : `${n} ${plural(un.value, n)}`;
+        }
         if (v && b.dataset.grupoPdf) {
           const grupo = b.dataset.grupoPdf;
           if (!gruposPdf.has(grupo)) gruposPdf.set(grupo, []);
@@ -718,7 +864,7 @@
     const b = ev.currentTarget, st = $("#protocolo-texto");
     if (!CFG.urlEnvio) { st.textContent = "Envio indisponível neste endereço. Use o portal da VISAT."; return; }
     b.disabled = true; b.textContent = "Enviando…"; st.textContent = "Enviando a notificação. Aguarde.";
-    const pais = valor("pais").trim(), exterior = !!pais && normal(pais) !== "brasil";
+    const exterior = valor("pais_res") === "Outro país";
     const email = ($("#email-envio").value || "").trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { st.textContent = "Informe um e-mail válido para receber o comprovante."; b.disabled = false; b.textContent = "Enviar à VISAT"; $("#email-envio").focus(); return; }
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
@@ -769,7 +915,7 @@
       const pares = PARES[base](dados);
       return pares.map(([id,nome])=>({texto:nome+" · "+id,valor:nome+" ("+id+")"})).sort(comparar);
     }
-    const dados = await carregar("empresas") || [];
+    const dados = await window.visatEmpresasLista?.() || await carregar("empresas") || [];
     if (["bairro_emp","logr_emp"].includes(c.name)) {
       const mun=normal(form.elements.mun_emp?.value.split(" – ")[0]);
       const uf=form.elements.uf_emp?.value;

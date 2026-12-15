@@ -17,6 +17,8 @@
     var url = /^cnpj-floripa\//.test(arquivo)
       ? (CFG.receita || ((CFG.dados || 'data') + '/cnpj-floripa')).replace(/\/$/, '') + '/' + arquivo.slice(13)
       : (CFG.dados || 'data') + '/' + arquivo;
+    // O cruzamento é gerado na preparação do portal e compartilhado pela ficha original.
+    if (arquivo === 'empresas-regiao.json' && CFG.dados === '../data') url = '../../portal/fichas/data/' + arquivo;
     if (versao) url += (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + encodeURIComponent(versao);
     return fetch(url, { cache: versao ? 'default' : 'no-cache', credentials: 'omit' }).then(function (resposta) {
       if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
@@ -142,18 +144,35 @@
   function carregarBase() {
     if (!baseUnica) {
       baseUnica = Promise.all([
-        visatCarregarJsonApoio('empresas-visat.json', '20261127-cnpj-assets-1'),
-        visatCarregarJsonApoio('cnae-correspondencias.json', '20261117-ibge')
-          .catch(function () { return { subclasses: {} }; })
-      ]).then(function (res) { return preparar(res[0], res[1].subclasses || {}); })
-        .catch(function () {
-          // A base da Receita continua disponível se faltar a lista da VISAT.
-          baseUnica = preparar([], {});
-          return baseUnica;
-        });
+        visatCarregarJsonApoio('empresas-visat.json', '20261127-cnpj-assets-1').catch(() => []),
+        visatCarregarJsonApoio('cnae-correspondencias.json', '20261117-ibge').catch(() => ({})),
+        carregarPrioridade(),
+        visatCarregarJsonApoio('empresas-regiao.json').catch(() => ({}))
+      ]).then(([lista, corr, prioridade, sobreposicoes]) => {
+        // Uma unidade por CNPJ. A ficha específica prevalece sobre a lista histórica da VISAT.
+        const registros = new Map(lista.map(r => [r[0], r]));
+        for (const [cnpj, r] of Object.entries(prioridade.cadastro)) {
+          registros.set(cnpj, [cnpj, r.nf, r.rs, '', r.mu, r.uf, String(r.mf) === '2' ? 'Filial' : String(r.mf) === '1' ? 'Matriz' : '',
+            r.cp, [r.tl, r.l].filter(Boolean).join(' '), r.n, r.co, r.ba, r.cep]);
+        }
+        // Corrigir antes dos filtros impede que um CEP antigo recupere a filial errada.
+        for (const [cnpj, campos] of Object.entries(sobreposicoes || {})) {
+          const r = registros.get(cnpj);
+          if (!r || !Array.isArray(campos)) continue;
+          const [bairro, ibge, tipo, cnae, cep, rua, numero] = campos;
+          if (!MUNICIPIOS[ibge]) continue;
+          registros.set(cnpj, [cnpj, r[1], r[2], r[3], norm(MUNICIPIOS[ibge]), 'SC',
+            String(tipo) === '2' ? 'Filial' : 'Matriz', cnae, rua, numero, '', bairro, cep]);
+        }
+        const linhas = [...registros.values()];
+        const dados = preparar(linhas, corr.subclasses || {});
+        dados.linhas = linhas;
+        return dados;
+      });
     }
     return baseUnica;
   }
+  window.visatEmpresasLista = async () => (await carregarBase()).linhas;
   // Registro de origem: [cnpj, fantasia, razão, -, município, UF, Matriz/Filial, CNAE, logradouro, número, complemento, bairro, CEP, divergente]
   function preparar(lista, corr) {
     // Map preserva a ordem de inserção (objeto ordenaria chaves numéricas, como os códigos CNAE).
@@ -162,16 +181,17 @@
     var regs = lista.map(function (x) {
       return [String(x[0]), x[1] && x[1] !== x[2] ? x[1] : '', x[2] || x[1] || '', idx(cnaes, String(x[7] || '')), [],
         digitos(x[12]), idx(bairros, x[11] || ''), idx(logs, x[8] || ''), x[9] || '', x[10] || '',
-        /filial/i.test(x[6]) ? 2 : 1, '', idx(muns, (x[4] || '') + '|' + (x[5] || ''))];
+        /filial/i.test(x[6]) ? 2 : /matriz/i.test(x[6]) ? 1 : 0, '', idx(muns, (x[4] || '') + '|' + (x[5] || ''))];
     });
     var d = { registros: regs, cnaes: Array.from(cnaes.keys()), bairros: Array.from(bairros.keys()), logradouros: Array.from(logs.keys()),
       municipios: Array.from(muns.keys()).map(function (m) { return m.split('|'); }),
       situacoes: { A: 'Ativa', S: 'Suspensa', I: 'Inapta', B: 'Baixada', N: 'Nula' } };
+    d.correspondencias = corr;
     d.cnaeSinan = d.cnaes.map(function (sub) { return ((corr[sub.padStart(7, '0')] || {}).codigos) || []; });
     d.nomes = regs.map(function (r) { return norm(r[1] + ' ' + r[2]); });
     d.bairrosN = d.bairros.map(norm);
     d.logsN = d.logradouros.map(norm);
-    d.munsN = d.municipios.map(function (m) { return norm(m[0]); });
+    d.munsN = d.municipios.map(function (m) { return cidadeNormal(m[0]); });
     return d;
   }
   var arquivosReceita = new Map();
@@ -197,14 +217,24 @@
     '4206009': 'Governador Celso Ramos', '4201208': 'Antônio Carlos',
     '4200606': 'Águas Mornas', '4217253': 'São Pedro de Alcântara'
   };
+  const cidadeNormal = v => norm(v).replace(/^BALNEARIO DE PICARRAS$/, 'BALNEARIO PICARRAS');
   const regiao = new Map(Object.values(MUNICIPIOS).map(nome => [norm(nome), nome]));
 
-  function regional(r) {
-    return norm(r.uf) === 'SC' && regiao.has(norm(r.mu)) && (!window.visatCnpjValido || window.visatCnpjValido(r.c));
+  function proximidade(item) {
+    if (norm(item.uf) !== 'SC') return 3;
+    const cidade = norm(item.mu);
+    return cidade === 'FLORIANOPOLIS' ? 0 : regiao.has(cidade) ? 1 : 2;
   }
   function atendeEndereco(r, f) {
-    return (!f.cnpj || r.c.startsWith(f.cnpj)) && (!f.uf || norm(r.uf) === f.uf) &&
-      (!f.mun || norm(r.mu) === f.mun) && (!f.bairro || norm(r.ba).includes(f.bairro));
+    if (f.cnpj && !r.c.startsWith(f.cnpj) || f.uf && norm(r.uf) !== f.uf ||
+        f.mun && cidadeNormal(r.mu) !== cidadeNormal(f.mun) || f.bairro && !norm(r.ba).includes(f.bairro) ||
+        f.cep && !digitos(r.cep).startsWith(f.cep) || f.num && norm(r.n) !== f.num) return false;
+    if (f.end && !f.end.every(p => norm(r.l).includes(p))) return false;
+    if (!f.cnae) return true;
+    const sub = String(r.cp || '').padStart(7, '0');
+    if (f.cnae.startsWith('T:') && !f.classes) return true;
+    if (f.cnae.length === 7 && !f.classes) return sub === f.cnae;
+    return (f.corr?.[sub]?.codigos || []).some(c => f.classes ? f.classes[c] : c === f.cnae);
   }
   function doBloco(row) {
     const [c, rs, nf, ba, ibge, mf, cp, cep, l, n] = row;
@@ -236,10 +266,12 @@
     const indice = await carregarReceita('indice.json').catch(() => null);
     const arquivo = indice?.formato === 3 && arquivoCnpj(indice, cnpj);
     if (arquivo) {
-      const registros = await carregarReceita(arquivo, indice.gerado_em);
+      const registros = await carregarReceita(arquivo, indice.gerado_em).catch(() => []);
       const linha = registros[inicioCnpj(registros, cnpj)];
       if (linha?.[0] === cnpj) return doBloco(linha);
     }
+    const prioritario = await window.visatCadastroPrioritario(cnpj);
+    if (prioritario) return { ...prioritario, c: cnpj };
     // A lista pública da VISAT também tem endereços completos no formato anterior.
     const d = await carregarBase();
     const r = d.registros.find(row => row[0] === cnpj);
@@ -266,11 +298,11 @@
     });
 
     receita.concat(locais).forEach(function (item) {
-      if (regional(item) && !porCnpj.has(item.c)) porCnpj.set(item.c, item);
+      if (!porCnpj.has(item.c) && window.visatCnpjValido(item.c) && atendeEndereco(item, f)) porCnpj.set(item.c, item);
     });
     Object.entries(prioridade.cadastro).forEach(function ([cnpj, r]) {
       const item = { ...r, c: cnpj };
-      if (!regional(item) || !atendeEndereco(item, f)) return;
+      if (porCnpj.has(cnpj) || !window.visatCnpjValido(cnpj) || !atendeEndereco(item, f)) return;
       const nome = norm(r.rs + ' ' + r.nf);
       if (aliases.has(cnpj) || aliases.has(cnpj.slice(0, 8)) || f.nome.every(p => nome.includes(p))) {
         porCnpj.set(cnpj, item);
@@ -284,8 +316,8 @@
     function relevancia(item) {
       const fantasia = norm(item.nf), razao = norm(item.rs);
       if (fantasia === termo || razao === termo) return 0;
-      if (fantasia.includes(termo)) return 1;
-      if (razao.includes(termo)) return 2;
+      if (fantasia.startsWith(termo) || razao.startsWith(termo)) return 1;
+      if (fantasia.includes(termo) || razao.includes(termo)) return 2;
       return 3;
     }
     const peloNome = new Set();
@@ -302,7 +334,8 @@
       }
       var pa = posicao(a), pb = posicao(b);
       return Number(peloNome.has(b.c)) - Number(peloNome.has(a.c)) ||
-        pa[0] - pb[0] || pa[1] - pb[1] || relevancia(a) - relevancia(b) ||
+        pa[0] - pb[0] || pa[1] - pb[1] ||
+        proximidade(a) - proximidade(b) || relevancia(a) - relevancia(b) ||
         Number(String(b.mf) === '1') - Number(String(a.mf) === '1') ||
         a.rs.localeCompare(b.rs, 'pt-BR') || a.c.localeCompare(b.c);
     });
@@ -315,7 +348,13 @@
     [['SED'],'SECRETARIA DE ESTADO DA EDUCACAO','82951328'],
     [['PMSC','POLICIA MILITAR'],'POLICIA MILITAR DO ESTADO DE SANTA CATARINA','83931550'],
     [['UFSC'],'UNIVERSIDADE FEDERAL DE SANTA CATARINA','83899526'],
-    [['HU','EBSERH'],'EMPRESA BRASILEIRA DE SERVICOS HOSPITALARES','15126437','15126437003401']
+    [['BANCO DO BRASIL','BB'],'BANCO DO BRASIL','00000000'],
+    [['CAIXA ECONOMICA','CAIXA ECONOMICA FEDERAL','CEF'],'CAIXA ECONOMICA FEDERAL','00360305'],
+    [['CORREIOS','ECT'],'EMPRESA BRASILEIRA DE CORREIOS E TELEGRAFOS','34028316'],
+    [['PRATIQUE','ACADEMIA PRATIQUE'],'REDE PRATIQUE','08072295'],
+    [['KOERICH','LOJAS KOERICH'],'EUGENIO RAULINO KOERICH','86184074'],
+    [['SAO JOAO','FARMACIAS SAO JOAO','FARMACIA SAO JOAO'],'COMERCIO DE MEDICAMENTOS BRAIR','88212113'],
+    [['HU','HU UFSC','EBSERH'],'EMPRESA BRASILEIRA DE SERVICOS HOSPITALARES','15126437','15126437003401']
   ];
   function orgaoBuscado(termo) { return orgaos.find(orgao => orgao[0].includes(termo)); }
 
@@ -345,15 +384,24 @@
     const conjuntos = await Promise.all([...new Set(palavras)].map(p => candidatosDaPalavra(indice, p)));
     if (!ativa()) return [];
     conjuntos.sort((a, b) => a.size - b.size);
-    const porArquivo = new Map();
+    const porArquivo = new Map(), frequencias = new Map();
     for (const id of conjuntos[0]) {
       if (!conjuntos.every(c => c.has(id)) || filtros.cnpj && !id.startsWith(filtros.cnpj.slice(0, id.length))) continue;
       const arquivo = arquivoCnpj(indice, id);
       if (!arquivo) continue;
       if (!porArquivo.has(arquivo)) porArquivo.set(arquivo, new Set());
-      porArquivo.get(arquivo).add(id.slice(0, 8));
+      const raiz = id.slice(0, 8);
+      porArquivo.get(arquivo).add(raiz);
+      frequencias.set(raiz, (frequencias.get(raiz) || 0) + 1);
     }
-    const arquivos = [...porArquivo.keys()].sort();
+    // O limite de resultados não deve favorecer os menores CNPJs em detrimento das redes.
+    const tamanho = new Map();
+    for (const [nome, raizes] of porArquivo) {
+      let maior = 0;
+      for (const raiz of raizes) maior = Math.max(maior, frequencias.get(raiz));
+      tamanho.set(nome, maior);
+    }
+    const arquivos = [...porArquivo.keys()].sort((a,b) => tamanho.get(b) - tamanho.get(a) || a.localeCompare(b));
     const encontrados = [];
     // Consultar partições independentes em paralelo, sem baixar o índice
     // regional inteiro quando uma palavra ampla já reúne centenas de opções.
@@ -380,23 +428,46 @@
     return encontrados;
   }
 
+  // Todas as filiais de uma raiz estão na mesma partição da base regional.
+  async function porPrefixo(indice, prefixo, f) {
+    const arquivo = arquivoCnpj(indice, prefixo);
+    if (!arquivo) return [];
+    const linhas = await carregarReceita(arquivo, indice.gerado_em);
+    const grupo = [];
+    for (let i = inicioCnpj(linhas, prefixo); i < linhas.length && linhas[i][0].startsWith(prefixo); i++) {
+      const r = doBloco(linhas[i]);
+      if (atendeEndereco(r, f)) grupo.push(r);
+    }
+    return grupo;
+  }
   async function buscarReceita(f, ativa) {
     if (f.mun && !regiao.has(f.mun) || f.uf && f.uf !== 'SC') return [];
     const termo = f.nome.join(' '), orgao = orgaoBuscado(termo);
     const palavras = (orgao ? orgao[1] : termo).split(' ').filter(p => !VAZIAS[p]);
-    if (!palavras.length) return [];
     const indice = await carregarReceita('indice.json');
     if (indice.formato !== 3) throw new Error('Formato do índice regional incompatível.');
-    return ativa() ? buscarPalavras(indice, palavras, f, ativa) : [];
+    if (!ativa()) return [];
+    if (f.cnpj?.length >= 8 || orgao) {
+      const filiais = await porPrefixo(indice, f.cnpj?.length >= 8 ? f.cnpj : orgao[2], f);
+      if (orgao && filiais.some(r => r.c.startsWith(orgao[2]))) return filiais.filter(r => r.c.startsWith(orgao[2]));
+      if (filiais.some(r => correspondeAoNome(r, f.nome))) return filiais;
+    }
+    return palavras.length && ativa() ? buscarPalavras(indice, palavras, f, ativa) : [];
   }
 
   async function buscarEmpregadores(termo, filtros = {}, aoEncontrar, ativa = () => true) {
-    const nome = norm(termo);
+    let nome = norm(termo);
+    const prefeitura = nome.match(/^PREFEITURA(?: MUNICIPAL)?(?: (?:DE )?(.+))?$/);
+    const cidade = prefeitura && (prefeitura[1] || norm(filtros.mun));
+    if (cidade && regiao.has(cidade)) nome = 'MUNICIPIO DE ' + cidade;
     if (nome.length < 3 && !orgaoBuscado(nome)) return { empresas: [], falhaIndice: false };
     const f = { ...filtros, nome: nome.split(' ') };
     let falhaIndice = false;
-    const consultaReceita = buscarReceita(f, ativa).catch(() => { falhaIndice = true; return []; });
-    const [prioridade, d] = await Promise.all([carregarPrioridade(), carregarBase()]);
+    const prepararFiltros = f.cnae ? carregarBase().then(d => { f.corr = d.correspondencias;
+      if (f.cnae.startsWith('T:')) f.classes = classesPorTexto(f.cnae.slice(2));
+    }) : Promise.resolve();
+    const consultaReceita = prepararFiltros.then(() => buscarReceita(f, ativa)).catch(() => { falhaIndice = true; return []; });
+    const [prioridade, d] = await Promise.all([carregarPrioridade(), carregarBase(), prepararFiltros]);
     const locais = filtrar(d, f).map(item => doCadastro(d, d.registros[item.i]));
     // As primeiras opções são selecionáveis enquanto o restante do índice chega.
     if (aoEncontrar) {
@@ -463,7 +534,8 @@
     }
     // Município e número sozinhos não bastam para listar empresas.
     if (!livre && !Object.keys(f).some(function (k) { return k !== 'num' && k !== 'uf' && k !== 'mun' && k !== ignorar; })) return [];
-    var munsOk = usa('mun') ? d.munsN.map(function (m) { return m === f.mun || f.mun.indexOf(m) === 0; }) : null;
+    const municipio = usa('mun') ? cidadeNormal(f.mun) : '';
+    const munsOk = municipio ? d.munsN.map(m => m === municipio) : null;
     for (var i = 0; i < regs.length; i++) {
       var r = regs[i];
       if (munsOk && !munsOk[r[12]] || f.uf && norm(d.municipios[r[12]][1]) !== f.uf) continue;
@@ -497,7 +569,7 @@
   // O visualizador público pesquisa uma cópia nacional dos dados abertos da Receita.
   // Envie somente o nome comercial, após a pessoa acionar a busca ampliada.
   const baseBrasil = 'leorochasf/cnpj-receita';
-  async function buscarNoBrasil(nome, signal) {
+  async function buscarNoBrasil(nome, signal, filtros) {
     const url = new URL('https://datasets-server.huggingface.co/search');
     url.search = new URLSearchParams({
       dataset: baseBrasil, config: 'default', split: 'train', query: nome, length: '30'
@@ -514,9 +586,12 @@
       if (!window.visatCnpjValido(cnpj) || empresas.has(cnpj)) continue;
       const empresa = {c: cnpj, rs: String(row.razao_social || '').trim(),
         nf: String(row.nome_fantasia || '').trim(), mu: String(row.municipio || '').trim(), uf: row.uf};
-      if (correspondeAoNome(empresa, palavras)) empresas.set(cnpj, empresa);
+      if (!correspondeAoNome(empresa, palavras) || !atendeEndereco(empresa, {
+        cnpj: filtros.cnpj, mun: filtros.mun, uf: filtros.uf
+      })) continue;
+      empresas.set(cnpj, empresa);
     }
-    return [...empresas.values()];
+    return [...empresas.values()].sort((a,b) => proximidade(a) - proximidade(b));
   }
 
   /* ---------- painel ---------- */
@@ -595,7 +670,7 @@
       avisoCopia.textContent = '';
       const atual = () => consultaBrasil === control && c.nome.isConnected && c.nome.value.trim() === nome;
       try {
-        const empresas = await buscarNoBrasil(nome, control.signal);
+        const empresas = await buscarNoBrasil(nome, control.signal, lerFiltros(c));
         if (!atual()) return;
         empresasBrasil = empresas;
         limite = MAX_LISTA;
@@ -738,7 +813,17 @@
         const d = await garantirBase();
         if (consulta !== revisao || !campoAtivo) return;
         const res = filtrar(d, f);
-        if (res.length) desenhar(d, res.filter(item => regional(doCadastro(d, d.registros[item.i]))));
+        if (campoAtivo === c.cnpj && f.cnpj?.length >= 8 && !window.Validacoes?.cpfValido(f.cnpj)) {
+          const chave = f.cnpj;
+          const indice = await carregarReceita('indice.json').catch(() => null);
+          f.corr = d.correspondencias;
+          if (f.cnae?.startsWith('T:')) f.classes = classesPorTexto(f.cnae.slice(2));
+          const regionais = indice && await porPrefixo(indice, chave, f).catch(() => []);
+          if (consulta !== revisao || campoAtivo !== c.cnpj) return;
+          const locais = res.map(x => doCadastro(d, d.registros[x.i]));
+          const itens = ordenarEmpresas({ordem:[], cadastro:{}}, locais, regionais || [], {...f, nome:f.nome || []});
+          mostrarEmpresas(itens);
+        } else if (res.length) desenhar(d, res);
         return;
       }
       const ativa = () => consulta === revisao && campoAtivo === c.nome && c.nome.isConnected;
@@ -778,7 +863,8 @@
         b.append(el('strong', 'visat-loc-nome', titulo(r.nf || r.rs)));
         if (r.nf && norm(r.nf) !== norm(r.rs)) b.append(el('span', 'visat-loc-linha', titulo(r.rs)));
         const tipo = String(r.mf) === '1' ? 'Matriz' : String(r.mf) === '2' ? 'Filial' : '';
-        b.append(el('span', 'visat-loc-linha', [tipo, titulo(r.ba), [regiao.get(norm(r.mu)) || titulo(r.mu), r.uf].filter(Boolean).join(' – '), fmtCnpj(r.c)].filter(Boolean).join(' · ')));
+        const rua = [[r.tl, r.l].filter(Boolean).join(' '), r.n].filter(Boolean).join(', ');
+        b.append(el('span', 'visat-loc-linha', [tipo, titulo(rua), titulo(r.ba), [regiao.get(norm(r.mu)) || titulo(r.mu), r.uf].filter(Boolean).join(' – '), fmtCnpj(r.c)].filter(Boolean).join(' · ')));
         b.addEventListener('pointerdown', ev => ev.preventDefault());
         b.addEventListener('click', evento => {
           // A lista fica dentro do rótulo. O clique não deve devolver o foco ao nome.

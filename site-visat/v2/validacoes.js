@@ -4,6 +4,7 @@
   const soDigitos = s => (s || "").replace(/\D/g, "");
 
   function cpfValido(v) {
+    if (/[^\d.\s-]/.test(v)) return false;
     const d = soDigitos(v);
     if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
     for (let t = 9; t < 11; t++) {
@@ -49,6 +50,7 @@
   }
 
   function cnsValido(v) {
+    if (/[^\d\s]/.test(v)) return false;
     const d = soDigitos(v);
     if (d.length !== 15 || !/^[1-9]/.test(d)) return false;
     const soma = [...d].reduce((s, c, i) => s + +c * (15 - i), 0);
@@ -63,7 +65,16 @@
     return cod >= ini && cod <= fim;
   }
 
+  // O DDD 55 é nacional. Só retire o prefixo internacional explícito ou excedente.
+  function telefoneNacional(v) {
+    const d = v.replace(/[\s().-]/g, "");
+    return d.replace(/^(?:\+55|55(?=\d{10,11}$))/, "").replace(/^0+/, "");
+  }
+
   const regras = {
+    nome: v => !v || (/\p{L}/u.test(v) && !/[\p{N}@]/u.test(v)) || "Confira o nome informado.",
+    cep: v => !v || (/^\d{5}-?\d{3}$/.test(v) && soDigitos(v) !== "00000000") || "Informe um CEP válido com 8 dígitos.",
+    telefone: v => !v || /^[1-9]\d{9,10}$/.test(telefoneNacional(v)) || "Informe o DDD e o telefone com 10 ou 11 dígitos.",
     cpf: v => !v || cpfValido(v) || "CPF inválido.",
     cnpj: v => !v || cnpjValido(v) || "CNPJ inválido.",
     cpfcnpj: v => !v || (soDigitos(v).length === 11 ? cpfValido(v) : cnpjValido(v)) || "CPF ou CNPJ inválido.",
@@ -82,5 +93,5 @@
     return a;
   }
 
-  window.Validacoes = { soDigitos, cpfValido, cnpjValido, caepfValido, cnsValido, cidNoIntervalo, regras, idadeEmAnos };
+  window.Validacoes = { soDigitos, cpfValido, cnpjValido, caepfValido, cnsValido, cidNoIntervalo, regras, idadeEmAnos, telefoneNacional };
 })();
