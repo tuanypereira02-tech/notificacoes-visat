@@ -183,7 +183,7 @@
     return r && tab ? r.codigos.map(c => tab.classes.find(x => x[0] === c)).filter(Boolean).map(l => `${window.VisatFrase(l[2])} (${l[0]})`) : [];
   }
   const doc = campo("doc_empresa");
-  let revisaoEmpregador = 0;
+  let revisaoEmpregador = 0, transferindoFoco = false;
   const chavesEmpregador = ["nome_empresa", "doc_empresa", "mun_emp"];
 
   function limparEmpregador(exceto) {
@@ -199,7 +199,7 @@
       for (const aviso of rotulo.querySelectorAll(".msg-campo, .aviso-auto")) aviso.textContent = "";
       if (["situacao_cad", "matriz_filial"].includes(nome)) rotulo.classList.add("oculto");
     }
-    document.getElementById("opcoes-cnae")?.remove();
+    campo("cnae")?.dispatchEvent(new CustomEvent("visat:atividades", {detail:[]}));
     campo("terceirizada")?.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
@@ -260,16 +260,18 @@
     if (!continua()) return;
     if (cn) set("cnae", cn);
     // Sem correspondência automática: opções do CNAE para escolher (como na versão anterior)
-    document.getElementById("opcoes-cnae")?.remove();
+    campo("cnae")?.dispatchEvent(new CustomEvent("visat:atividades", {detail:[]}));
     let msgCnae = "";
     if (!cn) { const cand = await cnaeCandidatos(r.cnae), cc = campo("cnae");
       if (!continua()) return;
       if (cand.length && cc) { msgCnae = " Escolha o CNAE na lista.";
-        const box = document.createElement("div"); box.id = "opcoes-cnae"; box.className = "visat-lista-apoio"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Correspondências CNAE para conferir");
-        const pp = document.createElement("p"); pp.textContent = "Escolha a atividade:"; pp.style.margin = "0"; box.append(pp);
-        cand.forEach(t => { const bt = document.createElement("button"); bt.type = "button"; bt.className = "btn"; bt.textContent = t;
-          bt.addEventListener("click", () => { cc.value = t; cc.dispatchEvent(new Event("input", { bubbles: true })); cc.dispatchEvent(new Event("change", { bubbles: true })); box.remove(); cc.focus(); }); box.append(bt); });
-        cc.closest("label").after(box); box.style.gridColumn = "1 / -1"; } }
+        if (!cc.value && [doc, campo("nome_empresa")].includes(document.activeElement)) {
+          transferindoFoco = true;
+          try { cc.focus({preventScroll:true}); } finally { transferindoFoco = false; }
+        }
+        cc.dispatchEvent(new CustomEvent("visat:atividades", {detail:cand}));
+      }
+    }
     // Base local: complementa com a Receita (BrasilAPI) o telefone e a situação cadastral
     if (fonte !== "Receita Federal (BrasilAPI)") fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`).then(x => x.ok ? x.json() : null).then(j => {
       if (!j || !continua()) return;
@@ -281,7 +283,9 @@
     avisar(doc, `Empresa identificada (${fonte})${r.tipo ? " · " + r.tipo : ""}${r.situacao && r.situacao !== "ATIVA" ? " · situação: " + r.situacao : ""}.${msgCnae}`);
     setTimeout(() => { if (continua()) avisar(doc, ""); }, 6000);
   }
-  doc?.addEventListener("blur", preencherEmpregador);
+  doc?.addEventListener("blur", e => {
+    if (e.relatedTarget !== campo("cnae") || !transferindoFoco) preencherEmpregador(e);
+  });
   doc?.addEventListener("visat:empresa-selecionada", preencherEmpregador);
 
   const cnaePrincipal = campo("cnae_principal");
@@ -479,8 +483,9 @@
       inp.dispatchEvent(new Event("input", { bubbles: true }));
       inp.dispatchEvent(new Event("change", { bubbles: true }));
     };
+    let atividades = [], usandoAtividades = false;
     const desenhar = () => {
-      const ops = [...dl.options].map(o => o.value).filter(Boolean);
+      const ops = usandoAtividades ? atividades : [...dl.options].map(o => o.value).filter(Boolean);
       ul.replaceChildren(...ops.map((v, i) => { const li = document.createElement("li"); li.setAttribute("role", "option"); li.id = `${inp.name}-op-${i}`;
         li.dataset.valor = v; li.textContent = mostrarTexto(v); li.addEventListener("mousedown", e => { e.preventDefault(); escolher(li); }); return li; }));
       ativo = -1;
@@ -492,6 +497,26 @@
         ul.style.maxHeight = ops.length > 4 ? (ul.children[4].offsetTop + 2) + "px" : "none";
       }
     };
+    if (inp.name === "cnae") {
+      const abrirAtividades = () => {
+        if (!atividades.length) return;
+        usandoAtividades = porDigitacao = true;
+        desenhar();
+        if (!ul.hidden) ul.scrollIntoView({block:"nearest", inline:"nearest"});
+      };
+      inp.addEventListener("visat:atividades", e => {
+        atividades = e.detail;
+        usandoAtividades = false;
+        fechar();
+        if (!inp.value && document.activeElement === inp) abrirAtividades();
+      });
+      inp.addEventListener("focus", () => { if (!inp.value) abrirAtividades(); });
+      inp.addEventListener("click", abrirAtividades);
+      inp.addEventListener("keydown", e => {
+        if (ul.hidden && e.key === "ArrowDown" && !e.isComposing) abrirAtividades();
+      });
+      inp.addEventListener("input", () => { usandoAtividades = false; });
+    }
     new MutationObserver(desenhar).observe(dl, { childList: true });
     inp.addEventListener("input", e => { delete inp.dataset.listaCompleta; porDigitacao = e.isTrusted || inp.dataset.abrindo === "1"; delete inp.dataset.abrindo; if (!porDigitacao) fechar(); });
     // Clique no campo já preenchido: abre a lista de opções parecidas para trocar a escolha
@@ -505,7 +530,7 @@
     inp.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== inp) fechar(); }, 100));
     inp.addEventListener("keydown", e => {
       if (ul.hidden) {
-        if (ehMunicipio && e.key === "ArrowDown" && inp.value.trim()) {
+        if (e.key === "ArrowDown" && inp.value.trim() && (dl.options.length || ehMunicipio)) {
           e.preventDefault();
           if (dl.options.length) {
             porDigitacao = true;
@@ -520,11 +545,11 @@
       }
       const n = ul.children.length;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault();
-        if (ativo >= 0) ul.children[ativo].classList.remove("ativo");
+        if (ativo >= 0) { ul.children[ativo].classList.remove("ativo"); ul.children[ativo].setAttribute("aria-selected","false"); }
         ativo = ativo < 0 ? (e.key === "ArrowDown" ? 0 : n - 1) : (ativo + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
-        ul.children[ativo].classList.add("ativo"); ul.children[ativo].scrollIntoView({ block: "nearest" }); inp.setAttribute("aria-activedescendant", ul.children[ativo].id); }
+        ul.children[ativo].setAttribute("aria-selected","true"); ul.children[ativo].classList.add("ativo"); ul.children[ativo].scrollIntoView({ block: "nearest" }); inp.setAttribute("aria-activedescendant", ul.children[ativo].id); }
       else if ((e.key === "Enter" || e.key === " ") && ativo >= 0) { e.preventDefault(); escolher(ul.children[ativo]); }
-      else if (e.key === "Escape") fechar();
+      else if (e.key === "Escape") { e.preventDefault(); fechar(); }
     });
   });
 })();

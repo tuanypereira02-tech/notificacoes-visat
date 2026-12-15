@@ -640,6 +640,7 @@
       if (!origem || sugestoes.hidden || evento.defaultPrevented || evento.isComposing ||
           evento.ctrlKey || evento.altKey || evento.metaKey || evento.shiftKey) return;
       const noCampo = evento.target === origem;
+      if (noCampo && (origem.getAttribute('aria-expanded') === 'true' || !sugestoes.getClientRects().length)) return;
       const sair = evento.key === 'Escape';
       if (sair && noCampo) return;
       if (!sair && !['ArrowDown','ArrowUp'].includes(evento.key)) return;
@@ -662,7 +663,7 @@
       itens[proximo].scrollIntoView({block:'nearest',inline:'nearest'});
     }
     sugestoes.addEventListener('keydown', navegarEmpresas);
-    for (const entrada of [c.nome,c.cnpj].filter(Boolean)) {
+    for (const entrada of [c.nome,c.cnpj,c.cep,c.end,c.num,c.bairro,c.cnae].filter(Boolean)) {
       entrada.addEventListener('keydown', navegarEmpresas);
     }
 
@@ -896,13 +897,17 @@
 
     // Bairro: lista ao digitar as primeiras letras, só com bairros que têm empresas compatíveis com os outros dados.
     if (c.bairro && !c.bairro.closest('[data-bloco-empregador]')) (function () {
-      var listaB = null, esperaB = null;
+      var listaB = null, esperaB = null, voltandoB = false;
+      function voltarB() {
+        voltandoB = true;
+        try { c.bairro.focus(); } finally { voltandoB = false; }
+      }
       function fechar() { if (listaB) listaB.remove(); listaB = null; }
       function abrir() {
         var termo = norm(c.bairro.value);
         if (!termo) { fechar(); return; }
         garantirBase().then(function (d) {
-          if (!d || norm(c.bairro.value) !== termo) return;
+          if (!d || document.activeElement !== c.bairro || norm(c.bairro.value) !== termo) return;
           var f = lerFiltros(c);
           delete f.bairro;
           var cont = {};
@@ -928,21 +933,30 @@
             bt.type = 'button';
             bt.dataset.variant = 'outline';
             bt.addEventListener('pointerdown', function (e) { e.preventDefault(); });
-            bt.addEventListener('click', function () { fechar(); escrever(c.bairro, titulo(b)); c.bairro.focus(); });
+            bt.addEventListener('click', function () { fechar(); escrever(c.bairro, titulo(b)); voltarB(); });
             li.append(bt);
             ul.append(li);
           });
           listaB.append(p, ul);
-          listaB.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); fechar(); c.bairro.focus(); } });
+          listaB.classList.add('visat-bairros');
+          listaB.addEventListener('keydown', function (e) {
+            if (!['ArrowDown','ArrowUp','Escape'].includes(e.key)) return;
+            e.preventDefault();
+            const botoes = [...listaB.querySelectorAll('button')];
+            const indice = botoes.indexOf(e.target);
+            if (e.key === 'Escape') { voltarB(); fechar(); fecharSugestoes(); return; }
+            if (!indice && e.key === 'ArrowUp') { voltarB(); return; }
+            botoes[indice + (e.key === 'ArrowDown' ? 1 : -1)]?.focus();
+          });
           c.bairro.after(listaB);
         });
       }
       c.bairro.setAttribute('autocomplete', 'off');
       c.bairro.addEventListener('input', function (e) { if (!e.isTrusted) return; clearTimeout(esperaB); esperaB = setTimeout(abrir, 150); });
-      c.bairro.addEventListener('focus', function () { if (norm(c.bairro.value) && !escolhido) abrir(); });
+      c.bairro.addEventListener('focus', function () { if (!voltandoB && norm(c.bairro.value) && !escolhido) abrir(); });
       c.bairro.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') fechar();
-        if (e.key === 'ArrowDown' && listaB) { e.preventDefault(); var b = listaB.querySelector('button'); if (b) b.focus(); }
+        if (e.key === 'Escape') { clearTimeout(esperaB); fechar(); }
+        if (e.key === 'ArrowDown' && listaB && !e.defaultPrevented) { e.preventDefault(); var b = listaB.querySelector('button'); if (b) b.focus(); }
       });
       c.bairro.parentElement.addEventListener('focusout', function (e) { if (!c.bairro.parentElement.contains(e.relatedTarget)) fechar(); });
     })();
@@ -972,7 +986,7 @@
           c.cnpj.dispatchEvent(new Event('visat:modo-empregador'));
         }
         // Enquanto se digita um município, só a lista de municípios deve abrir.
-        if (input.dataset.base === 'municipios') { fecharSugestoes(); return; }
+        if (input.dataset.base === 'municipios' || input.dataset.base === 'cnae') { fecharSugestoes(); return; }
         if (evento.isTrusted && document.activeElement === input && !emModoManual()) abrirNoCampo(input);
         atualizar(evento);
       });

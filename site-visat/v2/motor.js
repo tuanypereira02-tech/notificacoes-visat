@@ -715,7 +715,7 @@
     const a=atual, termo=normal(a.termo);
     a.lista=a.todas.filter(x=>normal(x.texto).includes(termo));
     if(termo) a.lista.sort((x,y)=>Number(normal(y.texto).startsWith(termo))-Number(normal(x.texto).startsWith(termo)));
-    a.inicio=0; a.ativo=termo && a.lista.length ? 0 : -1;
+    a.inicio=0; a.ativo=-1;
     desenharAux();
   }
   async function abrirAux(c,termo="") {
@@ -770,7 +770,7 @@
       if(["Escape","ArrowDown","ArrowUp","Enter","PageDown","PageUp"].includes(k)){
         e.preventDefault();e.stopPropagation();
         if(k==="Escape") encerrar();
-        else if(k==="Enter"){if(atual.ativo>=0) escolherAux(atual.lista[atual.ativo]);}
+        else if(k==="Enter"){if(atual.ativo>=0) escolherAux(atual.lista[atual.ativo]); else if(atual.termo && atual.lista.length) escolherAux(atual.lista[0]);}
         else moverAux(({ArrowDown:1,ArrowUp:-1,PageDown:4,PageUp:-4})[k]);
         return;
       }

@@ -301,3 +301,7 @@ main.ficha .indice-titulo, main.ficha .bloco > h2 { --visat-h2:18px; }
   outline:2px solid #0079b8; outline-offset:1px; background:#deeffa;
   scroll-margin-block:72px 12px;
 }
+
+#ficha .visat-bairros button:focus-visible {
+  background:#dceaf5!important; color:#0a1f5c!important; outline:2px solid #0079b8;
+}
