@@ -51,16 +51,15 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .aviso-celk .acoes{display:flex;justify-content:flex-end}
 .aviso-celk .ok{display:inline-block;background:var(--azul);color:#fff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:500;font-size:15px}
 .aviso-celk .ok:hover,.aviso-celk .ok:focus-visible{background:var(--laranja);outline:2px solid var(--laranja);outline-offset:2px}
-.lista{display:grid;grid-template-columns:repeat(2,1fr);gap:0 28px;background:#fff;border:1px solid var(--linha);border-radius:6px;padding:6px 20px}
-.item{border-bottom:1px solid var(--linha);padding:12px 0}
-.item:last-child{border-bottom:none}
-@media(min-width:761px){.item:nth-last-child(2){border-bottom:none}}
+.lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.item{min-width:0;box-sizing:border-box;padding:14px;background:#fff;border:1px solid #cbd4dc;border-radius:12px;box-shadow:0 2px 6px rgb(10 31 92 / 5%)}
+.item:focus-within,.item:hover{background:#f2f8fd;border-color:#0079b8;box-shadow:inset 0 3px #0079b8,0 3px 8px #0a1f5c12}
 @media(max-width:760px){.lista{grid-template-columns:minmax(0,1fr)}}
 .item h3{margin:0;font-size:15px;color:var(--azul);display:flex;justify-content:space-between;align-items:center}
 .item h3 button{width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .item h3 button:focus-visible{outline:2px solid var(--laranja);outline-offset:3px}
 .item p{margin:6px 0 0;font-size:13.5px;color:var(--cinza);line-height:1.45}
-.item.sel{background:#DCEAF5;margin:0 -12px;padding:12px;border-left:3px solid var(--laranja)}
+.item.sel{background:#DCEAF5;border-color:#0079b8;box-shadow:inset 0 0 0 1px #0079b8}
 .destino{margin-top:22px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--laranja);border-radius:6px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .destino p{margin:2px 0 0;color:var(--cinza);font-size:14px}
 .destino a{background:var(--laranja);color:#fff;text-decoration:none;padding:11px 20px;border-radius:4px;font-weight:500;white-space:nowrap}
