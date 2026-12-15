@@ -82,7 +82,6 @@
   const evolucaoDRT = C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Cura", "Cura não confirmada", "Incapacidade temporária", "Incapacidade permanente parcial", "Incapacidade permanente total", "Óbito por doença relacionada ao trabalho", "Óbito por outra causa", "Outro", "Ignorado"], larg: 12 });
   const seObito = C("dt_obito", "Se óbito, data", "data", { larg: 3, seInicio: ["evolucao", "Óbito"] });
   const cat = C("cat", "CAT emitida?", "chips1", { op: SNNI, larg: 6 });
-  const cias = C("cias", "CIAS emitida? (estatutário da PMF)", "sel", { op: SNNI, larg: 6, seEm: ["situacao", ["Servidor público estatutário"]] });
   const descricao = (rot = "Descrição do caso e observações") => C("obs", rot, "area", { larg: 12 });
   const regime = C("regime", "Regime tratamento", "chips1", { op: ["Ambulatorial", "Hospitalar", "Ambos"], larg: 6 });
   const tempoExp = (rot = "Tempo exposição ao agente") => C("tempo_exp", rot, "tempo", { larg: 6, un: ["Dia", "Mês", "Ano"] });
@@ -146,8 +145,8 @@
       C("fatores", "Fatores que contribuíram", "marcar", { op: ["Falta de EPI", "EPI inadequado", "Falta de treinamento", "Manutenção deficiente", "Ritmo ou pressão por produtividade", "Organização do trabalho", "Falta de sinalização", "Outro"], larg: 12 })
     ]},
     { titulo: "Fechamento", campos: obito
-      ? [C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Óbito por acidente de trabalho"], valor: "Óbito por acidente de trabalho", larg: 12 }), cat, cias, descricao("Descrição sumária do acidente e observações")]
-      : [C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Cura", "Incapacidade temporária", "Incapacidade parcial permanente", "Incapacidade total permanente", "Óbito por acidente de trabalho", "Óbito por outras causas", "Outro", "Ignorado"], larg: 12 }), cat, cias, descricao("Descrição sumária do acidente e observações")] }
+      ? [C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Óbito por acidente de trabalho"], valor: "Óbito por acidente de trabalho", larg: 12 }), cat, descricao("Descrição sumária do acidente e observações")]
+      : [C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Cura", "Incapacidade temporária", "Incapacidade parcial permanente", "Incapacidade total permanente", "Óbito por acidente de trabalho", "Óbito por outras causas", "Outro", "Ignorado"], larg: 12 }), cat, descricao("Descrição sumária do acidente e observações")] }
   ];
   F.at = { titulo: "Acidente de trabalho", cid: "Y96", blocos: acidente(false) };
   F.obito = { titulo: "Óbito por acidente de trabalho", cid: "Y96", blocos: acidente(true) };
@@ -191,7 +190,7 @@
     { titulo: "Fechamento", campos: [
       C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Alta com conversão sorológica", "Alta sem conversão sorológica", "Alta paciente fonte negativo", "Abandono", "Óbito por acidente com material biológico", "Óbito por outra causa", "Ignorado"], larg: 12 }),
       C("virus", "Vírus da conversão sorológica", "txt", { larg: 6, se: ["evolucao", "Alta com conversão sorológica"] }),
-      seObito, cat, cias, descricao()
+      seObito, cat, descricao()
     ]}
   ]};
 
@@ -206,7 +205,7 @@
       C("exposicao", "Exposto no trabalho a", "marcar", { op: ["Prêmios de produção", "Movimentos repetitivos", "Ambiente estressante", "Há tempo de pausas", "Jornada de trabalho de mais de 6 horas"], larg: 12 }),
       ...agravosAssoc(), ...afastamento, outrosTrab
     ]},
-    { titulo: "Conduta e fechamento", campos: [...conduta(), evolucaoDRT, seObito, cat, cias, descricao()] }
+    { titulo: "Conduta e fechamento", campos: [...conduta(), evolucaoDRT, seObito, cat, descricao()] }
   ]};
 
   F.pair = { titulo: "PAIR — Perda auditiva induzida por ruído", cid: "H83.3", blocos: [gerais(datasDRT, cidDRT("pair", "CID-10 específico")), ...comuns(false),
@@ -221,7 +220,7 @@
       outro("sintomas_outro", "Descreva o outro sintoma", "sintomas", "Outros"),
       ...agravosAssoc("Descreva o outro agravo"), ...afastamento, outrosTrab
     ]},
-    { titulo: "Conduta e fechamento", campos: [...conduta(null, "Outro", "Descreva a outra conduta"), evolucaoDRT, seObito, cat, cias, descricao()] }
+    { titulo: "Conduta e fechamento", campos: [...conduta(null, "Outro", "Descreva a outra conduta"), evolucaoDRT, seObito, cat, descricao()] }
   ]};
 
   F.mental = { titulo: "Transtornos mentais relacionados ao trabalho", cid: "F99", blocos: [gerais(datasDRT, cidDRT("mental")), ...comuns(false),
@@ -233,7 +232,7 @@
       ...conduta("Afastamento da situação de desgaste mental", "Outros", "Descreva a conduta"),
       C("caps", "Encaminhado ao CAPS ou serviço especializado?", "chips1", { op: SNI, larg: 6 }), outrosTrab
     ]},
-    { titulo: "Fechamento", campos: [evolucaoDRT, seObito, cat, cias, descricao()] }
+    { titulo: "Fechamento", campos: [evolucaoDRT, seObito, cat, descricao()] }
   ]};
 
   F.dermatose = { titulo: "Dermatoses ocupacionais", cid: "L98.9", blocos: [gerais(datasDRT, cidDRT("dermatose")), ...comuns(false),
@@ -245,7 +244,7 @@
       C("teste_epi", "Teste epicutâneo positivo", "chips1", { op: SNI, larg: 6 }), regime, tempoExp()
     ]},
     { titulo: "Agravos associados e afastamento", campos: [...agravosAssoc("Especifique as outras condições"), ...afastamento, outrosTrab] },
-    { titulo: "Conduta e fechamento", campos: [...conduta(), evolucaoDRT, seObito, cat, cias, descricao()] }
+    { titulo: "Conduta e fechamento", campos: [...conduta(), evolucaoDRT, seObito, cat, descricao()] }
   ]};
 
   F.pneumo = { titulo: "Pneumoconioses", cid: "J64", blocos: [gerais(datasDRT, cidDRT("pneumo")), ...comuns(false),
@@ -268,7 +267,7 @@
     ]},
     { titulo: "Conduta e fechamento", campos: [
       C("conduta", "Conduta geral", "chips1", { botoes: true, op: ["Nenhum", "Afastamento do agente de risco com mudança de função e/ou posto de trabalho", "Adoção de proteção individual", "Adoção de mudança na organização do trabalho", "Adoção de proteção coletiva", "Afastamento do local de trabalho", "Outro"], larg: 12 }),
-      outro("conduta_outro", "Outros", "conduta"), evolucaoDRT, seObito, cat, cias, descricao()
+      outro("conduta_outro", "Outros", "conduta"), evolucaoDRT, seObito, cat, descricao()
     ]}
   ]};
 
@@ -282,7 +281,7 @@
     { titulo: "Tabagismo e outros trabalhadores", campos: [...tabaco, outrosTrab] },
     { titulo: "Fechamento", campos: [
       C("evolucao", "Evolução", "chips1", { botoes: true, op: ["Sem evidência da doença (remissão completa)", "Remissão parcial", "Doença estável", "Doença em progressão", "Fora de possibilidade terapêutica", "Óbito por câncer relacionado ao trabalho", "Óbito por outras causas", "Não se aplica", "Ignorado"], larg: 12 }),
-      seObito, cat, cias, descricao()
+      seObito, cat, descricao()
     ]}
   ]};
 
@@ -319,7 +318,7 @@
       tempoExp("Tempo exposição às situações de risco"),
       C("tempo_voz_ant", "Tempo em funções anteriores com uso intenso da voz", "tempo", { larg: 6, un: ["Dia", "Mês", "Ano"] })
     ]},
-    { titulo: "Fechamento", campos: [cat, cias, descricao()] }
+    { titulo: "Fechamento", campos: [cat, descricao()] }
   ]};
 
   window.FICHAS = F;

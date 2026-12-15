@@ -23,11 +23,11 @@
     "site-visat/data/municipios.json": "b6dce0e08f446fd70a161155b6b3b4e071cbc8b96ac8a90d38e5bf544786f79c",
     "site-visat/v2/LICENCA-fontkit.txt": "cf22b8198f0886a8d4626121579114f23141070e1fceab02ab3c1c361e163440",
     "site-visat/v2/causas-acidente-dados.js": "f2fb632af808e129acb747cd11187dea67d1bde32bbc283ded193f5e4ce4cbc8",
-    "site-visat/v2/como-notificar.html": "4611e1d7cfa5406ca189809d34354d9e7c64301bc95a9829405dbe109512b6e3",
+    "site-visat/v2/como-notificar.html": "5071fb7a7d59ed74071365e14b6839a953e6e3c85051c4f886f1dd09a110167e",
     "site-visat/v2/config.js": "a5f96cbfa372e0f57853b1fec62d631dbcf1a15972abdbffc89b2c03657c0b77",
     "site-visat/v2/ficha.css": "822be8acb8bf4221c2e2c9fde501573b3fd3837b7f390112c503dc27afec4e39",
-    "site-visat/v2/ficha.html": "be221da4ef623b18151e7d1aad2ee86fbf3868e821e2a67b880c65a8031f1983",
-    "site-visat/v2/fichas.js": "1c194105123fc4be5a0f1553b3c1ca25f9c860cdf28d74544682b4437b1adf61",
+    "site-visat/v2/ficha.html": "ed57d382673f779dfaf572c926ceb01c635732cca9aa88e2e2fb7e0d2a2b57c4",
+    "site-visat/v2/fichas.js": "86e721b8146269fbf45a5e74ef15f7a8570c0b88a55f94a371681cdec2944201",
     "site-visat/v2/fontes/LICENCA-OpenSans.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "site-visat/v2/fontes/OpenSans-Bold.ttf": "5894a3649b213cf5b2d673b6e7a871815fd1d120fa68a463592f27db14eae323",
     "site-visat/v2/fontes/OpenSans-Regular.ttf": "e64e508b2aa2880f907e470c4550980ec4c0694d103a43f36150ac3f93189bee",
@@ -37,7 +37,7 @@
     "site-visat/v2/motor.js": "2b7d6457a673b1421c2d62369b546f218abfe11f8eff8e6f6616900d0bc87002",
     "site-visat/v2/pdf-ficha.js": "6d2d6b7a38446e567c651a66a3fc426d81bc96f2144c8cd22cd7974eb93a1435",
     "site-visat/v2/pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
-    "site-visat/v2/regras.js": "6aa7faaea0021d5f57d52a1bb479878b8a0781907924079cf1e16552e70d8d2e",
+    "site-visat/v2/regras.js": "b015bcaf7eb05f3922edd00a7f755209e3881abd6d9806737df7213cf1492d22",
     "site-visat/v2/validacoes.js": "c8b3e59e4ae324c84c4cd257a6dcca2dfa84f68f7481e324c6fd6863da962d04"
   },
   "saida_sha256": {
@@ -54,7 +54,7 @@
     "assets/tema-pmf.css": "1376deaebac5f385e741c2cc1c79827a5be6536da83dcdf321cde0a5c309d701",
     "causas-acidente-dados.js": "f2fb632af808e129acb747cd11187dea67d1bde32bbc283ded193f5e4ce4cbc8",
     "config.js": "4564aa5590e30f4965bb4712ca14f8d93949c9635d6e4d12fba5466baa242ce8",
-    "consulta-sites.html": "c397841fe6e703facf5bbd20ba782f51c922145dae5f2ddea969050f4c0093f1",
+    "consulta-sites.html": "7b84a798a50bd191483ba5cecad70625b9004b666840fab4bb8f42707bf0342b",
     "data/cbo-ocupacoes.json": "81792ceb3a9c02dd5efcecd1404c97ea8fae73026b09d0084d6c4ac58b974a6f",
     "data/cid-at.json": "e36403667bae095bd30c10c6f01c02f6866e965fd68d07957ffd6a237d749ab4",
     "data/cid-dart.json": "671754da911da32f7ff100f574ce7d65a3c8ba0888f2856dfc2e81057808ca50",
@@ -67,8 +67,8 @@
     "data/empresas-visat.json": "96e2a7c8510ab029750b920a8673429beab7b1bdb057654fe1beedff7d3ca40a",
     "data/municipios.json": "b6dce0e08f446fd70a161155b6b3b4e071cbc8b96ac8a90d38e5bf544786f79c",
     "ficha.css": "822be8acb8bf4221c2e2c9fde501573b3fd3837b7f390112c503dc27afec4e39",
-    "ficha.html": "96d0ce595df4e7c0fe1cae4dfac5cb8c138db66094fa4e003ee901a188d318b0",
-    "fichas.js": "1c194105123fc4be5a0f1553b3c1ca25f9c860cdf28d74544682b4437b1adf61",
+    "ficha.html": "35a62c57b2c33d8931da290c27cd9615d21edb4f0b382222e6014779ed1ef09a",
+    "fichas.js": "86e721b8146269fbf45a5e74ef15f7a8570c0b88a55f94a371681cdec2944201",
     "fontes/LICENCA-OpenSans.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "fontes/OpenSans-Bold.ttf": "5894a3649b213cf5b2d673b6e7a871815fd1d120fa68a463592f27db14eae323",
     "fontes/OpenSans-Regular.ttf": "e64e508b2aa2880f907e470c4550980ec4c0694d103a43f36150ac3f93189bee",
@@ -78,7 +78,7 @@
     "motor.js": "2b7d6457a673b1421c2d62369b546f218abfe11f8eff8e6f6616900d0bc87002",
     "pdf-ficha.js": "6d2d6b7a38446e567c651a66a3fc426d81bc96f2144c8cd22cd7974eb93a1435",
     "pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
-    "regras.js": "6aa7faaea0021d5f57d52a1bb479878b8a0781907924079cf1e16552e70d8d2e",
+    "regras.js": "b015bcaf7eb05f3922edd00a7f755209e3881abd6d9806737df7213cf1492d22",
     "validacoes.js": "c8b3e59e4ae324c84c4cd257a6dcca2dfa84f68f7481e324c6fd6863da962d04"
   }
 }
