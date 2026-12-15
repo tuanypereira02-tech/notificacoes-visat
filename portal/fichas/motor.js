@@ -309,6 +309,25 @@
   }
   form.addEventListener("change", e => { if (["dt_nascimento", "dt_evento", "dt_notificacao"].includes(e.target.name)) idade(); });
 
+  // O clique no rótulo precede a ativação nativa do botão de escolha única.
+  function desmarcarOpcao(e, opcao) {
+    if (!opcao?.checked || opcao.disabled) return;
+    e.preventDefault();
+    opcao.focus({preventScroll:true});
+    opcao.checked = false;
+    opcao.dispatchEvent(new Event("input", {bubbles:true}));
+    opcao.dispatchEvent(new Event("change", {bubbles:true}));
+  }
+  form.addEventListener("click", e => {
+    if (e.target.matches("input")) return;
+    desmarcarOpcao(e, e.target.closest("label.chip")?.querySelector('input[type="radio"]'));
+  });
+  form.addEventListener("keydown", e => {
+    if (e.key === " " && !e.repeat && e.target.matches('.chip input[type="radio"]')) {
+      desmarcarOpcao(e, e.target);
+    }
+  });
+
   // ---------------- Limite de marcações ----------------
   form.querySelectorAll("fieldset[data-max]").forEach(f => f.addEventListener("change", e => {
     if (f.querySelectorAll("input:checked").length > +f.dataset.max) e.target.checked = false;
