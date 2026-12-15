@@ -73,6 +73,13 @@ summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 .etapas li.atual{color:#0A1F5C;font-weight:700}
 .etapas li.atual b{background:#0A1F5C;border-color:#0A1F5C;color:#fff}
 @media (max-width:560px){.etapas li{font-size:13px}.etapas li b{width:30px;height:30px}.etapas:before{top:15px}}
+@layer tipografia-visat{
+html body :is(main,#fake-a) .perfis :is(button,#fake-b) .ic{width:36px!important;height:36px!important}
+html body :is(main,#fake-a) .perfis :is(button,#fake-b){gap:8px!important;padding:12px 10px!important}
+html body :is(main,#fake-a) .lista :is(summary,#fake-b){font-weight:400!important}
+html body :is(main,#fake-a) .passo :is(b,#fake-b){background:#0A1F5C!important;color:#fff!important}
+}
+@media (min-width:1100px){@layer tipografia-visat{html body :is(main,#fake-a) .perfis :is(button,#fake-b) strong{font-size:15px!important;white-space:nowrap!important}}}
 </style><script defer src="../assets/modo-visat.js"></script>
 <script src="../assets/moldura-visat.js" defer></script>
 <script data-so-replica-src="../assets/observacoes.js?v=20261208-8"></script>
