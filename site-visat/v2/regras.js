@@ -189,24 +189,32 @@
   doc?.addEventListener("visat:edicao-endereco", () => edicaoEndereco++);
   campo("num_emp")?.addEventListener("input", e => { if (e.isTrusted) edicaoNumero++; });
 
-  function limparEmpregador(exceto) {
+  function limparEmpregador(exceto, manterEndereco = false) {
     revisaoEmpregador++;
     cadastroAplicado = "";
-    doc?.dispatchEvent(new Event("visat:endereco-cadastro"));
+    if (!manterEndereco) doc?.dispatchEvent(new Event("visat:endereco-cadastro"));
     for (const nome of [...chavesEmpregador, "cnae", "situacao_cad", "matriz_filial",
-      "tel_emp", "terceirizada"]) {
+      "tel_emp", "terceirizada", "nome_principal", "cnpj_principal", "cnae_principal"]) {
       const controle = campo(nome);
       if (!controle || controle === exceto) continue;
       controle.value = "";
       delete controle.dataset.codigo;
       controle.classList.remove("invalido");
+      controle.removeAttribute("aria-invalid");
       const rotulo = controle.closest("label");
       for (const aviso of rotulo.querySelectorAll(".msg-campo, .aviso-auto")) aviso.textContent = "";
+      if (nome === "cnae" || nome === "cnae_principal") {
+        controle.dispatchEvent(new Event("visat:fechar-sugestoes"));
+        document.getElementById("dl-" + nome)?.replaceChildren();
+      }
       if (["situacao_cad", "matriz_filial"].includes(nome)) rotulo.classList.add("oculto");
     }
     campo("cnae")?.dispatchEvent(new CustomEvent("visat:atividades", {detail:[]}));
     campo("terceirizada")?.dispatchEvent(new Event("change", { bubbles: true }));
   }
+
+  // O bloco de endereço já descartou os dados antigos e preservou a nova cidade ou o novo CEP.
+  form.addEventListener("visat:troca-municipio-empresa", () => limparEmpregador(null, true));
 
   chavesEmpregador.forEach(nome => {
     const controle = campo(nome);
@@ -421,7 +429,10 @@
         const codigo = String(r.ibge || "").slice(0,6);
         const mudou = val(ibge) ? val(ibge) !== codigo :
           municipio.value && norm(municipio.value.split(" – ")[0].trim()) !== norm(r.localidade);
-        if (mudou && !empresa) limpar(["tel_res", "zona"]);
+        if (mudou && empresa) {
+          definir(numero);
+          form.dispatchEvent(new Event("visat:troca-municipio-empresa"));
+        } else if (mudou) limpar(["tel_res", "zona"]);
         cidadeDoCep = !municipio.value || !!mudou;
         if (r.logradouro || mudou) definir(logr, r.logradouro || "");
         if (r.bairro || mudou) definir(bairro, r.bairro || "");
@@ -446,10 +457,12 @@
         if (iniciais[nome] && atual !== iniciais[nome]) {
           limpar(campos);
           iniciais[nome] = "";
+          const trocaMunicipio = nome === mun || (nome === cep && cidadeDoCep);
           if (nome === cep && cidadeDoCep) {
             limpar([mun, uf, ibge]);
             cidadeDoCep = false;
           }
+          if (empresa && trocaMunicipio) form.dispatchEvent(new Event("visat:troca-municipio-empresa"));
         }
         anteriores[nome] = atual;
         if (nome === cep && atual.length === 8) {

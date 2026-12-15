@@ -696,6 +696,18 @@
       avisoCopia.textContent = '';
     }
 
+    c.cnpj.form?.addEventListener('visat:troca-municipio-empresa', () => {
+      clearTimeout(espera);
+      revisao++;
+      escolhido = null;
+      limite = MAX_LISTA;
+      termoPesquisa = '';
+      avisoMunicipio.textContent = '';
+      delete c.cnpj.dataset.preenchimentoManual;
+      fecharSugestoes();
+      limparLista();
+    });
+
     function atualizar(evento) {
       if (aplicando || emModoManual()) return;
       cancelarBrasil();
