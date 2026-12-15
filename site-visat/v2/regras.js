@@ -62,7 +62,7 @@
     const box = e.target.closest("label,fieldset"); let a = box.parentElement.querySelector(".orientacao-cat");
     if (val("cat") === "Não") {
       if (!a) { a = document.createElement("div"); a.className = "orientacao orientacao-cat c12"; box.after(a); }
-      a.innerHTML = '<strong>A CAT ainda pode ser feita.</strong> Se a empresa não registrou, o próprio trabalhador, um familiar, o sindicato, o médico ou uma autoridade pública podem fazê-lo. <a href="https://www.gov.br/pt-br/servicos/registrar-comunicacao-de-acidente-de-trabalho-cat" target="_blank" rel="noopener">Registrar CAT</a>';
+      a.innerHTML = 'Ainda é possível emitir a CAT. <a href="https://www.gov.br/pt-br/servicos/registrar-comunicacao-de-acidente-de-trabalho-cat" target="_blank" rel="noopener">Registrar CAT</a>';
     } else if (a) a.remove();
   });
 

@@ -33,8 +33,6 @@
   const frase = s => { const t = String(s || "").toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
   window.VisatFrase = frase;
   const PARES = {
-    cnes: b => b.map(r => [r[0], r[1]]),
-    cnesrede: b => b.map(r => [r[0], String(r[1]).split(" · ")[0]]),
     municipios: b => b.map(r => [r[0], `${r[1]} – ${r[2]}`]),
     cbo: b => b.ocupacoes,
     cnae: b => b.classes.map(r => [r[0], frase(r[2])])
@@ -424,39 +422,70 @@
     if (entorno.has(codigo)) return 1;
     return codigo.startsWith("42") ? 2 : 3;
   }
+  // O CNES identifica o serviço. Guarde também o IBGE para ordenar a cada busca.
+  let listaServicos;
+  function servicos() {
+    return listaServicos ??= Promise.all([carregar("cnes"), carregar("cnesrede")]).then(([geral, rede]) => {
+      const porCodigo = new Map((geral || []).map(([id,nome,ibge]) => [id, [id,nome,ibge]]));
+      for (const [id,nome] of rede || []) porCodigo.set(id, [id, nome.split(" · ")[0], "420540"]);
+      return [...porCodigo.values()];
+    });
+  }
+  function municipioDoServico(campo) {
+    if (campo.name !== "unidade") return "";
+    return form.elements.mun_notif.value.match(/(?:^|\()(\d{6})\d?\)?\s*$/)?.[1] || "";
+  }
+  function compararLocal(municipio, a, b) {
+    return municipio ? Number(b === municipio) - Number(a === municipio) : 0;
+  }
+  const siglaCentro = s => s.replace(/^(centro de saude|posto de saude|unidade basica de saude|ubs)\b/, "cs");
   form.querySelectorAll("input[data-base]").forEach(inp => {
     const dl = document.getElementById(inp.getAttribute("list"));
-    let pares = null;
+    const base = inp.dataset.base, ehMunicipio = base === "municipios", notificador = inp.name === "unidade";
+    let pares = null, revisao = 0;
+    if (notificador) form.elements.mun_notif.addEventListener("change", () => {
+      revisao++;
+      dl.replaceChildren();
+      inp.dispatchEvent(new Event("visat:fechar-sugestoes"));
+    });
     inp.addEventListener("input", async () => {
-      if (!pares) {
-        const b = await carregar(inp.dataset.base); pares = b ? PARES[inp.dataset.base](b) : [];
-        if (inp.dataset.base === "cnes") { // rede de Florianópolis primeiro, depois os demais estabelecimentos (CNES)
-          const r = await carregar("cnesrede"); const rede = r ? PARES.cnesrede(r) : [];
-          const ja = new Set(rede.map(x => x[0])); pares = rede.concat(pares.filter(x => !ja.has(x[0])));
-        }
-      }
-      const ehMunicipio = inp.dataset.base === "municipios";
+      const pedido = ++revisao;
+      if (notificador && !/\(\d{7}\)\s*$/.test(inp.value)) form.elements.cnes.value = "";
       let t = normal(inp.dataset.busca || inp.value); delete inp.dataset.busca;
-      if (ehMunicipio || inp.dataset.base === "cbo") t = t.trim();
-      if (t.length < (ehMunicipio ? 1 : 2)) { dl.replaceChildren(); return; }
-      if (inp.dataset.base === "cnes") t = t.replace(/^(centro de saude|posto de saude|unidade basica de saude|ubs)\b/, "cs");
+      if (ehMunicipio || base === "cbo" || base === "cnes") t = t.trim();
+      if (t.length < (ehMunicipio || notificador ? 1 : 2)) { dl.replaceChildren(); return; }
+      if (!pares) {
+        const dados = base === "cnes" ? await servicos() : await carregar(base);
+        if (!dados) return;
+        pares = base === "cnes" ? dados : PARES[base](dados);
+      }
+      if (pedido !== revisao) return;
+      const municipio = municipioDoServico(inp);
+      const inicio = t.replace(/\s+/g, " ");
+      if (base === "cnes") t = siglaCentro(t);
       // Busca pelo início das palavras (ex.: "ner" → NEREU RAMOS)
       const termos = t.split(/\s+/).filter(Boolean);
-      const casa = d => { const p = normal(d).split(/[^a-z0-9]+/); return termos.every(x => p.some(w => w.startsWith(x))); };
-      // CBO: prioriza o início do cargo, mantendo os demais termos pesquisáveis.
-      const prefixo = inp.dataset.base === "cbo" || ehMunicipio ? termos.join(" ") : "";
+      const casa = d => {
+        const nome = normal(d), p = nome.split(/[^a-z0-9]+/);
+        if (base === "cnes" && siglaCentro(nome) !== nome) p.push("cs");
+        return termos.every(x => p.some(w => w.startsWith(x)));
+      };
+      // Dentro do município, o início do nome vem antes de palavras no meio dele.
+      const prefixo = base === "cbo" || ehMunicipio || notificador ? inicio : "";
       const prioridade = nome => prefixo && normal(nome).startsWith(prefixo) ? 1 : 0;
-      const achados = pares.filter(([c, d]) => c.startsWith(t) || casa(d))
-        .sort(([ca, a], [cb, b]) =>
+      const porCnes = notificador && /^\d+$/.test(t);
+      const achados = pares.filter(([c, d]) => c.startsWith(t) || (!porCnes && casa(d)))
+        .sort(([ca, a, ma], [cb, b, mb]) =>
+          compararLocal(municipio, ma, mb) ||
           (ehMunicipio ? prioridadeMunicipio(ca) - prioridadeMunicipio(cb) : 0) ||
           prioridade(b) - prioridade(a) || ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
         .slice(0, prefixo.length >= 4 ? 100 : 30);
       dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
     });
     inp.addEventListener("change", () => {
-      const m = inp.value.match(/\((\d+)\)\s*$/);
+      const m = inp.value.match(notificador ? /\((\d{7})\)\s*$/ : /\((\d+)\)\s*$/);
       inp.dataset.codigo = m ? m[1] : "";
-      if (m && inp.dataset.alvo && form.elements[inp.dataset.alvo]) form.elements[inp.dataset.alvo].value = m[1];
+      if ((m || notificador) && inp.dataset.alvo && form.elements[inp.dataset.alvo]) form.elements[inp.dataset.alvo].value = inp.dataset.codigo;
       if (m && inp.dataset.uf && form.elements[inp.dataset.uf]) { const uf = inp.value.match(/–\s*([A-Z]{2})\s*\(/); if (uf) form.elements[inp.dataset.uf].value = uf[1]; }
     });
   });
@@ -716,15 +745,17 @@
     if (c.dataset.cid) return (await listaCid(c.dataset.cid)).map(({c,d})=>({texto:c+" "+d, codigo:c}))
       .sort((a,b)=>ordemAlfabetica.compare(a.codigo,b.codigo));
     const base = c.dataset.base;
+    if (base === "cnes") {
+      const municipio = municipioDoServico(c);
+      return [...await servicos()]
+        .sort(([ca,a,ma],[cb,b,mb]) => compararLocal(municipio, ma, mb) ||
+          ordemAlfabetica.compare(a,b) || ordemAlfabetica.compare(ca,cb))
+        .map(([id,nome]) => ({texto:nome+" · "+id, valor:nome+" ("+id+")"}));
+    }
     if (base) {
       const dados = await carregar(base);
       if (!dados) return [];
-      let pares = PARES[base](dados);
-      if (base==="cnes") {
-        const rede = PARES.cnesrede(await carregar("cnesrede") || []);
-        const ids = new Set(rede.map(x=>x[0]));
-        pares = rede.concat(pares.filter(x=>!ids.has(x[0])));
-      }
+      const pares = PARES[base](dados);
       return pares.map(([id,nome])=>({texto:nome+" · "+id,valor:nome+" ("+id+")"})).sort(comparar);
     }
     const dados = await carregar("empresas") || [];
@@ -889,6 +920,4 @@
   window.visualViewport?.addEventListener("resize",mostrarAbaixo);
   window.addEventListener("scroll",posicionar,true);
 
-  // Unidade escolhida na lista preenche o CNES
-  form.elements.unidade.addEventListener("change", () => { const m = form.elements.unidade.value.match(/\((\d{7})\)\s*$/); if (m) form.elements.cnes.value = m[1]; });
 })();
