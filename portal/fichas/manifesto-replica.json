@@ -25,7 +25,7 @@
     "site-visat/v2/como-notificar.html": "7c4b9a0555d83d5b3f9b3357700866f198d4c2086b7b22cad9418a20c1f1dda4",
     "site-visat/v2/config.js": "a5f96cbfa372e0f57853b1fec62d631dbcf1a15972abdbffc89b2c03657c0b77",
     "site-visat/v2/ficha.css": "835352df3d0a0565d232b0615412110358dc4ecf9a068c24a0badb5f1c84869a",
-    "site-visat/v2/ficha.html": "db2992f090f0887154a4fe76fcd9ff8cb07f0bd15d79abd707bb8167cb379268",
+    "site-visat/v2/ficha.html": "236c738234564af740e0f24db9d79a2a7d716fb008005328f4f573f811bf439e",
     "site-visat/v2/fichas.js": "0c2eda44ef9e4cffb71080dede8eab4618f13a13dc0fa9787ca06f841df370d2",
     "site-visat/v2/fontes/LICENCA-OpenSans.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "site-visat/v2/fontes/OpenSans-Bold.ttf": "5894a3649b213cf5b2d673b6e7a871815fd1d120fa68a463592f27db14eae323",
@@ -36,7 +36,7 @@
     "site-visat/v2/motor.js": "b90ae7b120e1fbd63b6c5137b74f454263b82e48551d0d7bdbdff67a66a00e1c",
     "site-visat/v2/pdf-ficha.js": "b1bbe0ff1cdc5b833b5f497e2f8c2c8558095252dc9aa3204fe6d623c62c1475",
     "site-visat/v2/pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
-    "site-visat/v2/regras.js": "d38eb4d8db78ae611561663c13c6d2cb2d48a20a76f021cb542c6807368f0ae3",
+    "site-visat/v2/regras.js": "ff9d12aea44c3cd0d378ac3c7987555789f2a01ab627263e64858100af5f87dc",
     "site-visat/v2/validacoes.js": "993e032eb7c32d262c6b2c4bb41d9a00defdaa2f475d48d43f7108f0315bf0c0"
   },
   "saida_sha256": {
@@ -64,7 +64,7 @@
     "data/empresas-visat.json": "96e2a7c8510ab029750b920a8673429beab7b1bdb057654fe1beedff7d3ca40a",
     "data/municipios.json": "b6dce0e08f446fd70a161155b6b3b4e071cbc8b96ac8a90d38e5bf544786f79c",
     "ficha.css": "835352df3d0a0565d232b0615412110358dc4ecf9a068c24a0badb5f1c84869a",
-    "ficha.html": "0cde86ced6382096709cfdd4c02de6147ee362d3f6bef5568ab162457cd9cecd",
+    "ficha.html": "963e1664da84851bbf422a8753874fc455a7fe3901072e8e42522439ad5912a5",
     "fichas.js": "0c2eda44ef9e4cffb71080dede8eab4618f13a13dc0fa9787ca06f841df370d2",
     "fontes/LICENCA-OpenSans.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "fontes/OpenSans-Bold.ttf": "5894a3649b213cf5b2d673b6e7a871815fd1d120fa68a463592f27db14eae323",
@@ -75,7 +75,7 @@
     "motor.js": "b90ae7b120e1fbd63b6c5137b74f454263b82e48551d0d7bdbdff67a66a00e1c",
     "pdf-ficha.js": "b1bbe0ff1cdc5b833b5f497e2f8c2c8558095252dc9aa3204fe6d623c62c1475",
     "pdf-lib.min.js": "c6880debd31bd1780afb1449fe1665f4cf0287d266fb9e8365011973e5009fcf",
-    "regras.js": "d38eb4d8db78ae611561663c13c6d2cb2d48a20a76f021cb542c6807368f0ae3",
+    "regras.js": "ff9d12aea44c3cd0d378ac3c7987555789f2a01ab627263e64858100af5f87dc",
     "validacoes.js": "993e032eb7c32d262c6b2c4bb41d9a00defdaa2f475d48d43f7108f0315bf0c0"
   }
 }

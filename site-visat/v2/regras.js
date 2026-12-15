@@ -354,15 +354,60 @@
   [["res", "logr_res"]].forEach(([s, n]) => {
     const inp = campo(n); if (!inp) return;
     const dl = lista(inp, "dl-rua-" + s); let tempo;
+    let revisaoRua = 0;
+    const detalhes = ["num_res", "compl_res", "bairro_res", "zona"];
+    const dependentes = {
+      mun_res: ["uf_res","ibge_res","cep_res","logr_res",...detalhes,"tel_res"],
+      cep_res: ["logr_res",...detalhes],
+      logr_res: ["cep_res",...detalhes]
+    };
+    function limparEndereco(nomes) {
+      clearTimeout(tempo);
+      revisaoRua++;
+      dl.replaceChildren();
+      inp.dispatchEvent(new Event("visat:fechar-sugestoes"));
+      for (const nome of nomes) {
+        const c = campo(nome);
+        if (!c) continue;
+        c.value = "";
+        delete c.dataset.codigo;
+        c.classList.remove("invalido");
+        c.removeAttribute("aria-invalid");
+        c.closest("label")?.querySelectorAll(".msg-campo,.aviso-auto").forEach(x => x.textContent = "");
+      }
+    }
+    for (const [nome, nomes] of Object.entries(dependentes)) {
+      const c = campo(nome);
+      if (!c) continue;
+      const chave = () => nome === "cep_res" ? V.soDigitos(c.value) : norm(c.value.trim());
+      let anterior = chave();
+      c.addEventListener("focus", () => { anterior = chave(); });
+      const editar = () => {
+        const atual = chave();
+        if (anterior && atual !== anterior && (nome !== "cep_res" || anterior.length === 8 || !atual)) {
+          delete c.dataset.codigo;
+          limparEndereco(nomes);
+        }
+        anterior = atual;
+      };
+      c.addEventListener("input", e => { if (e.isTrusted) editar(); });
+      c.addEventListener("visat:sugestao-selecionada", editar);
+      c.addEventListener("change", editar, true);
+    }
+    campo("pais_res")?.addEventListener("change", () => {
+      if (val("pais_res") !== "Brasil") limparEndereco(dependentes.mun_res);
+    });
+
     const cidadeUf = () => { const m = val("mun_" + s).match(/^(.+?)\s+–\s+([A-Z]{2})/); return m ? [m[1], m[2]] : [val("mun_" + s), val("uf_" + s)]; };
     inp.addEventListener("input", () => {
       clearTimeout(tempo);
+      const pedido = ++revisaoRua;
       tempo = setTimeout(async () => {
         const [cid, uf] = cidadeUf(), rua = inp.value.replace(/\s*·.*$/, "").trim();
         if (!cid || !uf || rua.length < 3) return;
         try {
           const r = await (await fetch(`https://viacep.com.br/ws/${uf}/${encodeURIComponent(cid)}/${encodeURIComponent(rua)}/json/`)).json();
-          if (Array.isArray(r)) dl.replaceChildren(...r.filter(x => x.logradouro && !x.unidade).slice(0, 25)
+          if (pedido === revisaoRua && Array.isArray(r)) dl.replaceChildren(...r.filter(x => x.logradouro && !x.unidade).slice(0, 25)
             .map(x => new Option(`${x.logradouro} · ${x.bairro} · ${x.cep}${x.complemento ? " (" + x.complemento + ")" : ""}`)));
         } catch (_) {}
       }, 350);
