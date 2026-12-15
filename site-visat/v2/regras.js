@@ -20,7 +20,7 @@
     const i = inp.selectionStart, f = inp.selectionEnd, up = inp.value.toLocaleUpperCase("pt-BR");
     if (up !== inp.value) { inp.value = up; try { inp.setSelectionRange(i, f); } catch (_) {} }
   }));
-  for (const nome of [campo("nome"), campo("nome_mae"), campo("nome_filiacao2")]) {
+  for (const nome of [campo("nome"), campo("nome_mae")]) {
     if (nome) nome.dataset.regra = "nome";
   }
 

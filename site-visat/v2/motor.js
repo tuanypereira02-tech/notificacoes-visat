@@ -640,6 +640,9 @@
     if (r.l) {
       const ag = (r.a || []).map(i => b.agentes[i]).slice(0, 3).join("; ");
       info.textContent = `Consta da LDRT (cap. ${r.cap}, p. ${r.p})${ag ? " · Agentes: " + ag : ""}`;
+    } else if (tipo === "voz") {
+      // A NT 21/2025 define o R49 e remete o agravo à LDRT (Lista B, cap. X): o aviso de fora da LDRT não se aplica.
+      info.textContent = r.d + " · CID do escopo, conforme a Nota Técnica nº 21/2025 (MS).";
     } else info.textContent = r.d + " · Atenção: CID do escopo, mas fora da LDRT.";
   }
   const checarEMarcar = async inp => { await checarCid(inp); marcar(inp, erroDoCampo(inp)); };

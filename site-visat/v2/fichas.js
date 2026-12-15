@@ -293,13 +293,11 @@
     sexo: { op: ["Masculino", "Feminino", "Indeterminado"] },
     gestante: { op: ["1º trimestre", "2º trimestre", "3º trimestre", "Idade gestacional ignorada", "Não", "Não se aplica"] },
     raca: { op: ["Branca", "Preta", "Amarela", "Parda", "Indígena"] },
-    escolaridade: { op: ["Pré-escola infantil", "Ensino fundamental incompleto", "Ensino fundamental completo", "Ensino médio incompleto", "Ensino médio completo", "Superior incompleto", "Superior completo", "Não informado", "Não se aplica"] },
-    nome_mae: { rotulo: "Nome da filiação 1" }
+    escolaridade: { op: ["Pré-escola infantil", "Ensino fundamental incompleto", "Ensino fundamental completo", "Ensino médio incompleto", "Ensino médio completo", "Superior incompleto", "Superior completo", "Não informado", "Não se aplica"] }
   });
-  pessoaVoz.campos.push(C("nome_filiacao2", "Nome da filiação 2", "txt", { larg: 6, caixaAlta: true }));
   const residenciaVoz = adaptar(residencia, { zona: { op: ["Urbana", "Rural", "Periurbana", "Silvestre"] } });
   const casoVoz = C("caso", "Classificação do caso", "chips1", { op: ["Suspeito", "Confirmado"], obrig: true, larg: 3 });
-  const cidVoz = C("cid_diag", "CID-10 específico", "sel", { op: ["R49.0 Disfonia", "R49.1 Afonia", "R49.2 Hipernasalidade e hiponasalidade", "R49.8 Outros distúrbios da voz e os não especificados"], larg: 6 });
+  const cidVoz = C("cid_diag", "CID-10 específico", "cid", { ficha: "voz", larg: 6 });
   const geraisVoz = gerais([C("dt_evento", "Início sintomas", "data", { obrig: true, larg: 3 })], casoVoz);
   geraisVoz.campos.push(cidVoz);
 
