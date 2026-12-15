@@ -208,6 +208,12 @@ label.oculto{display:none!important}
     & fieldset.chips, & .chip, & .chip span {min-width:0;overflow-wrap:anywhere}
     & .grade-chips:has(> :only-child) {grid-template-columns:1fr!important}
     @media (min-width:761px) {
+      & .grade:has(select[name="teste_epi"]) {
+        & > label:has(select[name="teste_epi"]) {grid-column:1 / span 4!important}
+        & > label:has(select[name="regime"]) {grid-column:5 / span 4!important}
+        & > label:has(input[name="tempo_exp"]) {grid-column:9 / span 4!important}
+        & .tempo {grid-template-columns:repeat(2,minmax(0,1fr))}
+      }
       & .grade-chips:has(> :nth-child(5):last-child, > :nth-child(10):last-child) {grid-template-columns:repeat(5,minmax(0,1fr))!important}
       & .grade-chips:has(> :nth-child(3):last-child, > :nth-child(9):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))!important}
       & .grade-chips:has(> :nth-child(7):last-child) {
