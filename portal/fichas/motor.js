@@ -405,6 +405,27 @@
     }
   });
 
+  // A seta direita percorre a ficha sem alterar datas nem escolher opções.
+  // No meio de um texto, a seta continua movendo o cursor.
+  const camposDaGrade = ".bloco .grade :is(input,select,textarea)[name]";
+  form.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" || e.defaultPrevented || e.isComposing ||
+        e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const origem = e.target;
+    if (!origem.matches(camposDaGrade)) return;
+    if (origem.selectionStart != null && origem.selectionStart < origem.value.length) return;
+    e.preventDefault();
+    const campos = [...form.querySelectorAll(camposDaGrade)];
+    const proximo = campos.slice(campos.indexOf(origem) + 1).find(c =>
+      c.tabIndex >= 0 && !c.matches(":disabled,[readonly],[type=hidden]") &&
+      !c.closest("[hidden],.oculto,[inert]") && c.getClientRects().length &&
+      getComputedStyle(c).visibility === "visible");
+    if (!proximo) return;
+    origem.dispatchEvent(new Event("visat:fechar-sugestoes"));
+    proximo.focus();
+    if (proximo.selectionStart != null) proximo.setSelectionRange(proximo.value.length, proximo.value.length);
+  });
+
   // ---------------- Limite de marcações ----------------
   form.querySelectorAll("fieldset[data-max]").forEach(f => f.addEventListener("change", e => {
     if (f.querySelectorAll("input:checked").length > +f.dataset.max) e.target.checked = false;
