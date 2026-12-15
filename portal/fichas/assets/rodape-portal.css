@@ -7,7 +7,7 @@ footer{position:relative;overflow:hidden;background:var(--visat-fundo-barras,#0A
 .rodape-conteudo>*{min-width:0;overflow-wrap:break-word}
 .identificacao strong{display:block;margin:0 0 4px;font:750 19px/1.3 "Montserrat VISAT",Arial,sans-serif}
 .identificacao p{margin:0;color:#d7e2ee;font-size:14px}
-.marcas-rodape{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px}
+.marcas-rodape{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
 .marca-pmf{display:inline-flex;align-items:center;gap:7px}
 .marca-pmf img:first-child{height:49px;width:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 .marca-pmf img:last-child{height:32px;width:auto}
