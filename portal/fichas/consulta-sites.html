@@ -9,18 +9,22 @@
 body{margin:0;font-family:Roboto,Arial,sans-serif;background:#fff;color:#1d2733}
 .topo{background:#fff;color:var(--azul);padding:26px 24px 20px;border-bottom:1px solid var(--linha)}
 .topo div{max-width:1080px;margin:auto}.topo small{color:var(--cinza);letter-spacing:.12em;font-size:12px}
+@layer tipografia-visat {
+  header.topo > div > h1.visat-titulo-pagina {margin-inline:0!important;padding-inline:15px!important}
+  header.topo > div > h1.visat-titulo-pagina + p {box-sizing:border-box;padding-inline:15px}
+}
 .topo h1{margin:6px 0 2px;font-size:22px;letter-spacing:.04em}.topo p{margin:0;opacity:.85;font-size:14px}
 main{max-width:1080px;margin:auto;padding:22px 24px}
 .passo{display:flex;align-items:center;gap:10px;margin:6px 0 12px;font-weight:500;color:var(--azul);font-size:18px}
 .passo b{background:var(--laranja);color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:14px}
 .perfis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:12px;margin-bottom:26px}
-.perfis button{font:inherit;text-align:left;border:1px solid var(--linha);background:#fff;color:var(--azul);padding:12px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px;height:100%;box-sizing:border-box}
+.perfis button{min-width:0;font:inherit;text-align:left;border:1px solid var(--linha);background:#fff;color:var(--azul);padding:12px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px;height:100%;box-sizing:border-box}
 .perfis .ic{flex:none;width:40px;height:40px;border-radius:8px;background:#eef3f8;display:grid;place-items:center;color:var(--azul)}
 .perfis .ic svg{width:22px;height:22px}
 .perfis .tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
-.perfis button small{color:var(--cinza);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.perfis button strong{white-space:nowrap;font-size:14.5px;overflow:hidden;text-overflow:ellipsis}
-.perfis .tx{min-width:0}
+.perfis button small{color:var(--cinza);font-size:12px}
+.perfis button strong{font-size:14.5px}
+.perfis .tx :is(strong,small){white-space:normal;hyphens:none}
 .perfis .radio{flex:none;width:20px;height:20px;border:2px solid #b8c4d0;border-radius:50%}
 .perfis button.ativo{border-color:var(--laranja);box-shadow:0 0 0 1px var(--laranja);background:#B5D3E8}
 .perfis button.ativo .radio{border-color:var(--laranja);background:radial-gradient(var(--laranja) 45%,#fff 50%)}
@@ -28,8 +32,7 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .lado{position:sticky;top:16px}
 
 
-@media(max-width:900px){.perfis,.lista{grid-template-columns:1fr}}
-@media(max-width:760px){.perfis,.lista{grid-template-columns:1fr}}
+@media(max-width:900px){.perfis{grid-template-columns:minmax(0,1fr)}}
 .destino{display:block!important;margin-top:22px}.destino[hidden]{display:none!important}.destino h4{margin:0 0 6px;color:var(--azul);font-size:15px}
 .destino p{margin:4px 0}.destino .btn{display:inline-block;background:var(--laranja);color:#fff;text-decoration:none;padding:10px 18px;border-radius:4px;font-weight:500;margin:8px 0}
 .hosp{display:grid;grid-template-columns:repeat(3,max-content);gap:6px 36px;font-size:13.5px;margin-top:8px;padding-top:8px;border-top:1px solid var(--linha)}
@@ -47,7 +50,9 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .aviso-celk .ok:hover,.aviso-celk .ok:focus-visible{background:var(--laranja);outline:2px solid var(--laranja);outline-offset:2px}
 .lista{display:grid;grid-template-columns:repeat(2,1fr);gap:0 28px;background:#fff;border:1px solid var(--linha);border-radius:6px;padding:6px 20px}
 .item{border-bottom:1px solid var(--linha);padding:12px 0}
-.item:nth-last-child(-n+2){border-bottom:none}
+.item:last-child{border-bottom:none}
+@media(min-width:761px){.item:nth-last-child(2){border-bottom:none}}
+@media(max-width:760px){.lista{grid-template-columns:minmax(0,1fr)}}
 .item h3{margin:0;font-size:15px;color:var(--azul);display:flex;justify-content:space-between;align-items:center}
 .item h3 button{width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .item h3 button:focus-visible{outline:2px solid var(--laranja);outline-offset:3px}
@@ -65,7 +70,7 @@ summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 </head><body>
 <div data-visat-moldura="cabecalho"><template shadowrootmode="open"><link rel="stylesheet" href="../assets/moldura-visat.css">
 <link rel="stylesheet" href="assets/tema-pmf.css"><header><div class="bar"><div class="bar-inner"><button class="nav-toggle" type="button" aria-controls="menu" aria-expanded="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu</button><a class="site-link" aria-label="VISAT, início" href="../conteudo/index.html">VISAT</a></div><nav hidden id="menu" class="nav" aria-label="Menu do portal"><a href="../conteudo/index.html">Início</a><a href="../conteudo/como-notificar.html" aria-current="page">Notifica Floripa</a><a href="../conteudo/acidentes.html">Acidentes de trabalho</a><a href="../conteudo/doencas.html">Doenças do trabalho</a><a href="../conteudo/denuncias.html">Denúncias</a><a href="../conteudo/inspecoes.html">Inspeções</a><a href="../conteudo/legislacao.html">Legislação</a><a href="../conteudo/materiais.html">Materiais e cursos</a><a href="../conteudo/contatos.html">Contatos</a><a href="../conteudo/dados.html">Dados e indicadores</a><a href="../conteudo/conheca.html">Conheça a VISAT</a></nav></div></header></template></div>
-<header class="topo"><div><small>NOTIFICA VISAT – FICHA DIGITAL</small><h1 class="visat-titulo-pagina">NOTIFICA FLORIPA – SAÚDE DO TRABALHADOR</h1><p>Agravos de Saúde do Trabalhador notificados à VISAT/SMS Florianópolis</p></div></header>
+<header class="topo"><div><h1 class="visat-titulo-pagina">NOTIFICA FLORIPA – SAÚDE DO TRABALHADOR</h1><p>Agravos de Saúde do Trabalhador notificados à VISAT/SMS Florianópolis</p></div></header>
 <main>
 
 
@@ -95,30 +100,43 @@ summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 <p class="obs">Intoxicação exógena e violências: notificação à Vigilância Epidemiológica, que encaminha à VISAT quando houver relação com o trabalho.</p>
 </main>
 <div data-visat-moldura="rodape"><template shadowrootmode="open">
-  <link rel="stylesheet" href="../fichas/assets/rodape-portal.css?v=logo-pmf">
+  <link rel="stylesheet" href="../fichas/assets/rodape-portal.css?v=27af2bc787">
   <footer>
+    <div class="filete" aria-hidden="true"></div>
+    <img class="ponte" src="../assets/rodape-ponte.webp" alt="" aria-hidden="true" width="1152" height="384" loading="lazy">
     <div class="rodape-conteudo">
       <div class="identificacao">
         <strong>Vigilância em Saúde do Trabalhador</strong>
         <p>Secretaria Municipal de Saúde de Florianópolis</p>
-        <img class="logo-rodape-pmf" src="../assets/logos/pmf.png" width="394" height="106" loading="lazy" alt="Prefeitura de Florianópolis">
+        <div class="marcas-rodape">
+          <span class="marca-pmf" role="img" aria-label="Prefeitura de Florianópolis"><img src="../assets/logos/pmf-brasao.png" width="180" height="212" alt="" loading="lazy"><img src="../assets/logos/pmf-texto-branco.png" width="608" height="212" alt="" loading="lazy"></span>
+          <span class="divisor" aria-hidden="true"></span>
+          <img class="marca-visat" src="../assets/logos/visat-branco.png" width="848" height="304" loading="lazy" alt="VISAT – Vigilância em Saúde do Trabalhador">
+        </div>
       </div>
-      <nav aria-labelledby="rodape-servicos">
-        <h2 id="rodape-servicos">Serviços da VISAT</h2>
+      <section aria-labelledby="rodape-contato">
+        <h2 id="rodape-contato">Contato</h2>
         <ul>
-          <li><a href="../conteudo/como-notificar.html">Notifica Floripa</a></li>
-          <li><a href="../conteudo/denuncias.html">Denúncias</a></li>
-          <li><a href="../conteudo/contatos.html">Contatos da VISAT</a></li>
+          <li><a href="mailto:saudetrab.sms.pmf@floripa.sc.gov.br"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>saudetrab.sms.pmf@floripa.sc.gov.br</a></li>
+          <li><a href="tel:+554832391589"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>(48) 3239-1589</a></li>
         </ul>
-      </nav>
+      </section>
       <nav aria-labelledby="rodape-prefeitura">
-        <h2 id="rodape-prefeitura">Prefeitura de Florianópolis</h2>
+        <h2 id="rodape-prefeitura">Prefeitura</h2>
         <ul>
-          <li><a href="https://www.floripa.sc.gov.br/" target="_blank" rel="noopener noreferrer">Portal da Prefeitura</a></li>
-          <li><a href="https://www.floripa.sc.gov.br/ouvidoria/index.php" target="_blank" rel="noopener noreferrer">Ouvidoria Municipal</a></li>
+          <li><a href="https://www.floripa.sc.gov.br/" target="_blank" rel="noopener noreferrer">Portal da Prefeitura<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></li>
+          <li><a href="https://www.floripa.sc.gov.br/ouvidoria/index.php" target="_blank" rel="noopener noreferrer">Ouvidoria Municipal<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></li>
         </ul>
       </nav>
-      <p class="credito">Desenvolvido por Tuany Pereira VISAT</p>
+    </div>
+    <div class="base">
+      <div class="base-conteudo">
+        <div class="linha-base">Prefeitura Municipal de Florianópolis · Secretaria Municipal de Saúde · VISAT <details class="credito">
+          <summary aria-label="Créditos de desenvolvimento" data-autoria="Validação técnica: Flávia Soares da Cruz; Kenny Del Hoyo; Luana Camargo Vieira; Mariana Dal Ri; Milena Godinho Sabino; Patrícia Vieira Marques; Ricardo Camargo Vieira.&#10;Desenvolvimento: Tuany Flesch Pereira."><span aria-hidden="true">i</span></summary>
+          <span>Validação técnica: Flávia Soares da Cruz; Kenny Del Hoyo; Luana Camargo Vieira; Mariana Dal Ri; Milena Godinho Sabino; Patrícia Vieira Marques; Ricardo Camargo Vieira.
+Desenvolvimento: Tuany Flesch Pereira.</span>
+        </details></div>
+      </div>
     </div>
   </footer>
 </template></div>
@@ -129,7 +147,7 @@ summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 </div></dialog><script>
 // Fluxo de trabalho da SMS Florianópolis (orientação oficial da Secretaria)
 const FLUXO={
- rede:a=>`<h4>3 · ${a}</h4><p>Acesse o sistema de registro de agravos.</p><p><strong>No campo Observações do Celk, registre a ocupação e o nome da empresa (empregador) da pessoa notificada.</strong></p><a class="btn" href="https://florianopolis.celk.com.br/vigilancia/registroagravo/cadastroRegistroAgravo" target="_blank" rel="noopener" data-aviso-celk>Acessar Celk Saúde ↗</a>`,
+ rede:a=>`<h4>3 · ${a}</h4><p>Acesse o sistema de registro de agravos.</p><p><strong>No campo Observações do Celk, registre a ocupação e o nome da empresa (empregador) da pessoa notificada.</strong></p><a class="btn" href="https://florianopolis.celk.com.br/vigilancia/registroagravo/cadastroRegistroAgravo" target="_blank" rel="noopener" data-aviso-celk>Acessar Celk Saúde</a>`,
  externo:a=>`<h4>3 · ${a}</h4><p>Ao concluir, revise os dados e confirme o envio para receber o protocolo.</p><a class="btn" href="${linkFicha(CHAVES[a]||'at')}">Abrir formulário</a>
  <p><strong>Atendimento em hospital com Núcleo de Vigilância Hospitalar:</strong> o núcleo deve ser comunicado imediatamente.</p>
  <div class="hosp"><span>Hospital Florianópolis<em>(48) 3380-8700</em></span><span>Hospital Governador Celso Ramos<em>(48) 3664-3600</em></span><span>Hospital Infantil Joana de Gusmão<em>(48) 3664-3200</em></span><span>Hospital Nereu Ramos<em>(48) 3665-9401</em></span><span>Hospital Universitário<em>(48) 3721-2067</em></span></div>`,

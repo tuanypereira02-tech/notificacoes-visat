@@ -7,6 +7,16 @@
   const barra = abrir?.closest('.bar');
   if (!barra || !menu) return;
 
+  const aviso = raiz.querySelector('.notice');
+  function ajustarTopo() {
+    cabecalho.style.setProperty('--altura-aviso', (aviso?.offsetHeight || 0) + 'px');
+    document.documentElement.style.scrollPaddingTop = (barra.offsetHeight + 8) + 'px';
+  }
+  const dimensoes = new ResizeObserver(ajustarTopo);
+  if (aviso) dimensoes.observe(aviso);
+  dimensoes.observe(barra);
+  ajustarTopo();
+
   for (const link of menu.querySelectorAll('a')) {
     if (link.textContent.trim() === 'Plano de melhorias') link.remove();
   }
@@ -17,7 +27,7 @@
   const acidente = linkPagina('acidentes.html');
   if (acidente) acidente.textContent = 'Acidente de trabalho';
 
-  const amplo = matchMedia('(min-width: 1120px)');
+  const amplo = matchMedia('(min-width: 768px)');
   const extras = ['dados.html', 'conheca.html'].map(linkPagina).filter(Boolean);
   if (extras.length) {
     const secao = document.createElement('div');
@@ -31,7 +41,16 @@
     botao.setAttribute('aria-controls', filhas.id);
     menu.append(secao);
     secao.append(botao, filhas);
-    filhas.append(...extras);
+    const compacto = matchMedia('(min-width: 768px) and (max-width: 1119.98px)');
+    const secundarios = ['legislacao.html','materiais.html','contatos.html'].map(linkPagina).filter(Boolean);
+    function distribuir() {
+      if (compacto.matches) filhas.append(...secundarios);
+      else for (const link of secundarios) menu.insertBefore(link, secao);
+      filhas.append(...extras);
+      expandir(false);
+    }
+    compacto.addEventListener('change', distribuir);
+    distribuir();
 
     function expandir(aberto) {
       filhas.hidden = amplo.matches && !aberto;
@@ -60,7 +79,7 @@
   document.addEventListener('click', evento => {
     if (!amplo.matches && !evento.composedPath().includes(barra)) mostrar(false);
   });
-  menu.addEventListener('keydown', evento => {
+  barra.addEventListener('keydown', evento => {
     if (!amplo.matches && evento.key === 'Escape') {
       mostrar(false);
       abrir.focus();

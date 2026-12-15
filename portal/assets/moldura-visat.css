@@ -1,6 +1,6 @@
 /* Moldura da réplica. O Google Sites mantém sua navegação nativa. */
 :host {
-  --menu-azul: var(--portal-titulo, #0A1F5C);
+  --menu-azul: var(--visat-fundo-barras, #0A1F5C);
   display: block;
   width: 100%;
   min-width: 0;
@@ -19,7 +19,7 @@
   font-weight: 700;
   letter-spacing: .02em;
 }
-.bar { background: #fff; color: var(--menu-azul); }
+.bar { background: var(--menu-azul); color: var(--menu-azul); box-shadow:none; }
 .bar-inner, .crumb {
   width: min(100%, 76rem);
   margin-inline: auto;
@@ -63,10 +63,10 @@
   overflow-wrap: break-word;
   text-decoration: none;
 }
-.nav a:hover, .nav-secao button:hover { background: #164a7b; }
+.nav a:hover, .nav-secao button:hover { background: var(--menu-azul); text-decoration: underline; text-underline-offset: 4px; }
 .nav a[aria-current=page] {
   border-inline-start-color: #92cede;
-  background: #164a7b;
+  background: var(--menu-azul);
   font-weight: 700;
 }
 .nav :focus-visible { outline: 2px solid #92cede; outline-offset: -4px; }
@@ -99,7 +99,7 @@
 .nav-secao button[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
 .nav .nav-filhas a { padding-inline-start: 45px; font-size: .94rem; }
 .crumb {
-  display: flex;
+  display: none;
   flex-wrap: wrap;
   align-items: center;
   gap: .5rem;
@@ -110,15 +110,15 @@
 .crumb a { color: #0079B8; text-underline-offset: .18em; }
 .nav-toggle:focus-visible, .crumb a:focus-visible { outline: 2px solid #007198; outline-offset: 3px; }
 
-.bar { background: var(--menu-azul); box-shadow: 0 2px 5px #10274020; }
+
 .nav-toggle { background: transparent; color: white; padding-inline: 12px; }
-.nav-toggle:hover, .nav-toggle[aria-expanded=true] { background: #164a7b; }
+.nav-toggle:hover, .nav-toggle[aria-expanded=true] { background: var(--menu-azul); box-shadow: inset 0 -2px #92cede; }
 .nav-toggle:focus-visible { outline-color: #92cede; }
 .bar-inner, .nav, .crumb { width: min(100%, 1200px); margin-inline: auto; padding-inline: clamp(16px, 2.4vw, 32px); }
 .nav { padding-bottom: 8px; }
 .nav a { border-radius: 6px; }
-.nav-filhas { background: #163b66; border-radius: 6px; }
-@media (max-width:1119.98px) {
+.nav-filhas { background: var(--menu-azul); border-radius: 6px; }
+@media (max-width:767.98px) {
   .bar { position: relative; }
   .bar .nav {
     position: absolute;
@@ -137,20 +137,41 @@
   .nav-secao > button { display: none; }
   .nav .nav-filhas a { padding-inline-start: 29px; font-size: 1rem; }
 }
-@media (min-width:1120px) {
+@media (min-width:768px) {
   .bar-inner { display: none; }
   .bar .nav { flex-direction: row; align-items: stretch; justify-content: space-between; gap: 4px; min-height: 52px; padding-block: 4px; }
   .nav a, .nav-secao button { padding: 7px clamp(6px, .75vw, 12px); border-inline-start: 0; border-bottom: 2px solid transparent; font-size: .94rem; }
   .nav a[aria-current=page], .nav-secao:has(a[aria-current=page]) > button {
     border-bottom-color: #92cede;
-    background: #164a7b;
+    background: var(--menu-azul);
   }
   .nav .nav-filhas { position: absolute; z-index: 12; top: 100%; inset-inline-end: 0; width: 238px; border-radius: 0 0 8px 8px; box-shadow: 0 5px 12px #10274030; }
   .nav .nav-filhas a { padding-inline: 16px; }
 }
 @media print { :host { display: none; } }
 /* Menu superior sem quebra de linha: itens numa só linha, com texto um pouco menor em telas mais estreitas */
-@media (min-width:1120px) {
+@media (min-width:768px) {
   .bar .nav { flex-wrap: nowrap; }
   .nav a, .nav-secao button { white-space: nowrap; font-size: clamp(.82rem, .78vw, .94rem); }
 }
+
+:host([data-visat-moldura="cabecalho"]) {
+  position: sticky;
+  top: calc(0px - var(--altura-aviso, 0px));
+  z-index: 1000;
+}
+.crumb { background: white; }
+@media (max-width:767.98px) {
+  .bar .nav { max-height: calc(100dvh - 52px - var(--altura-aviso, 0px)); }
+}
+
+@media (min-width:768px) and (max-width:1119.98px) {
+  .bar .nav { padding-inline: 10px; gap: 2px; }
+  .nav a, .nav-secao button { font-size:clamp(12px,1.42vw,15px); padding-inline:6px; }
+  .nav .nav-filhas a { padding-inline:16px; font-size:14px; }
+}
+.nav .nav-filhas { max-height:calc(100dvh - 60px - var(--altura-aviso, 0px)); overflow-y:auto; }
+
+.nav a,.nav-secao button,.nav-toggle,.nav .nav-filhas a {font:500 14px/1.35 Roboto,Arial,sans-serif}
+.notice {font:700 12px/1.4 Roboto,Arial,sans-serif}
+@media(min-width:768px) and (max-width:860px){.bar .nav a,.bar .nav-secao button{padding-inline:4px}}

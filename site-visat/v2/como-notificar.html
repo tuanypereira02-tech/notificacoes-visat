@@ -9,18 +9,22 @@
 body{margin:0;font-family:Roboto,Arial,sans-serif;background:#fff;color:#1d2733}
 .topo{background:#fff;color:var(--azul);padding:26px 24px 20px;border-bottom:1px solid var(--linha)}
 .topo div{max-width:1080px;margin:auto}.topo small{color:var(--cinza);letter-spacing:.12em;font-size:12px}
+@layer tipografia-visat {
+  header.topo > div > h1.visat-titulo-pagina {margin-inline:0!important;padding-inline:15px!important}
+  header.topo > div > h1.visat-titulo-pagina + p {box-sizing:border-box;padding-inline:15px}
+}
 .topo h1{margin:6px 0 2px;font-size:22px;letter-spacing:.04em}.topo p{margin:0;opacity:.85;font-size:14px}
 main{max-width:1080px;margin:auto;padding:22px 24px}
 .passo{display:flex;align-items:center;gap:10px;margin:6px 0 12px;font-weight:500;color:var(--azul);font-size:18px}
 .passo b{background:var(--laranja);color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:14px}
 .perfis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:12px;margin-bottom:26px}
-.perfis button{font:inherit;text-align:left;border:1px solid var(--linha);background:#fff;color:var(--azul);padding:12px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px;height:100%;box-sizing:border-box}
+.perfis button{min-width:0;font:inherit;text-align:left;border:1px solid var(--linha);background:#fff;color:var(--azul);padding:12px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px;height:100%;box-sizing:border-box}
 .perfis .ic{flex:none;width:40px;height:40px;border-radius:8px;background:#eef3f8;display:grid;place-items:center;color:var(--azul)}
 .perfis .ic svg{width:22px;height:22px}
 .perfis .tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
-.perfis button small{color:var(--cinza);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.perfis button strong{white-space:nowrap;font-size:14.5px;overflow:hidden;text-overflow:ellipsis}
-.perfis .tx{min-width:0}
+.perfis button small{color:var(--cinza);font-size:12px}
+.perfis button strong{font-size:14.5px}
+.perfis .tx :is(strong,small){white-space:normal;hyphens:none}
 .perfis .radio{flex:none;width:20px;height:20px;border:2px solid #b8c4d0;border-radius:50%}
 .perfis button.ativo{border-color:var(--laranja);box-shadow:0 0 0 1px var(--laranja);background:#B5D3E8}
 .perfis button.ativo .radio{border-color:var(--laranja);background:radial-gradient(var(--laranja) 45%,#fff 50%)}
@@ -28,8 +32,7 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .lado{position:sticky;top:16px}
 
 
-@media(max-width:900px){.perfis,.lista{grid-template-columns:1fr}}
-@media(max-width:760px){.perfis,.lista{grid-template-columns:1fr}}
+@media(max-width:900px){.perfis{grid-template-columns:minmax(0,1fr)}}
 .destino{display:block!important;margin-top:22px}.destino[hidden]{display:none!important}.destino h4{margin:0 0 6px;color:var(--azul);font-size:15px}
 .destino p{margin:4px 0}.destino .btn{display:inline-block;background:var(--laranja);color:#fff;text-decoration:none;padding:10px 18px;border-radius:4px;font-weight:500;margin:8px 0}
 .hosp{display:grid;grid-template-columns:repeat(3,max-content);gap:6px 36px;font-size:13.5px;margin-top:8px;padding-top:8px;border-top:1px solid var(--linha)}
@@ -47,7 +50,9 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .aviso-celk .ok:hover,.aviso-celk .ok:focus-visible{background:var(--laranja);outline:2px solid var(--laranja);outline-offset:2px}
 .lista{display:grid;grid-template-columns:repeat(2,1fr);gap:0 28px;background:#fff;border:1px solid var(--linha);border-radius:6px;padding:6px 20px}
 .item{border-bottom:1px solid var(--linha);padding:12px 0}
-.item:nth-last-child(-n+2){border-bottom:none}
+.item:last-child{border-bottom:none}
+@media(min-width:761px){.item:nth-last-child(2){border-bottom:none}}
+@media(max-width:760px){.lista{grid-template-columns:minmax(0,1fr)}}
 .item h3{margin:0;font-size:15px;color:var(--azul);display:flex;justify-content:space-between;align-items:center}
 .item h3 button{width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .item h3 button:focus-visible{outline:2px solid var(--laranja);outline-offset:3px}
@@ -59,7 +64,7 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 .obs{margin-top:16px;font-size:13px;color:var(--cinza)}
 </style></head><body>
-<header class="topo"><div><small>NOTIFICA VISAT – FICHA DIGITAL</small><h1 class="visat-titulo-pagina">NOTIFICA FLORIPA – SAÚDE DO TRABALHADOR</h1><p>Agravos de Saúde do Trabalhador notificados à VISAT/SMS Florianópolis</p></div></header>
+<header class="topo"><div><h1 class="visat-titulo-pagina">NOTIFICA FLORIPA – SAÚDE DO TRABALHADOR</h1><p>Agravos de Saúde do Trabalhador notificados à VISAT/SMS Florianópolis</p></div></header>
 <main>
 
 
@@ -95,7 +100,7 @@ summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 </div></dialog><script>
 // Fluxo de trabalho da SMS Florianópolis (orientação oficial da Secretaria)
 const FLUXO={
- rede:a=>`<h4>3 · ${a}</h4><p>Acesse o sistema de registro de agravos.</p><p><strong>No campo Observações do Celk, registre a ocupação e o nome da empresa (empregador) da pessoa notificada.</strong></p><a class="btn" href="https://florianopolis.celk.com.br/vigilancia/registroagravo/cadastroRegistroAgravo" target="_blank" rel="noopener" data-aviso-celk>Acessar Celk Saúde ↗</a>`,
+ rede:a=>`<h4>3 · ${a}</h4><p>Acesse o sistema de registro de agravos.</p><p><strong>No campo Observações do Celk, registre a ocupação e o nome da empresa (empregador) da pessoa notificada.</strong></p><a class="btn" href="https://florianopolis.celk.com.br/vigilancia/registroagravo/cadastroRegistroAgravo" target="_blank" rel="noopener" data-aviso-celk>Acessar Celk Saúde</a>`,
  externo:a=>`<h4>3 · ${a}</h4><p>Ao concluir, revise os dados e confirme o envio para receber o protocolo.</p><a class="btn" href="${linkFicha(CHAVES[a]||'at')}">Abrir formulário</a>
  <p><strong>Atendimento em hospital com Núcleo de Vigilância Hospitalar:</strong> o núcleo deve ser comunicado imediatamente.</p>
  <div class="hosp"><span>Hospital Florianópolis<em>(48) 3380-8700</em></span><span>Hospital Governador Celso Ramos<em>(48) 3664-3600</em></span><span>Hospital Infantil Joana de Gusmão<em>(48) 3664-3200</em></span><span>Hospital Nereu Ramos<em>(48) 3665-9401</em></span><span>Hospital Universitário<em>(48) 3721-2067</em></span></div>`,

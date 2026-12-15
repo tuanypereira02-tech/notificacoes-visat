@@ -71,7 +71,7 @@
 .visat-inicio .atalho-inicial .icone-atalho{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:#F3F8FC;color:#0079B8}
 .visat-inicio .atalho-inicial .icone-atalho svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .visat-inicio .atalho-inicial h3{margin:0;font:600 15px/1.4 "Montserrat VISAT","Roboto",Arial,sans-serif;color:#0A1F5C}
-.visat-inicio .atalho-inicial p{margin:0;font-size:13px;line-height:1.5;color:#4A5D70}
+.visat-inicio .atalho-inicial p{margin:0;font-size:14px;line-height:20px;color:#4A5D70}
 @media (max-width:480px){.visat-inicio .atalhos-iniciais{grid-template-columns:1fr 1fr;gap:12px}.visat-inicio .atalho-inicial{padding:14px;min-height:0}.visat-inicio .atalho-inicial h3{font-size:16px}.visat-inicio .atalho-inicial p{font-size:16px}}
 
 /* Apresentação e atalhos da página inicial. */
