@@ -183,6 +183,7 @@
     "Dados clínicos e relação com o trabalho": "Dados clínicos"
   };
   const nomesIndice = {
+    "A lesão": "Lesão",
     "O acidente": "Acidente",
     "Fatores que contribuíram": "Fatores contribuintes",
     "Dados de residência": "Dados residência",
