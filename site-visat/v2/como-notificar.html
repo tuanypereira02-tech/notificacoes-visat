@@ -61,7 +61,7 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .item h3 button:focus-visible{outline:2px solid var(--laranja);outline-offset:3px}
 .item p{margin:6px 0 0;font-size:13.5px;color:var(--cinza);line-height:1.45}
 .item.sel{background:#DCEAF5;border-color:#0079b8;box-shadow:inset 0 0 0 1px #0079b8}
-.destino{margin-top:22px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--laranja);border-radius:6px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.destino{scroll-margin-top:80px;margin-top:22px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--laranja);border-radius:6px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .destino p{margin:2px 0 0;color:var(--cinza);font-size:14px}
 .destino a{background:var(--laranja);color:#fff;text-decoration:none;padding:11px 20px;border-radius:4px;font-weight:500;white-space:nowrap}
 summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
@@ -185,6 +185,18 @@ function selecionar(item) {
     outro.querySelector("button").setAttribute("aria-pressed", String(ativo));
   });
   desenhar();
+  if (item) requestAnimationFrame(() => {
+    if (item !== selecionado || destino.hidden) return;
+    const titulo = destino.querySelector(".titulo-destino");
+    if (titulo) {
+      titulo.tabIndex = -1;
+      titulo.focus({preventScroll:true});
+    }
+    destino.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "start", inline: "nearest"
+    });
+  });
 }
 
 perfis.forEach(botao => botao.addEventListener("click", () => {
