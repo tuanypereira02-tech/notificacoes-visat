@@ -267,34 +267,40 @@ function focarAgravo(item) {
   item.scrollIntoView({block:"nearest", inline:"nearest"});
 }
 
-// As setas laterais percorrem os agravos. A seta para baixo confirma, assim como Enter e Espaço.
-itens.forEach((item, indice) => {
+// No computador, ↑ e ↓ percorrem uma coluna e continuam na outra.
+// Em uma coluna, os dois pares de setas seguem a ordem dos cartões.
+function proximoAgravo(item, tecla) {
+  const ordem = Array.from(itens);
+  if (tecla === "Home") return ordem[0];
+  if (tecla === "End") return ordem[ordem.length - 1];
+  if (tecla === "ArrowUp" || tecla === "ArrowDown") {
+    ordem.sort((a, b) => a.offsetLeft - b.offsetLeft || a.offsetTop - b.offsetTop);
+  }
+  const passo = tecla === "ArrowUp" || tecla === "ArrowLeft" ? -1 : 1;
+  return ordem[(ordem.indexOf(item) + passo + ordem.length) % ordem.length];
+}
+
+itens.forEach(item => {
   const botao = item.querySelector("h3 button");
   botao.addEventListener("keydown", e => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
-    if (e.repeat && (e.key === "Enter" || e.key === " ")) {
+    if (e.defaultPrevented || e.isComposing) return;
+    // Só Enter ou clique confirma o agravo. Segurar a tecla não desfaz a escolha.
+    if (e.key === " " || (e.key === "Enter" && e.repeat)) {
       e.preventDefault();
+      return;
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === "Escape" && !selecionado) {
+      e.preventDefault();
+      if (!e.repeat) escolherPerfil(perfis[perfilAtual()]);
       return;
     }
     if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
-    if (e.key === "ArrowDown") {
-      // Segurar a seta ao sair do perfil não pode confirmar o primeiro agravo.
-      if (!e.repeat) selecionar(item);
-      return;
-    }
     clearTimeout(esperaDestino);
-    if (e.key === "ArrowUp") {
-      const ativo = perfis[perfilAtual()];
-      ativo.focus({preventScroll:true});
-      ativo.scrollIntoView({block:"nearest", inline:"nearest"});
-      return;
-    }
-    const passo = e.key === "ArrowLeft" ? -1 : 1;
-    const proximo = e.key === "Home" ? 0 : e.key === "End" ? itens.length - 1 :
-      (indice + passo + itens.length) % itens.length;
-    if (selecionado && selecionado !== itens[proximo]) selecionar(null);
-    focarAgravo(itens[proximo]);
+    const proximo = proximoAgravo(item, e.key);
+    if (selecionado && selecionado !== proximo) selecionar(null);
+    focarAgravo(proximo);
   });
   item.addEventListener("click", e => {
     if (e.target.closest("details")) return;
