@@ -165,18 +165,14 @@ label.oculto{display:none!important}
 .cnae-abrir { top:calc(1lh + 4px); }
 
 @layer tipografia-visat {
-  #ficha .grade > a.consulta-cadsus[href] {justify-self:start;margin-top:-8px}
-  #ficha .visat-loc-pesquisa-externa:has(> button[aria-pressed]) {margin:0}
-  #ficha .grade > a.consulta-cadsus[href],
-  #ficha .visat-loc-pesquisa-externa button.btn[data-variant="outline"] {
-    min-height:24px!important;
+  #ficha .grade > a.consulta-cadsus[href] {
+    justify-self:start; margin-top:-8px; min-height:24px!important;
     padding:0!important; background:transparent!important; border:0!important;
     border-radius:0!important; box-shadow:none!important; color:#075b88!important;
     font:400 13px/1.4 Roboto,Arial,sans-serif!important;
     text-decoration:underline!important; text-underline-offset:2px;
   }
-  #ficha .grade > a.consulta-cadsus[href]:hover,
-  #ficha .visat-loc-pesquisa-externa button.btn[data-variant="outline"]:hover {color:#0a1f5c!important}
+  #ficha .grade > a.consulta-cadsus[href]:hover {color:#0a1f5c!important}
 }
 
 #sugestoes-mun_res {padding:0;overscroll-behavior:contain}
@@ -191,11 +187,12 @@ label.oculto{display:none!important}
 }
 
 @layer tipografia-visat {
-  #ficha:has([data-nome="tipo_exp"]) {
+  #ficha {
     & fieldset.chips, & .chip, & .chip span {min-width:0;overflow-wrap:anywhere}
-    & .grade-chips {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+    & .grade-chips:has(> :only-child) {grid-template-columns:1fr!important}
     @media (min-width:761px) {
-      & [data-nome="tipo_exp"] .grade-chips {grid-template-columns:repeat(5,minmax(0,1fr))!important}
+      & .grade-chips:has(> :nth-child(5):last-child, > :nth-child(10):last-child) {grid-template-columns:repeat(5,minmax(0,1fr))!important}
+      & .grade-chips:has(> :nth-child(3):last-child, > :nth-child(9):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))!important}
       & .grade-chips:has(> :nth-child(7):last-child) {
         grid-template-columns:repeat(12,minmax(0,1fr))!important;
         & > .chip {grid-column:span 3}
@@ -206,10 +203,19 @@ label.oculto{display:none!important}
       & .grade:has([data-nome="tipo_exp"]) > label:has(input[name="hora_acidente"]) {grid-column:1 / span 4!important}
       & .grade:has([data-nome="tipo_exp"]) > label:has(select[name="local"]) {grid-column:5 / span 8!important}
     }
-    @media (max-width:559px) {
-      & .grade-chips {grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px}
-      & .grade-chips > .chip {grid-column:span 3;padding-inline:4px!important}
-      & .grade-chips > .chip:nth-last-child(-n+3) {grid-column:span 2}
+    @media (min-width:900px) {
+      & .grade:has(input[name="mun_ocor"]) {
+        & > label:has(input[name="hora_acidente"]) {grid-column:1 / span 3!important}
+        & > label:has(select[name="tipo"]) {grid-column:4 / span 3!important}
+        & > label:has(input[name="mun_ocor"]) {grid-column:7 / span 6!important}
+      }
+    }
+    @media (max-width:760px) {
+      & .grade-chips:has(> :nth-child(odd):last-child:not(:only-child)) {
+        grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px;
+        & > .chip {grid-column:span 3;padding-inline:4px!important}
+        & > .chip:nth-last-child(-n+3) {grid-column:span 2}
+      }
     }
   }
 }

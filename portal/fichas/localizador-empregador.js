@@ -564,24 +564,15 @@
     avisoCopia.setAttribute('role', 'status');
     const ampliar = el('button', 'btn', 'Buscar no Brasil');
     ampliar.type = 'button';
-    const manual = el('button', 'btn', 'Preencher manualmente');
-    manual.type = 'button';
-    manual.dataset.variant = 'outline';
     const fonte = el('a', 'visat-loc-fonte-brasil', 'Dados abertos da Receita Federal · índice nacional parcial');
     fonte.href = 'https://huggingface.co/datasets/' + baseBrasil;
     fonte.target = '_blank';
     fonte.rel = 'noopener noreferrer';
     const acoesExternas = el('div', 'visat-loc-pesquisa-botoes');
     acoesExternas.append(google, casa);
-    botoesPesquisa.append(ampliar, manual);
+    botoesPesquisa.append(ampliar);
     pesquisaExterna.append(orientacao, botoesPesquisa, acoesExternas, fonte, avisoCopia);
     if (c.nome) c.nome.after(pesquisaExterna);
-    if (!principal && !buscaUnificada && c.cnpj.name === 'doc_empresa') {
-      const controles = el('div', 'visat-loc-pesquisa-externa');
-      controles.append(manual);
-      pesquisaExterna.after(controles);
-      manual.setAttribute('aria-pressed', 'false');
-    }
     const emModoManual = () => c.cnpj.dataset.preenchimentoManual === '1';
     let consultaBrasil = null, empresasBrasil = null;
     function cancelarBrasil() {
@@ -590,20 +581,6 @@
       empresasBrasil = null;
       ampliar.removeAttribute('aria-disabled');
     }
-    manual.addEventListener('click', () => {
-      fecharSugestoes();
-      limparLista();
-      if (!manual.hasAttribute('aria-pressed')) {
-        (buscaUnificada || c.cnpj).focus();
-        return;
-      }
-      const ativo = !emModoManual();
-      c.cnpj.dataset.preenchimentoManual = ativo ? '1' : '0';
-      manual.setAttribute('aria-pressed', String(ativo));
-      manual.textContent = ativo ? 'Voltar à busca automática' : 'Preencher manualmente';
-      c.cnpj.dispatchEvent(new Event('visat:modo-empregador'));
-      c.nome.focus();
-    });
     ampliar.addEventListener('click', async () => {
       const nome = c.nome.value.trim();
       if (consultaBrasil || nome !== termoPesquisa || !nome || ampliar.hidden) return;
@@ -626,7 +603,7 @@
           : 'Nenhuma correspondência neste índice. Pesquise em outro site ou preencha os campos.';
         acoesExternas.hidden = empresas.length > 0;
         if (document.activeElement === ampliar) {
-          const proximo = empresas.length ? lista.querySelector('button') : manual;
+          const proximo = empresas.length ? lista.querySelector('button') : google;
           proximo.focus({preventScroll: true});
         }
         ampliar.hidden = true;
@@ -935,7 +912,11 @@
       if (!c[k]) return;
       var input = c[k];
       input.addEventListener('input', function (evento) {
-        if (evento.isTrusted && document.activeElement === input) abrirNoCampo(input);
+        if (evento.isTrusted && emModoManual() && (input === c.cnpj || input === c.nome) && !input.value.trim()) {
+          delete c.cnpj.dataset.preenchimentoManual;
+          c.cnpj.dispatchEvent(new Event('visat:modo-empregador'));
+        }
+        if (evento.isTrusted && document.activeElement === input && !emModoManual()) abrirNoCampo(input);
         atualizar(evento);
       });
       input.addEventListener('change', function (evento) {
@@ -945,7 +926,13 @@
         atualizar(evento);
       });
       input.addEventListener('keydown', function (evento) {
-        if (evento.key === 'Escape' && campoAtivo === input) {
+        // Esc dispensa as sugestões e preserva a entrada livre até limpar a busca.
+        if (evento.key === 'Escape' && (input === c.nome || input === c.cnpj) && c.cnpj.name === 'doc_empresa' && input.value.trim()) {
+          c.cnpj.dataset.preenchimentoManual = '1';
+          c.cnpj.dispatchEvent(new Event('visat:modo-empregador'));
+          fecharSugestoes();
+          limparLista();
+        } else if (evento.key === 'Escape' && campoAtivo === input) {
           fecharSugestoes();
           pesquisaExterna.hidden = true;
         }
