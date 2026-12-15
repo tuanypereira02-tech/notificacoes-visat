@@ -47,6 +47,16 @@
 
   function rotulo(c) { return el("span", { class: "rot" }, c.rotulo); }
 
+  // Apenas na tela. O valor integral da conduta continua disponível para o PDF.
+  const condutasCurtas = new Map([
+    ["Afastamento do agente de risco com mudança de função e/ou posto de trabalho", "Afastamento agente de risco com mudança função/posto trabalho"],
+    ["Adoção de mudança na organização do trabalho", "Adoção de mudança na organização trabalho"]
+  ]);
+  function rotuloOpcao(c, valor) {
+    const curto = c.nome === "conduta" && condutasCurtas.get(valor);
+    return el("span", { title: curto ? valor : undefined }, curto || valor);
+  }
+
   function montarCampo(c) {
     if (c.tipo === "nada" || (c.fichas && !c.fichas.includes(chave))) return null;
     const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep, "data-caixa-alta": c.caixaAlta, "data-tel": c.tel, "data-causas": c.causas, placeholder: c.placeholder, readonly: c.somenteLeitura, "data-somente-tela": c.somenteTela, autocomplete: "off" };
@@ -77,7 +87,7 @@
       case "itens": {
         // Seleção por botões marcáveis (padrão visual do portal VISAT)
         const ops = c.itens || c.op;
-        const botoes = ops.map(o => el("label", { class: "chip" }, el("input", { type: "checkbox", name: c.nome, value: o }), el("span", {}, o)));
+        const botoes = ops.map(o => el("label", { class: "chip" }, el("input", { type: "checkbox", name: c.nome, value: o }), rotuloOpcao(c, o)));
         if (c.outro) botoes.push(el("label", { class: "chip" }, el("input", { type: "checkbox", name: c.nome, value: "Outro", "data-outro": c.nome }), el("span", {}, "Outro")));
         const fs = el("fieldset", { class: `c${c.larg || 12} chips`, "data-max": c.max, "data-nome": c.nome, "data-se": c.se && c.se.join("=") },
           el("legend", {}, c.rotulo), el("div", { class: "grade-chips" }, botoes));
@@ -95,7 +105,7 @@
           if (c.valor) controle.value = c.valor; break;
         }
         return el("fieldset", { class: `c${c.larg || 12} chips`, "data-nome": c.nome, "data-se": c.se && c.se.join("=") }, el("legend", {}, c.rotulo),
-          el("div", { class: "grade-chips" }, c.op.map(o => el("label", { class: "chip" }, el("input", { type: "radio", name: c.nome, value: o, checked: c.valor === o }), el("span", {}, o)))));
+          el("div", { class: "grade-chips" }, c.op.map(o => el("label", { class: "chip" }, el("input", { type: "radio", name: c.nome, value: o, checked: c.valor === o }), rotuloOpcao(c, o)))));
       default: controle = el("input", attrs);
         if (c.valor) controle.value = c.valor;
     }

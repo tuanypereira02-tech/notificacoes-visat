@@ -245,6 +245,21 @@ label.oculto{display:none!important}
         & > .chip:nth-last-child(-n+3) {grid-column:span 2}
       }
     }
+    /* Na conduta, ampliar os botões conforme o espaço real dentro da ficha. */
+    & fieldset[data-nome="conduta"] .grade-chips:has(> :nth-child(7):last-child) {
+      container: conduta / inline-size;
+      grid-template-columns:repeat(12,minmax(0,1fr))!important;
+      & > .chip {grid-column:span 3;padding-inline:6px!important}
+      & > .chip span {text-wrap:balance}
+      & > .chip:nth-last-child(-n+3) {grid-column:span 4}
+      @container conduta (max-width:960px) {
+        & > .chip:nth-child(-n+4) {grid-column:span 6}
+      }
+      @container conduta (max-width:480px) {
+        & > .chip:nth-child(-n+5) {grid-column:1 / -1}
+        & > .chip:nth-last-child(-n+2) {grid-column:span 6}
+      }
+    }
   }
 }
 
