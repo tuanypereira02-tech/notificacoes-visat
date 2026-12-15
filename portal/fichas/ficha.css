@@ -317,3 +317,8 @@ main.ficha .indice-titulo, main.ficha .bloco > h2 { --visat-h2:18px; }
   color: rgb(33 43 53 / 65%);
   opacity: 1;
 }
+
+/* Também evita a segunda linha quando o navegador reaproveita uma versão anterior da grade. */
+#ficha input[data-base="municipios"] ~ .valor-inteiro {
+  display: none !important;
+}
