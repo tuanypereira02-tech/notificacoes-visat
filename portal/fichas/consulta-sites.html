@@ -10,6 +10,9 @@ body{margin:0;font-family:Roboto,Arial,sans-serif;background:#fff;color:#1d2733}
 .topo{background:#fff;color:var(--azul);padding:26px 24px 20px;border-bottom:1px solid var(--linha)}
 .topo div{max-width:1080px;margin:auto}.topo small{color:var(--cinza);letter-spacing:.12em;font-size:12px}
 @layer tipografia-visat {
+  html body main .lista > .item > h3 > button[aria-controls="destino"] {
+    font:600 16px/1.25 Roboto,Arial,sans-serif!important;
+  }
   header.topo > div > h1.visat-titulo-pagina {margin-inline:0!important;padding-inline:15px!important}
   header.topo > div > h1.visat-titulo-pagina + p {box-sizing:border-box;padding-inline:15px}
 }
@@ -48,21 +51,35 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .aviso-celk .acoes{display:flex;justify-content:flex-end}
 .aviso-celk .ok{display:inline-block;background:var(--azul);color:#fff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:500;font-size:15px}
 .aviso-celk .ok:hover,.aviso-celk .ok:focus-visible{background:var(--laranja);outline:2px solid var(--laranja);outline-offset:2px}
-.lista{display:grid;grid-template-columns:repeat(2,1fr);gap:0 28px;background:#fff;border:1px solid var(--linha);border-radius:6px;padding:6px 20px}
-.item{border-bottom:1px solid var(--linha);padding:12px 0}
-.item:last-child{border-bottom:none}
-@media(min-width:761px){.item:nth-last-child(2){border-bottom:none}}
+.lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.item{min-width:0;box-sizing:border-box;padding:14px;background:#fff;border:1px solid #cbd4dc;border-radius:12px;box-shadow:0 2px 6px rgb(10 31 92 / 5%)}
+.item:focus-within,.item:hover{background:#f2f8fd;border-color:#0079b8;box-shadow:inset 0 3px #0079b8,0 3px 8px #0a1f5c12}
 @media(max-width:760px){.lista{grid-template-columns:minmax(0,1fr)}}
 .item h3{margin:0;font-size:15px;color:var(--azul);display:flex;justify-content:space-between;align-items:center}
 .item h3 button{width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .item h3 button:focus-visible{outline:2px solid var(--laranja);outline-offset:3px}
 .item p{margin:6px 0 0;font-size:13.5px;color:var(--cinza);line-height:1.45}
-.item.sel{background:#DCEAF5;margin:0 -12px;padding:12px;border-left:3px solid var(--laranja)}
+.item.sel{background:#DCEAF5;border-color:#0079b8;box-shadow:inset 0 0 0 1px #0079b8}
 .destino{margin-top:22px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--laranja);border-radius:6px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .destino p{margin:2px 0 0;color:var(--cinza);font-size:14px}
 .destino a{background:var(--laranja);color:#fff;text-decoration:none;padding:11px 20px;border-radius:4px;font-weight:500;white-space:nowrap}
 summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 .obs{margin-top:16px;font-size:13px;color:var(--cinza)}
+.etapas{display:flex;justify-content:space-between;position:relative;margin:4px auto 24px;max-width:720px;padding:0;list-style:none}
+.etapas:before{content:"";position:absolute;left:16.5%;right:16.5%;top:18px;height:2px;background:#c9d3e1}
+.etapas li{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;width:33.3%;font-size:15px;color:#4a5b70}
+.etapas li b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;border:2px solid #9fb0c6;font-size:15px}
+.etapas li.feita b{background:#e7eef7;border-color:#0A1F5C;color:#0A1F5C}
+.etapas li.atual{color:#0A1F5C;font-weight:700}
+.etapas li.atual b{background:#0A1F5C;border-color:#0A1F5C;color:#fff}
+@media (max-width:560px){.etapas li{font-size:13px}.etapas li b{width:30px;height:30px}.etapas:before{top:15px}}
+@layer tipografia-visat{
+html body :is(main,#fake-a) .perfis :is(button,#fake-b) .ic{width:36px!important;height:36px!important}
+html body :is(main,#fake-a) .perfis :is(button,#fake-b){gap:8px!important;padding:12px 10px!important}
+html body :is(main,#fake-a) .lista :is(summary,#fake-b){font-weight:400!important}
+html body :is(main,#fake-a) .passo :is(b,#fake-b){background:#0A1F5C!important;color:#fff!important}
+}
+@media (min-width:1100px){@layer tipografia-visat{html body :is(main,#fake-a) .perfis :is(button,#fake-b) strong{font-size:15px!important;white-space:nowrap!important}}}
 </style><script defer src="../assets/modo-visat.js"></script>
 <script src="../assets/moldura-visat.js" defer></script>
 <script data-so-replica-src="../assets/observacoes.js?v=20261208-8"></script>
@@ -74,6 +91,7 @@ summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 <main>
 
 
+<ol class="etapas" id="etapas" aria-label="Etapas da notificação"><li class="feita" data-etapa="1"><b>1</b>Perfil</li><li class="atual" data-etapa="2" aria-current="step"><b>2</b>Agravo</li><li data-etapa="3"><b>3</b>Destino</li></ol>
 <div class="passo"><b>1</b>Quem está notificando</div>
 <div class="perfis">
 <button class="ativo" data-perfil="rede"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8 12 3l10 5H2Zm2 12h16M6 10v7m4-7v7m4-7v7m4-7v7"/></svg></span><span class="tx"><strong>Profissional da rede municipal</strong><small>Unidades e serviços da SMS Florianópolis</small></span><span class="radio"></span></button>
@@ -180,7 +198,18 @@ avisoCelkOk.addEventListener("click", () => avisoCelk.close());
 avisoCelk.addEventListener("click", e => { if (e.target === avisoCelk) avisoCelk.close(); });
 avisoCelk.addEventListener("close", () => { if (origemAvisoCelk) origemAvisoCelk.focus(); });
 
+function marcarEtapa() {
+  const atual = selecionado ? 3 : 2;
+  document.querySelectorAll("#etapas li").forEach(li => {
+    const n = Number(li.dataset.etapa);
+    li.classList.toggle("feita", n < atual);
+    li.classList.toggle("atual", n === atual);
+    if (n === atual) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
+}
+
 function desenhar() {
+  marcarEtapa();
   destino.hidden = !selecionado;
   destino.innerHTML = selecionado ? FLUXO[perfil](selecionado.querySelector("button").textContent) : "";
 }
