@@ -371,12 +371,14 @@
         c.closest("label")?.querySelectorAll(".msg-campo,.aviso-auto").forEach(x => x.textContent = "");
       }
     }
+    const sincronizar = {};
     for (const [nome, nomes] of Object.entries(dependentes)) {
       const c = campo(nome);
       if (!c) continue;
       const chave = () => nome === "cep_res" ? V.soDigitos(c.value) : norm(c.value.trim());
       let anterior = chave();
-      c.addEventListener("focus", () => { anterior = chave(); });
+      sincronizar[nome] = () => { anterior = chave(); };
+      c.addEventListener("focus", sincronizar[nome]);
       const editar = () => {
         const atual = chave();
         if (anterior && atual !== anterior && (nome !== "cep_res" || anterior.length === 8 || !atual)) {
@@ -409,9 +411,15 @@
     });
     inp.addEventListener("change", () => {
       const m = inp.value.match(/^(.+?) · (.*?) · (\d{5}-\d{3})/); if (!m) return;
+      clearTimeout(tempo);
+      revisaoRua++;
       inp.value = m[1];
       const b = campo("bairro_" + s), c = campo("cep_" + s);
-      if (b) b.value = m[2]; if (c) c.value = m[3];
+      if (b) b.value = m[2];
+      if (c) c.value = m[3];
+      // Ao sair do campo, o navegador pode emitir outro change com apenas o nome da rua.
+      sincronizar[n]();
+      sincronizar["cep_" + s]?.();
     });
   });
 
