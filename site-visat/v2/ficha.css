@@ -174,3 +174,6 @@ label.oculto{display:none!important}
   }
   #ficha .grade > a.consulta-cadsus[href]:hover {color:#0a1f5c!important}
 }
+
+#sugestoes-mun_res {padding:0;overscroll-behavior:contain}
+#sugestoes-mun_res li.ativo {background:#dceaf5;box-shadow:inset 3px 0 #0079b8}

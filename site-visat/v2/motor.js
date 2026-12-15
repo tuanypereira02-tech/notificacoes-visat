@@ -242,13 +242,18 @@
           const ja = new Set(rede.map(x => x[0])); pares = rede.concat(pares.filter(x => !ja.has(x[0])));
         }
       }
-      let t = normal(inp.dataset.busca || inp.value); delete inp.dataset.busca; if (t.length < 2) { dl.replaceChildren(); return; }
+      const residencia = inp.name === "mun_res";
+      let t = normal(inp.dataset.busca || inp.value); delete inp.dataset.busca;
+      if (residencia) t = t.trim();
+      if (t.length < (residencia ? 1 : 2)) { dl.replaceChildren(); return; }
       if (inp.dataset.base === "cnes") t = t.replace(/^(centro de saude|posto de saude|unidade basica de saude|ubs)\b/, "cs");
       // Busca pelo início das palavras (ex.: "ner" → NEREU RAMOS)
       const termos = t.split(/\s+/).filter(Boolean);
       const casa = d => { const p = normal(d).split(/[^a-z0-9]+/); return termos.every(x => p.some(w => w.startsWith(x))); };
       const achados = pares.filter(([c, d]) => c.startsWith(t) || casa(d))
-        .sort(([ca, a], [cb, b]) => inp.dataset.base === "cbo"
+        .sort(([ca, a], [cb, b]) => residencia && (ca === "420540" || cb === "420540")
+          ? Number(cb === "420540") - Number(ca === "420540")
+          : inp.dataset.base === "cbo"
           ? ordemAlfabetica.compare(ca, cb)
           : ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
         .slice(0, 30);
