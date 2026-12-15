@@ -157,6 +157,39 @@
     listaIndice.querySelector("[aria-current]")?.removeAttribute("aria-current");
     atalho.setAttribute("aria-current", "location");
   }
+  // Manter a descrição completa no bloco e encurtar apenas os atalhos sem espaço.
+  const nomesCurtos = {
+    "Pessoa notificada": "Pessoa",
+    "Dados de residência": "Residência",
+    "Trabalho da pessoa notificada": "Trabalho",
+    "Empresa ou empregador": "Empregador",
+    "Fatores que contribuíram": "Fatores",
+    "Proteção e vacinação": "EPI e vacinas",
+    "Exames do acidentado (data zero)": "Exames iniciais",
+    "Pessoa-fonte, exames e conduta": "Pessoa-fonte",
+    "Sinais, sintomas e diagnóstico": "Sinais e sintomas",
+    "Exposição no trabalho e agravos": "Exposição",
+    "Conduta e fechamento": "Fechamento",
+    "A exposição ao ruído": "Ruído",
+    "Sintomas, agravos e afastamento": "Sintomas",
+    "Hábitos e diagnóstico": "Hábitos",
+    "Conduta e encaminhamento": "Conduta",
+    "Agravos associados e afastamento": "Agravos",
+    "Agentes de exposição": "Agentes",
+    "Confirmação diagnóstica": "Confirmação",
+    "Agravos e afastamento": "Agravos",
+    "Exposição ao longo da vida profissional": "Exposição",
+    "Tabagismo e outros trabalhadores": "Tabagismo",
+    "Dados clínicos e relação com o trabalho": "Dados clínicos"
+  };
+  function ajustarNomes(botoes) {
+    const visiveis = botoes.filter(b => b.clientWidth && b.title);
+    for (const b of visiveis) if (b.textContent !== b.title) b.textContent = b.title;
+    const longos = visiveis.filter(b => b.scrollWidth > b.clientWidth);
+    for (const b of longos) b.textContent = nomesCurtos[b.title];
+  }
+  const larguraAtalhos = new ResizeObserver(entradas => ajustarNomes(entradas.map(e => e.target)));
+  document.fonts.ready.then(() => ajustarNomes([...atalhos.values()]));
   secoes.forEach(secao => {
     const titulo = secao.querySelector("h2");
     const atalho = el("button", { type: "button" }, titulo.textContent);
@@ -169,6 +202,10 @@
     });
     atalhos.set(secao, atalho);
     listaIndice.append(atalho);
+    if (nomesCurtos[titulo.textContent]) {
+      atalho.title = titulo.textContent;
+      larguraAtalhos.observe(atalho);
+    }
   });
 
   function atualizarIndice() {

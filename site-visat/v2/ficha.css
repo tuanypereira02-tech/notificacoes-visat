@@ -272,3 +272,10 @@ main.ficha .bloco > h2 { --visat-h2:20px; }
 @media (max-width:760px) {
   .indice-alternar {min-height:44px}
 }
+
+@layer tipografia-visat {
+  #indice-lista > button {font-size:13px!important;white-space:nowrap!important}
+}
+@media(max-width:380px) {
+  #indice-lista > button {padding-inline:4px;gap:4px}
+}
