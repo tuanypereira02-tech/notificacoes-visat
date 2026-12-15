@@ -562,10 +562,10 @@
     var casa = linkPesquisa('Pesquisar na Casa dos Dados', 'https://casadosdados.com.br/solucao/cnpj/pesquisa-avancada');
     var avisoCopia = el('p', 'visat-loc-aviso-municipio');
     avisoCopia.setAttribute('role', 'status');
-    const ampliar = el('button', 'btn', 'Buscar no Brasil');
+    const ampliar = el('button', 'btn', 'Buscar no Brasil (índice parcial)');
     ampliar.type = 'button';
-    const fonte = el('a', 'visat-loc-fonte-brasil', 'Dados abertos da Receita Federal · índice nacional parcial');
-    fonte.href = 'https://huggingface.co/datasets/' + baseBrasil;
+    const fonte = el('a', 'visat-loc-fonte-brasil', 'Dados abertos da Receita Federal');
+    fonte.href = 'https://dados.gov.br/dados/conjuntos-dados/cadastro-nacional-da-pessoa-juridica---cnpj';
     fonte.target = '_blank';
     fonte.rel = 'noopener noreferrer';
     const acoesExternas = el('div', 'visat-loc-pesquisa-botoes');
