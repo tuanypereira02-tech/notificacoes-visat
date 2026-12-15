@@ -1,0 +1,73 @@
+# Publica em https://visat-floripa.github.io/notificacoes-visat/ a versão oficial (branch main)
+# de tuanypereira02-tech/notificacoes-visat. Roda somente na conta visat-floripa, sem senhas nem tokens próprios.
+# Confere a cada 15 minutos (o GitHub pode atrasar) e só publica quando há versão nova.
+# Para publicar na hora: Actions › Endereço visat-floripa › Run workflow.
+name: Endereço visat-floripa
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-endereco
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    if: github.repository == 'visat-floripa/notificacoes-visat'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    outputs:
+      oficial: ${{ steps.versao.outputs.oficial }}
+      publicar: ${{ steps.versao.outputs.publicar }}
+    steps:
+      - name: Comparar a versão oficial com a publicada
+        id: versao
+        run: |
+          oficial=$(git ls-remote https://github.com/tuanypereira02-tech/notificacoes-visat refs/heads/main | cut -f1)
+          [[ "$oficial" =~ ^[0-9a-f]{40}$ ]] || { echo 'Não foi possível ler a versão oficial.' >&2; exit 1; }
+          publicada=$(curl -fsSL "https://visat-floripa.github.io/notificacoes-visat/versao-origem.txt?t=$(date +%s)" || true)
+          echo "Oficial: $oficial | Publicada: ${publicada:-nenhuma}"
+          echo "oficial=$oficial" >> "$GITHUB_OUTPUT"
+          if [ "$oficial" = "$publicada" ]; then echo "publicar=nao"; else echo "publicar=sim"; fi >> "$GITHUB_OUTPUT"
+      - name: Manter a conferência ativa (o GitHub a desliga após 60 dias sem alterações)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publicar-endereco.yml/enable" || true
+
+  publicar:
+    needs: conferir
+    if: needs.conferir.outputs.publicar == 'sim'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tuanypereira02-tech/notificacoes-visat
+          ref: ${{ needs.conferir.outputs.oficial }}
+          path: site
+      - name: Conferir os arquivos antes de publicar
+        working-directory: site
+        run: |
+          python3 ferramentas/preparar-replica.py --check
+          python3 ferramentas/verificar-portal.py
+          echo "${{ needs.conferir.outputs.oficial }}" > versao-origem.txt
+      # Mesma montagem usada pelo GitHub Pages quando publica a partir de uma branch.
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./site
+          destination: ./_site
+      - uses: actions/upload-pages-artifact@v3
+      - id: deploy
+        uses: actions/deploy-pages@v4
