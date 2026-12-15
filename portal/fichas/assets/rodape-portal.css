@@ -50,3 +50,6 @@ details.credito{display:inline;max-inline-size:none;text-align:left}
 .linha-equipe{margin-block-start:0}
 .linha-equipe .credito summary>span{margin-inline-start:0}
 .rotulo-equipe{display:inline;margin-inline-start:8px;font-weight:500;letter-spacing:.08em;color:#d7e2ee}
+/* (i) e EQUIPE VISAT um pouco menores */
+.linha-equipe .credito summary>span{width:17px;height:17px;font-size:10.5px;border-width:1.3px}
+.rotulo-equipe{font-size:12px;margin-inline-start:7px}
