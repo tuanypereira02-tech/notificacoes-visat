@@ -13,7 +13,10 @@
   'use strict';
   if (window.VisatPortal) return;
   var entrada = new URL(window.location.href);
-  if (entrada.origin === 'https://tuanypereira02-tech.github.io' &&
+  // Os dois endereços do GitHub Pages servem o mesmo portal; cada um mantém os próprios links.
+  var HOSPEDAGENS = ['https://tuanypereira02-tech.github.io', 'https://visat-floripa.github.io'];
+  var hospedagem = HOSPEDAGENS.indexOf(entrada.origin) >= 0 ? entrada.origin : HOSPEDAGENS[0];
+  if (HOSPEDAGENS.indexOf(entrada.origin) >= 0 &&
       entrada.pathname === '/notificacoes-visat/site-visat/consulta-sites.html' &&
       entrada.searchParams.get('escopo') === 'visat') {
     entrada.pathname = '/notificacoes-visat/portal/fichas/consulta-sites.html';
@@ -38,7 +41,7 @@
     'dados-e-indicadores': '1l0uN6umvE2kRK3MjDPP1kWESAuETfZox',
     'conheça-a-visat': '1L6HQRUqbuAmKeK_Y0xYApoaCY1WxZDoH'
   };
-  var PAGES_BASE = new URL('https://tuanypereira02-tech.github.io/notificacoes-visat/');
+  var PAGES_BASE = new URL('/notificacoes-visat/', hospedagem);
   // Endereço oficial também usado no menu do Google Sites. A entrada direta
   // permite ao perfil receber o teclado sem atravessar os quadros do Sites.
   var notifica = new URL('portal/fichas/consulta-sites.html?modo=oficial', PAGES_BASE);

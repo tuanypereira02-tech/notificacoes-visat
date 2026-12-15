@@ -24,7 +24,7 @@
     if (urls.indexOf(pelaPagina.href) < 0) urls.push(pelaPagina.href);
 
     // Em um checkout local do portal a base grande fica apenas na pasta fonte.
-    const espelhoComFonte = /^(localhost|127\.0\.0\.1|\[::1\]|tuanypereira02-tech\.github\.io)$/.test(location.hostname);
+    const espelhoComFonte = /^(localhost|127\.0\.0\.1|\[::1\]|(?:tuanypereira02-tech|visat-floripa)\.github\.io)$/.test(location.hostname);
     if (remoto && espelhoComFonte && new URL(document.baseURI).pathname.includes('/portal/fichas/')) {
       const fonte = new URL('../../site-visat/data/' + arquivo, document.baseURI);
       if (versao) fonte.searchParams.set('v', versao);

@@ -4,7 +4,7 @@
   const CFG = window.NOTIFICA_CONFIG, V = window.Validacoes;
   // Canal de envio (serviço de protocolo): ativo no site oficial (GitHub Pages) e na réplica do Posit Connect; desativado em outros endereços
   const params = new URLSearchParams(location.search);
-  const oficial = (location.hostname === "tuanypereira02-tech.github.io" && (params.get("modo") === "oficial" || location.pathname.includes("/site-visat/v2/"))) ||
+  const oficial = (["tuanypereira02-tech.github.io", "visat-floripa.github.io"].includes(location.hostname) && (params.get("modo") === "oficial" || location.pathname.includes("/site-visat/v2/"))) ||
     location.hostname === "01a21622-b3d6-40e8-d434-347e3a615066.share.connect.posit.cloud";
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   if (!oficial && !local) CFG.urlEnvio = "";
