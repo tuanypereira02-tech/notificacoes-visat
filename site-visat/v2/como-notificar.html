@@ -201,7 +201,7 @@ function selecionar(item) {
       top: Math.max(0, window.scrollY + destino.getBoundingClientRect().top - margem),
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
     });
-  }, 1500);
+  }, 1200);
 }
 
 perfis.forEach(botao => botao.addEventListener("click", () => {
