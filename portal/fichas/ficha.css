@@ -171,9 +171,9 @@ label.oculto{display:none!important}
   display:flex; flex-wrap:wrap; align-items:center; gap:2px 16px;
 }
 #ficha .visat-loc-pesquisa-botoes:not([hidden]) {display:contents}
-#ficha .visat-loc-pesquisa-externa p {flex-basis:100%;margin:0!important;font:400 12px/1.4 Roboto,Arial,sans-serif!important}
 #ficha .visat-loc-pesquisa-externa p:empty {display:none}
 @layer tipografia-visat {
+  main.ficha #ficha .visat-loc-pesquisa-externa p {flex-basis:100%;margin:0!important;font:400 12px/1.4 Roboto,Arial,sans-serif!important}
   #ficha .grade > a.consulta-cadsus[href] {
     justify-self:start; margin-top:-8px;
   }
