@@ -104,6 +104,7 @@
     ["Adoção de proteção coletiva", "Proteção coletiva"],
     ["Imunoglobulina humana contra hepatite B (HBIG)", "Imunoglobulina anti-hepatite B (HBIG)"],
     ["Jornada de trabalho de mais de 6 horas", "Jornada acima de 6 h"],
+    ["Dificuldade para compreensão da fala", "Dificuldade compreensão da fala"],
     ["Sem evidência da doença (remissão completa)", "Remissão completa"],
     ["Sílica livre, arsênico e compostos arsenicais", "Sílica livre, arsênico e seus compostos"],
     ["Alcatrão, breu, betume, hulha mineral, parafina e resíduos", "Alcatrão, breu, betume, hulha, parafina e resíduos"],
