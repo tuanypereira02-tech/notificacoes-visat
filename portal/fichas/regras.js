@@ -69,18 +69,8 @@
     if (!u.value) u.value = [...u.options].some(o => o.value === "Ano") ? "Ano" : "";
   });
 
-  // 5. A orientação da CIAS acompanha o vínculo, sem solicitar uma segunda resposta.
+  // 5. Exibir o link da CAT somente quando a resposta for "Não".
   form.addEventListener("change", e => {
-    if (e.target.name === "situacao" && campo("cat")) {
-      const box = campo("cat").closest("label,fieldset");
-      box.parentElement.querySelector(".orientacao-cias")?.remove();
-      if (val("situacao") === "Servidor público estatutário") {
-        const ajuda = document.createElement("div");
-        ajuda.className = "orientacao orientacao-cias c12";
-        ajuda.innerHTML = '<strong>CIAS — Comunicação Interna de Acidente em Serviço.</strong> Se o vínculo estatutário for com a Prefeitura de Florianópolis, comunique a chefia e consulte o <a href="https://www.floripa.sc.gov.br/arquivos/arquivos/PDF/fcas_acident.pdf" target="_blank" rel="noopener">formulário municipal da CIAS</a>. A CAT é a comunicação ao INSS para vínculos do Regime Geral.';
-        (box.parentElement.querySelector(".orientacao-cat") || box).after(ajuda);
-      }
-    }
     if (e.target.name !== "cat") return;
     const box = e.target.closest("label,fieldset"); let a = box.parentElement.querySelector(".orientacao-cat");
     if (val("cat") === "Não") {
