@@ -95,14 +95,26 @@
 
   function rotulo(c) { return el("span", { class: "rot" }, c.rotulo); }
 
-  // Apenas na tela. O valor integral da conduta continua disponível para o PDF.
-  const condutasCurtas = new Map([
-    ["Afastamento do agente de risco com mudança de função e/ou posto de trabalho", "Afastamento agente de risco com mudança função/posto trabalho"],
-    ["Adoção de mudança na organização do trabalho", "Adoção de mudança na organização trabalho"]
+  // As abreviações são só para leitura. Valores, regras de seleção e PDF usam a opção integral.
+  const opcoesCurtas = new Map([
+    ["Tomografia de tórax de alta resolução", "TC de tórax de alta resolução"],
+    ["Afastamento do agente de risco com mudança de função e/ou posto de trabalho", "Afastamento do risco (troca de posto/função)"],
+    ["Adoção de mudança na organização do trabalho", "Mudança na organização do trabalho"],
+    ["Adoção de proteção individual", "Proteção individual"],
+    ["Adoção de proteção coletiva", "Proteção coletiva"],
+    ["Imunoglobulina humana contra hepatite B (HBIG)", "Imunoglobulina anti-hepatite B (HBIG)"],
+    ["Jornada de trabalho de mais de 6 horas", "Jornada acima de 6 h"],
+    ["Sem evidência da doença (remissão completa)", "Remissão completa"],
+    ["Sílica livre, arsênico e compostos arsenicais", "Sílica livre, arsênico e seus compostos"],
+    ["Alcatrão, breu, betume, hulha mineral, parafina e resíduos", "Alcatrão, breu, betume, hulha, parafina e resíduos"],
+    ["Hidrocarbonetos alifáticos ou aromáticos (derivados halogenados tóxicos)", "Hidrocarbonetos halogenados tóxicos"]
   ]);
-  function rotuloOpcao(c, valor) {
-    const curto = c.nome === "conduta" && condutasCurtas.get(valor);
-    return el("span", { title: curto ? valor : undefined }, curto || valor);
+  function montarOpcao(c, valor, tipo) {
+    const curto = opcoesCurtas.get(valor);
+    const original = curto ? valor : undefined;
+    return el("label", { class: "chip" },
+      el("input", { type: tipo, name: c.nome, value: valor, checked: tipo === "radio" && c.valor === valor, "aria-description": original }),
+      el("span", { title: original }, curto || valor));
   }
 
   function montarCampo(c) {
@@ -135,7 +147,7 @@
       case "itens": {
         // Seleção por botões marcáveis (padrão visual do portal VISAT)
         const ops = c.itens || c.op;
-        const botoes = ops.map(o => el("label", { class: "chip" }, el("input", { type: "checkbox", name: c.nome, value: o }), rotuloOpcao(c, o)));
+        const botoes = ops.map(o => montarOpcao(c, o, "checkbox"));
         if (c.outro) botoes.push(el("label", { class: "chip" }, el("input", { type: "checkbox", name: c.nome, value: "Outro", "data-outro": c.nome }), el("span", {}, "Outro")));
         const fs = el("fieldset", { class: `c${c.larg || 12} chips`, "data-max": c.max, "data-nome": c.nome, "data-se": c.se && c.se.join("=") },
           el("legend", {}, c.rotulo), el("div", { class: "grade-chips" }, botoes));
@@ -153,7 +165,7 @@
           if (c.valor) controle.value = c.valor; break;
         }
         return el("fieldset", { class: `c${c.larg || 12} chips`, "data-nome": c.nome, "data-se": c.se && c.se.join("=") }, el("legend", {}, c.rotulo),
-          el("div", { class: "grade-chips" }, c.op.map(o => el("label", { class: "chip" }, el("input", { type: "radio", name: c.nome, value: o, checked: c.valor === o }), rotuloOpcao(c, o)))));
+          el("div", { class: "grade-chips" }, c.op.map(o => montarOpcao(c, o, "radio"))));
       default: controle = el("input", attrs);
         if (c.valor) controle.value = c.valor;
     }
@@ -282,6 +294,44 @@
     }
   });
 
+  // Em celulares, encurte só os títulos longos. A coleta continua usando o texto original.
+  const textosMoveis = new Map([
+    ["Trabalho da pessoa notificada", "Trabalho"],
+    ["Exposição ao longo da vida profissional", "Exposição profissional"],
+    ["Tabagismo e outros trabalhadores", "Tabagismo e equipe"],
+    ["Fatores que contribuíram", "Fatores contribuintes"],
+    ["Exposição no trabalho e agravos", "Exposição e agravos"],
+    ["Agravos associados e afastamento", "Agravos e afastamento"],
+    ["Sintomas, agravos e afastamento", "Sintomas e afastamento"],
+    ["Sinais, sintomas e diagnóstico", "Sintomas e diagnóstico"],
+    ["Sinais, sintomas e histórico vocal", "Histórico vocal e sintomas"],
+    ["Pessoa-fonte, exames e conduta", "Pessoa-fonte e conduta"],
+    ["Situações de risco na organização do trabalho", "Riscos na organização do trabalho"],
+    ["Exposição na vida profissional a algum agente abaixo?", "Exposição ocupacional a estes agentes?"],
+    ["Tempo em funções anteriores com uso intenso da voz", "Tempo de uso vocal intenso em cargos anteriores"],
+    ["Tempo de exposição ao fator de risco no trabalho", "Tempo de exposição ao risco ocupacional"],
+    ["Descrição sumária do acidente e observações", "Resumo do acidente e observações"],
+    ["Local de atuação (unidade, setor ou órgão)", "Unidade, setor ou órgão de atuação"],
+    ["Outros trabalhadores com a mesma doença?", "Colegas com a mesma doença?"],
+    ["Especifique a outra situação no ambiente", "Outro risco no ambiente"],
+    ["Especifique a outra situação na organização", "Outro risco na organização"]
+  ]);
+  const celular = matchMedia("(max-width: 540px)");
+  const abreviar = [];
+  for (const item of form.querySelectorAll(".bloco > h2, .rot, legend")) {
+    const nome = item.textContent, curto = textosMoveis.get(nome);
+    if (!curto) continue;
+    if (!item.matches("h2")) item.parentElement.dataset.rotuloPdf ||= nome;
+    abreviar.push(() => {
+      item.textContent = celular.matches ? curto : nome;
+      if (celular.matches) item.title = nome;
+      else item.removeAttribute("title");
+    });
+  }
+  const ajustarTitulos = () => abreviar.forEach(fn => fn());
+  celular.addEventListener?.("change", ajustarTitulos);
+  ajustarTitulos();
+
   function atualizarIndice() {
     for (const [secao, atalho] of atalhos) atalho.hidden = secao.hidden;
     const visiveis = secoes.filter(secao => !secao.hidden);
@@ -371,7 +421,7 @@
   }
   // Distribui os campos visíveis respeitando os grupos que devem ficar juntos.
   const medida = document.createElement("canvas").getContext("2d");
-  const fixos = {cpf:3,cns:3,nome_mae:6,tipo:3,mun_ocor:6,dt_atendimento:3,mun_atend:4,us_atendimento:5};
+  const fixos = {cpf:3,cns:3,nome_mae:6,tipo:3,mun_ocor:6,quantos:3,dt_atendimento:3,mun_atend:4,us_atendimento:5};
   function textoSelecionado(c) {
     if (!c?.value) return "";
     if (c.tagName === "SELECT") return c.selectedOptions[0]?.textContent || "";
@@ -857,12 +907,12 @@
         if (b.hidden) return;
         if (b.querySelector(".linha-res")) {
           const r = [...b.querySelectorAll("select")].filter(x => x.value).map(x => `${x.dataset.item}: ${x.value}`);
-          if (r.length) itens.push([b.querySelector("legend").textContent, r.join("; ")]); return;
+          if (r.length) itens.push([b.dataset.rotuloPdf || b.querySelector("legend").textContent, r.join("; ")]); return;
         }
         if (b.tagName === "FIELDSET") {
           let v = [...b.querySelectorAll("input:checked")].map(c => c.value).join(", ");
           const ot = b.querySelector("input.outro")?.value; if (ot) v += ` (${ot})`;
-          if (v) itens.push([b.querySelector("legend").textContent, v]); return;
+          if (v) itens.push([b.dataset.rotuloPdf || b.querySelector("legend").textContent, v]); return;
         }
         if (b.querySelector("[data-somente-tela]")) return;
         const rot = b.dataset.rotuloPdf || b.querySelector(".rot")?.textContent;

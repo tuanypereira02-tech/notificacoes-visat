@@ -70,8 +70,42 @@ fieldset.itens{display:flex;flex-direction:column;gap:2px}
 .bloco>.grade{padding:16px 18px}
 fieldset.chips{border:none;padding:0}
 fieldset.chips legend{padding:0;margin-bottom:6px}
-.grade-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-@media(max-width:760px){.grade-chips{grid-template-columns:repeat(2,1fr)}}
+/* A caixa inteira muda de linha quando falta largura para seu texto. */
+fieldset.chips{min-width:0;container:opcoes / inline-size}
+.grade-chips{display:flex;flex-wrap:wrap;gap:8px}
+.grade-chips>.chip{flex:1 0 max-content;min-width:min(100%,var(--largura-opcao,20%));max-width:100%;padding-inline:6px}
+.chip span{min-width:0;overflow-wrap:anywhere}
+@container opcoes (max-width:680px){
+  .grade-chips{--largura-opcao:29%}
+}
+@container opcoes (max-width:420px){
+  .grade-chips{--largura-opcao:46%}
+}
+@container opcoes (max-width:330px){
+  .chip span{font-size:clamp(12px,4.22cqi,14px)}
+}
+@container opcoes (min-width:900px){
+  .grade-chips{display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr))}
+  .grade-chips:has(> :only-child){grid-template-columns:1fr}
+  .grade-chips:has(> :nth-child(3):last-child, > :nth-child(9):last-child){
+    grid-template-columns:repeat(3,minmax(max-content,1fr))
+  }
+  .grade-chips:has(> :nth-child(5):last-child, > :nth-child(10):last-child){
+    grid-template-columns:repeat(5,minmax(max-content,1fr))
+  }
+  .grade-chips:has(> :nth-child(7):last-child), [data-nome="expos_cancer"] .grade-chips{
+    display:flex;--largura-opcao:18%
+  }
+  fieldset:not([data-nome="conduta"]) .grade-chips:has(> :nth-child(7):last-child) > .chip:nth-child(-n+4){
+    min-width:calc((100% - 24px) / 4)
+  }
+  .grade-chips:has(> :nth-child(7):last-child) > .chip:nth-last-child(-n+3){
+    min-width:calc((100% - 16px) / 3)
+  }
+}
+@container opcoes (min-width:400px) and (max-width:899px){
+  [data-nome="fumo"] .grade-chips{display:grid;grid-template-columns:repeat(4,1fr)}
+}
 .chip{position:relative;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;text-align:center;min-height:38px;padding:6px 10px;border:1px solid #c9d6e2;border-radius:4px;background:#fff;color:#1d2733!important;font-weight:400!important;font-size:13px!important;cursor:pointer;line-height:1.25}
 .chip input{position:absolute;opacity:0;pointer-events:none}
 .chip:has(input:checked){background:#B5D3E8;border-color:#0079B8;color:#0A1F5C!important;font-weight:500!important}
@@ -207,21 +241,13 @@ label.oculto{display:none!important}
 
 @layer tipografia-visat {
   #ficha {
-    & fieldset.chips, & .chip, & .chip span {min-width:0;overflow-wrap:anywhere}
-    & .grade-chips:has(> :only-child) {grid-template-columns:1fr!important}
     @media (min-width:761px) {
-      & .grade:has(select[name="teste_epi"]) {
-        & > label:has(select[name="teste_epi"]) {grid-column:1 / span 4!important}
+      /* Dermatose e LER/DORT usam os mesmos três campos na linha de tratamento. */
+      & .grade:has(select:is([name="teste_epi"],[name="limitacao"])) {
+        & > label:has(select:is([name="teste_epi"],[name="limitacao"])) {grid-column:1 / span 4!important}
         & > label:has(select[name="regime"]) {grid-column:5 / span 4!important}
         & > label:has(input[name="tempo_exp"]) {grid-column:9 / span 4!important}
         & .tempo {grid-template-columns:repeat(2,minmax(0,1fr))}
-      }
-      & .grade-chips:has(> :nth-child(5):last-child, > :nth-child(10):last-child) {grid-template-columns:repeat(5,minmax(0,1fr))!important}
-      & .grade-chips:has(> :nth-child(3):last-child, > :nth-child(9):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))!important}
-      & .grade-chips:has(> :nth-child(7):last-child) {
-        grid-template-columns:repeat(12,minmax(0,1fr))!important;
-        & > .chip {grid-column:span 3}
-        & > .chip:nth-last-child(-n+3) {grid-column:span 4}
       }
     }
     @media (min-width:560px) {
@@ -240,49 +266,6 @@ label.oculto{display:none!important}
         & > label:has(input[name="mun_ocor"]) {grid-column:7 / span 6!important}
       }
     }
-    @media (max-width:760px) {
-      & .grade-chips:has(> :nth-child(odd):last-child:not(:only-child)) {
-        grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px;
-        & > .chip {grid-column:span 3;padding-inline:4px!important}
-        & > .chip:nth-last-child(-n+3) {grid-column:span 2}
-      }
-    }
-    /* Pneumoconioses: distribuir a largura pelos nomes sem quebrar o texto das opções. */
-    & fieldset.chips[data-nome="agentes_pneumo"] {
-      container: agentes / inline-size;
-      & .grade-chips {
-        display:flex!important;
-        flex-wrap:wrap;
-        & > .chip {
-          flex:1 0 max-content;
-          max-width:100%;
-          padding-inline:6px!important;
-          white-space:nowrap;
-        }
-        & > .chip span {font-size:min(14px, 4.95cqi)}
-      }
-      @container agentes (min-width:960px) {
-        & .grade-chips {
-          display:grid!important;
-          grid-template-columns:repeat(5,minmax(max-content,1fr))!important;
-        }
-      }
-    }
-    /* Na conduta, ampliar os botões conforme o espaço real dentro da ficha. */
-    & fieldset[data-nome="conduta"] .grade-chips:has(> :nth-child(7):last-child) {
-      container: conduta / inline-size;
-      grid-template-columns:repeat(12,minmax(0,1fr))!important;
-      & > .chip {grid-column:span 3;padding-inline:6px!important}
-      & > .chip span {text-wrap:balance}
-      & > .chip:nth-last-child(-n+3) {grid-column:span 4}
-      @container conduta (max-width:960px) {
-        & > .chip:nth-child(-n+4) {grid-column:span 6}
-      }
-      @container conduta (max-width:480px) {
-        & > .chip:nth-child(-n+5) {grid-column:1 / -1}
-        & > .chip:nth-last-child(-n+2) {grid-column:span 6}
-      }
-    }
   }
 }
 
@@ -295,6 +278,11 @@ label.oculto{display:none!important}
   #titulo-agravo { --visat-h1:28px; }
 }
 main.ficha .indice-titulo, main.ficha .bloco > h2 { --visat-h2:18px; }
+@media(max-width:540px){
+  header.topo, main.ficha{--visat-margem:8px;padding-inline:var(--visat-margem)}
+  .bloco>.grade{padding-inline:10px}
+  main.ficha .bloco>h2{--visat-h2:clamp(15px,4.5vw,18px);padding-inline:10px}
+}
 
 /* O controle fica na faixa do título para liberar toda a largura dos atalhos. */
 .indice-titulo {grid-row:1;align-self:stretch;display:flex;align-items:center;padding-right:7.5rem}
@@ -346,6 +334,11 @@ main.ficha .indice-titulo, main.ficha .bloco > h2 { --visat-h2:18px; }
 @layer tipografia-visat {
   main.ficha #ficha :is(.rot, legend, .linha-res > span, .item-sn > span),
   main.ficha label.email-envio { font-size:14px!important; }
+  @media(max-width:360px) {
+    main.ficha #ficha label:has([name="caps"],[name="tempo_voz_ant"]) .rot {
+      font-size:clamp(12px,3.8vw,14px)!important
+    }
+  }
 }
 
 #ficha .visat-loc-sugestoes :is(.visat-loc-item,.visat-loc-mais):focus-visible {
