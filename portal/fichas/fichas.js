@@ -34,7 +34,7 @@
   const residencia = { titulo: "Dados de residência", campos: [
     C("pais_res", "País residência", "sel", { op: ["Brasil", "Outro país"], larg: 3, valor: "Brasil" }),
     C("pais", "Nome país residência", "txt", { larg: 9, se: ["pais_res", "Outro país"] }),
-    C("mun_res", "Município / UF residência", "lista", { base: "municipios", obrig: true, larg: 6, alvo: "ibge_res", uf: "uf_res", se: ["pais_res", "Brasil"] }),
+    C("mun_res", "Município residência", "lista", { rotuloPdf: "Município / UF residência", base: "municipios", obrig: true, larg: 6, alvo: "ibge_res", uf: "uf_res", se: ["pais_res", "Brasil"] }),
     C("cep_res", "CEP", "txt", { cep: "res", num: true, max: 9, larg: 3, se: ["pais_res", "Brasil"] }),
     C("logr_res", "Logradouro", "txt", { larg: 6, se: ["pais_res", "Brasil"] }),
     C("num_res", "Número", "txt", { larg: 2, se: ["pais_res", "Brasil"] }),
@@ -63,7 +63,7 @@
     C("cnae", "Atividade Econômica (CNAE)", "lista", { base: "cnae", larg: 12 }),
     C("situacao_cad", "Situação cadastral", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
     C("matriz_filial", "Matriz ou filial", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
-    C("mun_emp", "Município/UF local de trabalho", "lista", { base: "municipios", larg: 4, alvo: "ibge_emp", uf: "uf_emp" }),
+    C("mun_emp", "Município local de trabalho", "lista", { rotuloPdf: "Município/UF local de trabalho", base: "municipios", larg: 4, alvo: "ibge_emp", uf: "uf_emp" }),
     C("cep_emp", "CEP", "txt", { cep: "emp", num: true, max: 9, larg: 2 }),
     C("bairro_emp", "Bairro", "txt", { larg: 6 }),
     C("logr_emp", "Logradouro", "txt", { larg: 4 }),
@@ -125,7 +125,7 @@
       C("quantos", "Quantos trabalhadores?", "num", { larg: 2, se: ["outros", "Sim"] }),
       C("atendimento", "Atendimento médico?", "sel", { op: SNI, obrig: true, larg: 4 }),
       C("dt_atendimento", "Data atendimento médico", "data", { larg: 3, se: ["atendimento", "Sim"] }),
-      C("mun_atend", "Município / UF atendimento", "lista", { base: "municipios", larg: 4, se: ["atendimento", "Sim"] }),
+      C("mun_atend", "Município atendimento", "lista", { rotuloPdf: "Município / UF atendimento", base: "municipios", larg: 4, se: ["atendimento", "Sim"] }),
       C("us_atendimento", "Estabelecimento atendimento", "lista", { base: "cnes", larg: 8, alvo: "cnes_atend", se: ["atendimento", "Sim"] }),
       C("cnes_atend", "Código CNES estabelecimento", "txt", { num: true, max: 7, larg: 3, oculto: true })
     ]},

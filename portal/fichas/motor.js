@@ -110,6 +110,8 @@
         if (c.valor) controle.value = c.valor;
     }
     const lab = el("label", { class: `c${c.larg || 12}${c.oculto ? " oculto" : ""}`, "data-se-marcado": c.seMarcado && c.seMarcado.join("="), "data-se": c.se && c.se.join("="), "data-se-inicio": c.seInicio && c.seInicio.join("="), "data-se-em": c.seEm && `${c.seEm[0]}=${c.seEm[1].join("|")}` }, rotulo(c), controle);
+    // O modelo do PDF usa os rótulos originais para identificar os campos de município.
+    if (c.rotuloPdf) lab.dataset.rotuloPdf = c.rotuloPdf;
     if (c.tipo === "lista" || c.tipo === "cid") lab.append(el("datalist", { id: "dl-" + c.nome }));
     return lab;
   }
@@ -604,7 +606,7 @@
           if (v) itens.push([b.querySelector("legend").textContent, v]); return;
         }
         if (b.querySelector("[data-somente-tela]")) return;
-        const rot = b.querySelector(".rot")?.textContent;
+        const rot = b.dataset.rotuloPdf || b.querySelector(".rot")?.textContent;
         const cs = b.querySelectorAll("input:not([type=radio]):not([type=checkbox]),select,textarea,output");
         let v = [...cs].map(c => c.type === "date" && c.value ? c.value.split("-").reverse().join("/") : c.value).filter(x => x && x !== "—").join(" ");
         const un = b.querySelector("[data-unidade]");
@@ -612,7 +614,7 @@
         if (v && b.dataset.grupoPdf) {
           const grupo = b.dataset.grupoPdf;
           if (!gruposPdf.has(grupo)) gruposPdf.set(grupo, []);
-          gruposPdf.get(grupo).push([b.dataset.rotuloPdf, v]);
+          gruposPdf.get(grupo).push([rot, v]);
         } else if (v) itens.push([rot, v]);
       });
       if (itens.length) out.push([sec.dataset.tituloPdf || sec.querySelector("h2").textContent, itens]);
