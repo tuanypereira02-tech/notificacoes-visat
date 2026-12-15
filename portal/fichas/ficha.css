@@ -228,4 +228,4 @@ label.oculto{display:none!important}
 @media (min-width:641px) {
   #titulo-agravo { --visat-h1:28px; }
 }
-#ficha .bloco > h2 { --visat-h2:20px; }
+main.ficha .bloco > h2 { --visat-h2:20px; }
