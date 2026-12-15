@@ -73,12 +73,26 @@ function click(f,anchor,overrides={}) {
  let external=f.make('a',{href:'https://other.example/acidentes.html',target:'_blank'});api.prepareLink(external);equal(external.getAttribute('target'),'_blank');
  f=fixture('?modo=oficial');const ordinary=f.make('a',{href:'denuncias.html#assunto'});const host=f.make('div');const shadow=host.attachShadow();const shadowLink=f.make('a',{href:'como-notificar.html'},shadow);const fallbackHost=f.make('div');const template=f.make('template',{shadowrootmode:'open'},fallbackHost);const fallbackLink=f.make('a',{href:'dados.html'},template.content);f.make('script',{'data-so-replica-src':'../assets/moldura-visat.js'},f.d.head);
  api=f.runMode();equal(api.mode,'oficial');equal(ordinary.href,api.url('denuncias.html','#assunto'));equal(ordinary.getAttribute('target'),'_top');equal(shadowLink.href,api.url('como-notificar.html'));ok(fallbackHost.shadowRoot);equal(fallbackLink.href,api.url('dados.html'));equal(f.d.querySelectorAll('script[src]').length,0);
- const quadroNotifica='#6e118d68a9ad5e2e_0';
- for (const page of api.pages) equal(api.url(page.file),'https://sites.google.com/view/visat-sms-pmf/'+encodeURIComponent(page.slug)+(page.slug==='como-notificar'?quadroNotifica:''));
- const notificar=api.url('como-notificar.html');
+ const notificar='https://tuanypereira02-tech.github.io/notificacoes-visat/portal/fichas/consulta-sites.html?modo=oficial';
+ for (const page of api.pages) equal(api.url(page.file),page.slug==='como-notificar'?notificar:'https://sites.google.com/view/visat-sms-pmf/'+encodeURIComponent(page.slug));
  equal(api.resolve(notificar).href,notificar);
- equal(api.resolve('como-notificar.html?ficha=1e').href,notificar.replace('#','?ficha=1e#'));
- equal(api.resolve('como-notificar.html#ficha').href,'https://sites.google.com/view/visat-sms-pmf/como-notificar#ficha');
+ equal(api.resolve('como-notificar.html?ficha=1e').href,notificar+'&ficha=1e');
+ equal(api.resolve('como-notificar.html#ficha').href,notificar+'#ficha');
+ equal(api.resolve('https://sites.google.com/view/visat-sms-pmf/como-notificar?authuser=0#6e118d68a9ad5e2e_0').href,notificar);
+ equal(api.resolve('como-notificar.html?modo=replica&perfil=externo&agravo=at&authuser=1').href,notificar+'&agravo=at&perfil=externo');
+ equal(api.resolve(notificar.replace('consulta-sites','ficha')+'&agravo=at'),null);
+ for (const pagina of [notificar,notificar.replace('consulta-sites','ficha')]) {
+   for (const incorporada of [true,false]) {
+     const teste=fixture('?modo=oficial',false,pagina);
+     teste.window.parent=incorporada?{}:teste.window;
+     const rotas=teste.runMode();
+     equal(teste.d.documentElement.hasAttribute('data-menu-ficha'),!incorporada);
+     equal(rotas.mode,'oficial');
+     equal(rotas.url('como-notificar'),notificar);
+     equal(rotas.url('inicio'),'https://sites.google.com/view/visat-sms-pmf/inicio');
+     equal(teste.d.querySelectorAll('script[src]').length,0);
+   }
+ }
  const testeReplica=fixture().runMode();
  equal(testeReplica.resolve(notificar).href,testeReplica.url('como-notificar.html'));
  equal(new URL(testeReplica.url('como-notificar.html')).hash,'');
@@ -93,6 +107,12 @@ function click(f,anchor,overrides={}) {
 
  // Nenhuma navegação no carregamento; só gesto genuíno, sem modificadores.
  let n=navigationFixture();equal(n.calls.top.length+n.calls.opened.length,0);
+ const cartao=n.f.make('a',{href:'como-notificar.html'});
+ n.f.window.VisatPortal.prepareLink(cartao);
+ equal(cartao.href,notificar);equal(n.calls.top.length,0);
+ click(n.f,cartao);equal(n.calls.top[0],notificar);
+ n=navigationFixture({blockTop:true});click(n.f,n.f.make('a',{href:notificar}));equal(n.calls.popup[0],notificar);
+ n=navigationFixture();
  let a=n.f.make('a',{href:'contatos.html'});let e=click(n.f,a);equal(n.calls.top[0],n.f.window.VisatPortal.url('contatos.html'));equal(n.calls.opened.length,0);equal(e.defaultPrevented,true);
  n=navigationFixture({blockTop:true});a=n.f.make('a',{href:'acidentes.html#pack'});e=click(n.f,a);equal(n.calls.top.length,1);equal(n.calls.opened.length,1);equal(n.calls.popup[0],n.f.window.VisatPortal.url('acidentes.html','#pack'));equal(n.popup.opener,null);equal(e.defaultPrevented,true);
  n=navigationFixture({blockTop:true,blockPopup:true});a=n.f.make('a',{href:'dados.html'});click(n.f,a);const notice=n.f.d.querySelector('.visat-navegacao-aviso');ok(notice);equal(notice.getAttribute('role'),'alert');const alternative=notice.querySelector('a');equal(alternative.href,n.f.window.VisatPortal.url('dados.html'));equal(alternative.getAttribute('target'),'_blank');equal(alternative.getAttribute('rel'),'noopener noreferrer');equal(n.f.d.activeElement,alternative);e=click(n.f,alternative);equal(e.defaultPrevented,false);equal(n.calls.opened.length,1);notice.querySelector('button').dispatchEvent({type:'click'});equal(n.f.d.querySelector('.visat-navegacao-aviso'),null);

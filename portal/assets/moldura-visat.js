@@ -22,7 +22,7 @@
   }
 
   const linkPagina = arquivo => Array.from(menu.querySelectorAll('a')).find(
-    link => new URL(link.href).pathname.endsWith('/' + arquivo)
+    link => new URL(link.href).pathname.endsWith('/' + arquivo) || link.href === window.VisatPortal?.url(arquivo)
   );
   const acidente = linkPagina('acidentes.html');
   if (acidente) acidente.textContent = 'Acidente de trabalho';

@@ -23,9 +23,6 @@
   }
 
   var SITES = new URL('https://sites.google.com/view/visat-sms-pmf/');
-  // ID da incorporação publicada em /como-notificar. O fragmento põe o quadro
-  // do Sites na sequência de foco antes do primeiro Tab, sem mudar de site.
-  var quadroNotifica = '#6e118d68a9ad5e2e_0';
   // Reconhecer links de prévia antigos, mas sempre encaminhar para a página publicada.
   var SITES_DRAFT = new URL('/u/0/d/1V1gEo73Bk9LNYbjAY5AKdMRVWlR7cj3n/p/', SITES);
   var draftPageIds = {
@@ -42,6 +39,9 @@
     'conheça-a-visat': '1L6HQRUqbuAmKeK_Y0xYApoaCY1WxZDoH'
   };
   var PAGES_BASE = new URL('https://tuanypereira02-tech.github.io/notificacoes-visat/');
+  // Endereço oficial também usado no menu do Google Sites. A entrada direta
+  // permite ao perfil receber o teclado sem atravessar os quadros do Sites.
+  var notifica = new URL('portal/fichas/consulta-sites.html?modo=oficial', PAGES_BASE);
   var pages = [
     ['index.html', 'inicio', 'Início', 'portal saúde trabalhador'],
     ['como-notificar.html', 'como-notificar', 'Notifica Floripa – Saúde do Trabalhador', 'como notificar notificação ficha sinan celk cievs formulário'],
@@ -63,6 +63,9 @@
   var routesOnly = ownScript && ownScript.hasAttribute('data-visat-apenas-rotas');
   var mode = routesOnly || new URLSearchParams(window.location.search).get('modo') === 'oficial'
     ? 'oficial' : 'replica';
+  var menuDaFicha = !routesOnly && mode === 'oficial' && window.parent === window &&
+    entrada.origin === notifica.origin &&
+    (entrada.pathname === notifica.pathname || entrada.pathname === new URL('ficha.html', notifica).pathname);
   var scriptURL = ownScript && ownScript.src ? new URL(ownScript.src, window.location.href) : null;
   // A raiz do próprio asset preserva subdiretórios do Pages e a raiz do Connect.
   var fallbackBase = new URL('./', window.location.href);
@@ -87,6 +90,7 @@
   officialPaths.set(SITES.pathname.slice(0, -1), pages[0]);
   if (!routesOnly) {
     document.documentElement.setAttribute('data-modo', mode);
+    if (menuDaFicha) document.documentElement.setAttribute('data-menu-ficha', '');
     window.VisatModo = mode;
   }
 
@@ -98,15 +102,23 @@
     var url = new URL('conteudo/' + page.file, portalBase);
     if (mode === 'oficial') url = new URL(encodeURIComponent(page.slug), SITES);
     var params = new URLSearchParams(search || '');
+    if (page.slug === 'como-notificar') {
+      if (hash === '#6e118d68a9ad5e2e_0') hash = ''; // marcador da incorporação antiga
+      if (mode === 'oficial') {
+        url = new URL(notifica.href);
+        ['ficha', 'agravo', 'perfil'].forEach(function (nome) {
+          if (params.get(nome)) url.searchParams.set(nome, params.get(nome));
+        });
+        url.hash = hash || '';
+        return url.href;
+      }
+    }
     params.delete('modo');
     // Parâmetros da ficha legada não pertencem às páginas do portal.
     ['escopo', 'homologacao', 'paginaInteira', 'rotulosExames', 'authuser'].forEach(function (key) {
       params.delete(key);
     });
     url.search = params.toString();
-    if (page.slug === 'como-notificar' && (!hash || hash === quadroNotifica)) {
-      hash = mode === 'oficial' ? quadroNotifica : '';
-    }
     url.hash = hash || '';
     return url.href;
   }
@@ -122,7 +134,9 @@
     try { url = new URL(href, base || window.location.href); } catch (e) { return null; }
     if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
     var page = null;
-    if (url.origin === portalBase.origin) page = localPaths.get(url.pathname);
+    if (url.origin === notifica.origin && url.pathname === notifica.pathname &&
+        url.searchParams.get('modo') === 'oficial') page = pageKeys.get('como-notificar');
+    if (!page && url.origin === portalBase.origin) page = localPaths.get(url.pathname);
     if (!page && url.origin === SITES.origin) {
       page = officialPaths.get(decodedPath(url.pathname).replace(/\/$/, ''));
     }
@@ -160,7 +174,7 @@
     var style = document.createElement('style');
     style.setAttribute('data-visat-modo-style', '');
     style.textContent = mode === 'oficial'
-      ? '[data-visat-moldura="cabecalho"],[data-visat-navegacao],.so-replica{display:none!important}'
+      ? (menuDaFicha ? '' : '[data-visat-moldura="cabecalho"],') + '[data-visat-navegacao],.so-replica{display:none!important}'
       : '.so-oficial{display:none!important}';
     (root === document ? (document.head || document.documentElement) : root).appendChild(style);
   }

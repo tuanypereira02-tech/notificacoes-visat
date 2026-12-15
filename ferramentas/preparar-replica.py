@@ -66,7 +66,7 @@ def substituir(texto: str, antigo: str, novo: str, onde: str) -> str:
 
 
 def cabecalho_portal() -> str:
-    """Menu do portal (mesma moldura da página inicial), exibido só na réplica."""
+    """Menu da réplica e das fichas oficiais abertas diretamente, sem o menu do Sites."""
     inicio = (RAIZ / "portal/conteudo/index.html").read_text(encoding="utf-8")
     m = re.search(r'<div data-visat-moldura="cabecalho">.*?</template></div>', inicio, re.S)
     if not m:
@@ -87,9 +87,11 @@ def rodape_portal() -> str:
 
 
 def com_moldura(html: str, menu: str, onde: str) -> str:
-    cab = ('<script defer src="../assets/modo-visat.js"></script>\n<script src="../assets/moldura-visat.js" defer></script>\n'
+    modo = sha((RAIZ / "portal/assets/modo-visat.js").read_bytes())[:12]
+    moldura = sha((RAIZ / "portal/assets/moldura-visat.js").read_bytes())[:12]
+    cab = (f'<script defer src="../assets/modo-visat.js?v={modo}"></script>\n<script src="../assets/moldura-visat.js?v={moldura}" defer></script>\n'
            '<script data-so-replica-src="../assets/observacoes.js"></script>\n'
-           '<style>html:not([data-modo="replica"]) [data-visat-moldura="cabecalho"]{display:none}</style>\n</head>')
+           '<style>html:not([data-modo="replica"]):not([data-menu-ficha]) [data-visat-moldura="cabecalho"]{display:none}</style>\n</head>')
     html = substituir(html, "</head>", cab, f"{onde} (cabeçalho)")
     html = html.replace('href="../assets/identidade-portal.css?', 'href="assets/identidade-portal.css?')
     return substituir(html, "<body>", "<body>\n" + menu, f"{onde} (menu)")
