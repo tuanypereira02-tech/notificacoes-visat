@@ -49,7 +49,7 @@
 
   function montarCampo(c) {
     if (c.tipo === "nada" || (c.fichas && !c.fichas.includes(chave))) return null;
-    const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep, "data-caixa-alta": c.caixaAlta, "data-tel": c.tel, "data-causas": c.causas, placeholder: c.placeholder, readonly: c.somenteLeitura, "data-somente-tela": c.somenteTela, autocomplete: "visat-off" };
+    const attrs = { name: c.nome, required: c.obrig, maxlength: c.max, inputmode: c.num ? "numeric" : undefined, "data-regra": c.regra, "data-cep": c.cep, "data-caixa-alta": c.caixaAlta, "data-tel": c.tel, "data-causas": c.causas, placeholder: c.placeholder, readonly: c.somenteLeitura, "data-somente-tela": c.somenteTela, autocomplete: "off" };
     let controle;
     switch (c.tipo) {
       case "data": controle = el("input", { ...attrs, type: "date" }); if (c.hoje) controle.value = hojeLocal(); break;

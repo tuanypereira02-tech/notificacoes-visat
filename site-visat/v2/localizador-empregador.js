@@ -904,7 +904,7 @@
           c.bairro.after(listaB);
         });
       }
-      c.bairro.setAttribute('autocomplete', 'visat-sem-preenchimento');
+      c.bairro.setAttribute('autocomplete', 'off');
       c.bairro.addEventListener('input', function (e) { if (!e.isTrusted) return; clearTimeout(esperaB); esperaB = setTimeout(abrir, 150); });
       c.bairro.addEventListener('focus', function () { if (norm(c.bairro.value) && !escolhido) abrir(); });
       c.bairro.addEventListener('keydown', function (e) {

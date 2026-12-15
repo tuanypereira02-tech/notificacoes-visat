@@ -342,7 +342,7 @@
   const CHAVES = { doc_empresa: "cnpj", nome_empresa: "empresa", cnae: "cnae", mun_emp: "munEmp", ibge_emp: "ibgeEmp", uf_emp: "ufEmp",
     cep_emp: "cepEmp", bairro_emp: "bairroEmp", logr_emp: "endEmp", num_emp: "numEmp",
     cnpj_principal: "cnpjPrincipal", nome_principal: "empresaPrincipal", cnae_principal: "cnaePrincipal" };
-  Object.entries(CHAVES).forEach(([n, k]) => { const c = campo(n); if (c) { c.dataset.key = k; c.setAttribute("autocomplete", "visat-sem-preenchimento"); } });
+  Object.entries(CHAVES).forEach(([n, k]) => { const c = campo(n); if (c) { c.dataset.key = k; c.setAttribute("autocomplete", "off"); } });
   const cnpjPrincipal = campo("cnpj_principal");
   cnpjPrincipal?.addEventListener("visat:empresa-selecionada", () => cnpjPrincipal.dispatchEvent(new Event("blur")));
 
@@ -414,12 +414,11 @@
 (function () {
   const form = document.getElementById("ficha"); if (!form) return;
   form.setAttribute("autocomplete", "off");
-  const sorteio = () => "visat-" + Math.random().toString(36).slice(2);
-  form.querySelectorAll("input:not([type=radio]):not([type=checkbox]),textarea").forEach(i => {
-    i.setAttribute("autocomplete", sorteio());
+  form.querySelectorAll("input,textarea,select").forEach(i => {
+    i.setAttribute("autocomplete", "off");
     i.setAttribute("data-lpignore", "true"); i.setAttribute("data-form-type", "other");
   });
-  const email = document.getElementById("email-envio"); if (email) email.setAttribute("autocomplete", sorteio());
+  const email = document.getElementById("email-envio"); if (email) email.setAttribute("autocomplete", "off");
 })();
 
 // ---------- Lista de sugestões abaixo do campo (como nas fichas aprovadas), com mouse, toque e teclado ----------
