@@ -296,3 +296,8 @@ main.ficha .indice-titulo, main.ficha .bloco > h2 { --visat-h2:18px; }
   main.ficha #ficha :is(.rot, legend, .linha-res > span, .item-sn > span),
   main.ficha label.email-envio { font-size:14px!important; }
 }
+
+#ficha .visat-loc-sugestoes :is(.visat-loc-item,.visat-loc-mais):focus-visible {
+  outline:2px solid #0079b8; outline-offset:1px; background:#deeffa;
+  scroll-margin-block:72px 12px;
+}

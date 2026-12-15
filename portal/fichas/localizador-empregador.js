@@ -633,6 +633,39 @@
     var base = null, escolhido = null, limite = MAX_LISTA, espera = null, aplicando = false;
     var campoAtivo = null, revisao = 0;
 
+    // A seta percorre apenas empresas visíveis, incluindo filiais expandidas.
+    let voltandoAoCampo = false;
+    function navegarEmpresas(evento) {
+      const origem = campoAtivo;
+      if (!origem || sugestoes.hidden || evento.defaultPrevented || evento.isComposing ||
+          evento.ctrlKey || evento.altKey || evento.metaKey || evento.shiftKey) return;
+      const noCampo = evento.target === origem;
+      const sair = evento.key === 'Escape';
+      if (sair && noCampo) return;
+      if (!sair && !['ArrowDown','ArrowUp'].includes(evento.key)) return;
+      const itens = [...lista.querySelectorAll('button.visat-loc-item')].filter(b => b.getClientRects().length && !b.disabled);
+      if (!itens.length) return;
+      if (mais.getClientRects().length) itens.push(mais);
+      const indice = itens.indexOf(evento.target);
+      if (!noCampo && indice < 0 && !sair) return;
+      evento.preventDefault();
+      const proximo = evento.key === 'ArrowDown' ? Math.min(indice+1,itens.length-1)
+        : noCampo ? itens.length-1 : indice-1;
+      if (sair || proximo < 0) {
+        voltandoAoCampo = true;
+        try { origem.focus(); } finally { voltandoAoCampo = false; }
+        if (sair) { fecharSugestoes(); limparLista(); }
+        return;
+      }
+      // O botão nativo confirma com Enter ou Espaço, como no clique.
+      itens[proximo].focus({preventScroll:true});
+      itens[proximo].scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+    sugestoes.addEventListener('keydown', navegarEmpresas);
+    for (const entrada of [c.nome,c.cnpj].filter(Boolean)) {
+      entrada.addEventListener('keydown', navegarEmpresas);
+    }
+
     function fecharSugestoes() {
       cancelarBrasil();
       campoAtivo = null;
@@ -695,11 +728,11 @@
       }
       const ativa = () => consulta === revisao && campoAtivo === c.nome && c.nome.isConnected;
       const { empresas, falhaIndice } = await buscarEmpregadores(f.nome.join(' '), f, primeiras => {
-        if (ativa()) mostrarEmpresas(primeiras);
+        if (ativa() && !sugestoes.contains(document.activeElement)) mostrarEmpresas(primeiras);
       }, ativa);
       if (!ativa()) return;
       // Uma pessoa que já está escolhendo uma filial mantém o foco e a seleção.
-      if (!lista.contains(document.activeElement) && !lista.querySelector('details[open]')) {
+      if (!sugestoes.contains(document.activeElement) && !lista.querySelector('details[open]')) {
         mostrarEmpresas(empresas);
       }
       termoPesquisa = c.nome.value.trim();
@@ -916,9 +949,19 @@
 
     mais.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
     mais.addEventListener('click', function () {
+      const teclado = document.activeElement === mais;
+      const anterior = lista.children.length;
+      if (teclado && campoAtivo) {
+        voltandoAoCampo = true;
+        try { campoAtivo.focus({preventScroll:true}); } finally { voltandoAoCampo = false; }
+      }
       limite += MAX_LISTA;
-      if (empresasBrasil) mostrarEmpresas(empresasBrasil);
-      else executar();
+      const pronto = empresasBrasil ? mostrarEmpresas(empresasBrasil) : executar();
+      const origem = campoAtivo, rodada = revisao;
+      if (teclado) Promise.resolve(pronto).then(() => {
+        if (rodada === revisao && origem && document.activeElement === origem)
+          lista.children[anterior]?.querySelector('button')?.focus();
+      });
     });
     ['cnpj', 'nome', 'cnae', 'mun', 'cep', 'bairro', 'end', 'num'].forEach(function (k) {
       if (!c[k]) return;
@@ -935,6 +978,7 @@
       });
       input.addEventListener('change', function (evento) {
         // A busca já acompanha a digitação. Ao tabular para uma filial, não destrua a lista.
+        if (evento.isTrusted && campoAtivo === input && !sugestoes.hidden) return;
         if (input === c.nome && (evento.isTrusted && campoAtivo === c.nome ||
             !pesquisaExterna.hidden && input.value.trim() === termoPesquisa)) return;
         atualizar(evento);
@@ -961,7 +1005,7 @@
     // Carrega a base ao primeiro foco no bloco, antes da digitação.
     c.cnpj.addEventListener('focus', garantirBase, { once: true });
     if (c.nome) c.nome.addEventListener('focus', function () {
-      if (emModoManual()) return;
+      if (voltandoAoCampo || emModoManual()) return;
       carregarReceita('indice.json').catch(() => {});
       carregarPrioridade();
       if (c.nome.value.trim() || c.mun?.value && c.cnae?.value || principal && c.cnae?.value) {
