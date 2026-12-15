@@ -649,8 +649,18 @@
     const largura=Math.min(innerWidth-28,Math.max(300,b.width));
     aux.style.width=largura+"px";
     aux.style.left=Math.max(6,Math.min(b.left,innerWidth-largura-22))+"px";
-    const h=aux.offsetHeight;
-    aux.style.top=Math.max(4,(b.bottom+h+6>innerHeight && b.top>innerHeight-b.bottom)?b.top-h-3:b.bottom+3)+"px";
+    aux.style.top=(b.bottom+3)+"px";
+  }
+  function mostrarAbaixo() {
+    if (!atual || aux.hidden) return;
+    const tela=window.visualViewport;
+    const topo=tela?.offsetTop ?? 0;
+    const altura=tela?.height ?? innerHeight;
+    const campo=atual.campo.getBoundingClientRect();
+    aux.style.maxHeight=Math.max(44,altura-campo.height-24)+"px";
+    const falta=campo.bottom+3+aux.offsetHeight+8-(topo+altura);
+    if (falta>0) window.scrollBy({top:Math.min(falta,Math.max(0,campo.top-topo-8)),behavior:"instant"});
+    posicionar();
   }
   function escolherAux(item) {
     const c=atual.campo;
@@ -680,7 +690,7 @@
     if (!lista.length) aux.append(el("li",{role:"status"},"Sem sugestões disponíveis."));
     aux.hidden=false;
     campo.setAttribute("aria-expanded","true");
-    posicionar();
+    mostrarAbaixo();
   }
   function filtrarAux() {
     const a=atual, termo=normal(a.termo);
@@ -761,7 +771,8 @@
   form.addEventListener("input",encerrar,true);
   form.addEventListener("focusout",encerrar,true);
   document.addEventListener("pointerdown",e=>{if(!aux.contains(e.target)) encerrar()},true);
-  window.addEventListener("resize",posicionar);
+  window.addEventListener("resize",mostrarAbaixo);
+  window.visualViewport?.addEventListener("resize",mostrarAbaixo);
   window.addEventListener("scroll",posicionar,true);
 
   // Unidade escolhida na lista preenche o CNES
