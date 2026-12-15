@@ -23,8 +23,7 @@
   }
 
   var SITES = new URL('https://sites.google.com/view/visat-sms-pmf/');
-  // Ativar os endereços públicos somente quando o Google Sites for publicado.
-  var sitesPublished = false;
+  // Reconhecer links de prévia antigos, mas sempre encaminhar para a página publicada.
   var SITES_DRAFT = new URL('/u/0/d/1V1gEo73Bk9LNYbjAY5AKdMRVWlR7cj3n/p/', SITES);
   var draftPageIds = {
     'inicio': '1S7yfstIbTEoF7MuW1fDOD5bt21o6SZrL',
@@ -94,18 +93,13 @@
 
   function destination(page, hash, search) {
     var url = new URL('conteudo/' + page.file, portalBase);
-    if (mode === 'oficial') {
-      url = sitesPublished
-        ? new URL(encodeURIComponent(page.slug), SITES)
-        : new URL(draftPageIds[page.slug] + '/preview', SITES_DRAFT);
-    }
+    if (mode === 'oficial') url = new URL(encodeURIComponent(page.slug), SITES);
     var params = new URLSearchParams(search || '');
     params.delete('modo');
     // Parâmetros da ficha legada não pertencem às páginas do portal.
     ['escopo', 'homologacao', 'paginaInteira', 'rotulosExames', 'authuser'].forEach(function (key) {
       params.delete(key);
     });
-    if (mode === 'oficial' && !sitesPublished) params.set('authuser', '0');
     url.search = params.toString();
     url.hash = hash || '';
     return url.href;

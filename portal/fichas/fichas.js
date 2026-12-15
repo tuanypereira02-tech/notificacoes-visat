@@ -63,13 +63,13 @@
     C("cnae", "Atividade Econômica (CNAE)", "lista", { base: "cnae", larg: 12 }),
     C("situacao_cad", "Situação cadastral", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
     C("matriz_filial", "Matriz ou filial", "txt", { larg: 3, somenteLeitura: true, oculto: true }),
+    C("mun_emp", "Município/UF local de trabalho", "lista", { base: "municipios", larg: 4, alvo: "ibge_emp", uf: "uf_emp" }),
     C("cep_emp", "CEP", "txt", { cep: "emp", num: true, max: 9, larg: 2 }),
-    C("bairro_emp", "Bairro", "txt", { larg: 4 }),
+    C("bairro_emp", "Bairro", "txt", { larg: 6 }),
     C("logr_emp", "Logradouro", "txt", { larg: 4 }),
     C("num_emp", "Número", "txt", { larg: 2 }),
-    C("mun_emp", "Município/UF local de trabalho", "lista", { base: "municipios", larg: 4, alvo: "ibge_emp", uf: "uf_emp" }),
-    C("tel_emp", "Telefone da empresa", "txt", { larg: 4, tel: true, num: true, max: 15 }),
-    C("terceirizada", "Empregador terceirizado?", "sel", { op: ["1 - Sim", "2 - Não", "3 - Não se aplica", "9 - Ignorado"], larg: 4 }),
+    C("tel_emp", "Telefone da empresa", "txt", { larg: 3, tel: true, num: true, max: 15 }),
+    C("terceirizada", "Empregador terceirizado?", "sel", { op: ["1 - Sim", "2 - Não", "3 - Não se aplica", "9 - Ignorado"], larg: 3 }),
     C("uf_emp", "UF", "txt", { max: 2, larg: 2, oculto: true }),
     C("ibge_emp", "Código IBGE (SINAN)", "txt", { num: true, max: 7, larg: 2, oculto: true })
   ]};
