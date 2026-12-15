@@ -10,6 +10,20 @@ Durante essa etapa, será usada a conta histórica da VISAT, **saudetrab.sms.pmf
 
 Quando esse marco ocorrer, a titularidade ou administração do Google Sites, da hospedagem, do repositório, do Drive e de suas pastas, documentos, planilhas, scripts e serviços de envio passará para **saudetrab.sms.pmf@floripa.sc.gov.br**. Nessa ocasião, a equipe revisará os links de acesso público e as contas com permissão de edição, adequando os acessos à função de cada pessoa. Para migrar o envio de fichas e preservar o histórico e a sequência anual, seguir o [roteiro de migração dos protocolos](protocolo-migracao.md).
 
+## Atualização automática dos endereços
+
+O trabalho é feito somente em tuanypereira02-tech/notificacoes-visat. Nenhum passo manual é necessário nas demais contas.
+
+| Alteração em | Atualiza sozinho | Prazo |
+| --- | --- | --- |
+| branch previa | Réplica no Posit Connect | cerca de 2 minutos |
+| branch main | Páginas incorporadas no Google Sites | até cerca de 10 minutos |
+| branch main | Notifica Floripa em visat-floripa.github.io | conferência programada a cada 15 minutos, sujeita a atraso do GitHub |
+
+A rotina do Notifica Floripa está em .github/workflows/publicar-endereco.yml e roda na conta visat-floripa.
+Para publicar na hora: github.com/visat-floripa/notificacoes-visat › Actions › Endereço visat-floripa › Run workflow.
+Só é preciso usar Sync fork nessa conta se o próprio arquivo da rotina for alterado.
+
 ## Fonte editável
 
 O repositório tuanypereira02-tech/notificacoes-visat, branch main, reúne as fontes:
