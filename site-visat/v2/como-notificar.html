@@ -68,6 +68,9 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .item.sel{background:#DCEAF5;border-color:#0079b8;box-shadow:inset 0 0 0 1px #0079b8}
 .destino{scroll-margin-top:80px;margin-top:22px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--laranja);border-radius:6px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .destino p{margin:2px 0 0;color:var(--cinza);font-size:14px}
+#destino .titulo-destino:focus{outline:none}
+#destino:has(.titulo-destino:focus-visible){border-left-color:var(--azul)}
+#destino button[data-ficha]:focus-visible{outline:3px solid #0079b8;outline-offset:3px}
 .destino a{background:var(--laranja);color:#fff;text-decoration:none;padding:11px 20px;border-radius:4px;font-weight:500;white-space:nowrap}
 summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 .lista .item summary:focus-visible{outline:none!important;text-decoration:underline;text-underline-offset:3px}
@@ -374,23 +377,24 @@ document.addEventListener("click", e => {
   }
   if (++cliquesFora === 2) selecionar(null);
 });
-// Se a pessoa já chegou ao link com Tab, preserve o foco que ela escolheu.
+// Se a pessoa já chegou à ação com Tab, preserve o foco que ela escolheu.
+const acaoDestino = "a[href],button[data-ficha]";
 destino.addEventListener("focusin", e => {
-  if (e.target.matches("a[href]")) clearTimeout(esperaDestino);
+  if (e.target.matches(acaoDestino)) clearTimeout(esperaDestino);
 });
 destino.addEventListener("keydown", e => {
   if (!selecionado || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
   const titulo = destino.querySelector(".titulo-destino");
-  const link = destino.querySelector("a[href]");
-  if (e.key === "ArrowDown" && e.target === titulo && link) {
+  const acao = destino.querySelector(acaoDestino);
+  if (e.key === "ArrowDown" && e.target === titulo && acao) {
     e.preventDefault();
-    if (!e.repeat) link.focus();
+    if (!e.repeat) acao.focus();
     return;
   }
-  if (e.key !== "ArrowUp" || (e.target !== titulo && e.target !== link)) return;
+  if (e.key !== "ArrowUp" || (e.target !== titulo && e.target !== acao)) return;
   e.preventDefault();
   if (e.repeat) return;
-  if (e.target === link) {
+  if (e.target === acao) {
     titulo.tabIndex = -1;
     titulo.focus();
   } else focarAgravo(selecionado);
