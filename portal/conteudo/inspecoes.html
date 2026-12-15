@@ -37,6 +37,12 @@ main h1{font-size:22px!important;text-align:left;color:#0A1F5C}
 @layer cartoes-visat {
   .replica-conteudo main > h1 {text-transform:none!important}
   .riscos-cartoes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+  @media (min-width:601px) {
+    .riscos-cartoes > details[open] {align-self:stretch}
+    .riscos-cartoes:not(:has(> details:not([open]))),
+    .riscos-cartoes:not(:has(> details[open])) {grid-auto-rows:1fr;align-items:stretch}
+    .replica-conteudo main .riscos-cartoes > details:not([open]) > summary.cartao-visat {height:100%}
+  }
   .riscos-cartoes > details {
     min-width:0;margin:0!important;padding:0!important;
     border:1px solid #cbd4dc!important;border-radius:12px!important;
