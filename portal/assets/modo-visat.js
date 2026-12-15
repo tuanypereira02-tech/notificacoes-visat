@@ -381,14 +381,46 @@
     const estilo = document.createElement('style');
     estilo.textContent = `
       main :is(a[href],button):focus-visible, .visat-pesquisa a:focus-visible,
-      .indice-blocos button:focus-visible, main details:has(> summary:focus-visible) {
+      .indice-blocos button:focus-visible {
         outline: 3px solid #0079b8 !important;
         outline-offset: 2px;
-        scroll-margin-block: 12px;
       }
-      main details > summary:focus-visible {
-        outline: none !important;
-        box-shadow: none !important;
+      @layer cartoes-visat {
+        html body main :is(a.atalho-inicial,a.cartao-visat,details > summary,.channels > a),
+        .visat-pesquisa a, .indice-blocos button, main .canais a.canal {
+          scroll-margin-block: 12px;
+        }
+        /* O foco e o mouse realçam o cartão inteiro, sem uma moldura no texto. */
+        html body .replica-conteudo main :is(a.atalho-inicial,a.cartao-visat,details > summary,.channels > a):is(:hover,:focus-visible),
+        html body .visat-pesquisa a:focus-visible,
+        html body .indice-blocos .indice-lista button:focus-visible,
+        html body .grade-chips .chip:has(input:focus-visible) {
+          background-color: #e5f3fc !important;
+          color: #0a1f5c !important;
+          border-color: #0079b8 !important;
+          box-shadow: inset 0 3px #0079b8 !important;
+          outline: none !important;
+        }
+        html body .replica-conteudo main details:has(> summary:is(:hover,:focus-visible)) {
+          border-color: #0079b8 !important;
+        }
+        html body .replica-conteudo main :is(a.atalho-inicial,a.cartao-visat,summary):is(:hover,:focus-visible) > :is(.icone-atalho,.ag-ic) {
+          color: white !important;
+          background: #0a1f5c !important;
+        }
+        html body main .canais a.canal:is(:hover,:focus-visible) {
+          color: white !important;
+          background: #005884 !important;
+          box-shadow: inset 0 3px #52c5f5 !important;
+          outline: none !important;
+        }
+        @media (forced-colors: active) {
+          html body .replica-conteudo main :is(a[href],button,details > summary):focus-visible,
+          html body .grade-chips .chip:has(input:focus-visible), html body .visat-pesquisa a:focus-visible {
+            outline: 3px solid Highlight !important;
+            outline-offset: -3px;
+          }
+        }
       }
     `;
     if (!notifica) document.head.append(estilo);
@@ -468,6 +500,24 @@
         if (el.closest(normas)) origem = document.querySelector(buscaNrs);
         else if (el.closest('.atalhos-iniciais')) origem = document.querySelector(buscaPortal);
       } else return;
+
+      // Na lista vertical de doenças, percorrer os títulos não altera a expansão.
+      if (el.matches('.groups > details[name="agravos"] > summary') && e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          const posicao = itens.indexOf(el);
+          const passo = e.key === 'ArrowDown' ? 1 : -1;
+          if (posicao >= 0 && itens.length > 1) focar(itens[(posicao + passo + itens.length) % itens.length]);
+        } else {
+          const abrir = e.key === 'ArrowRight';
+          if (el.parentElement.open !== abrir) {
+            el.parentElement.open = abrir;
+            // A abertura pode recolher um cartão acima e deslocar o título.
+            el.scrollIntoView({block:'nearest',inline:'nearest'});
+          }
+        }
+        return;
+      }
 
       // A confirmação é imediata nos cartões. O temporizador pertence apenas ao Notifica Floripa.
       const cartao = el.matches(cartoes) || el.matches('.indice-lista button');
