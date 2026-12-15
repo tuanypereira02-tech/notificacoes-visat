@@ -414,6 +414,48 @@
           box-shadow: inset 0 3px #52c5f5 !important;
           outline: none !important;
         }
+        /* A própria expansão do details determina a direção do indicador. */
+        html body .replica-conteudo main details:not(.pack-ref-lista) > summary {
+          list-style: none !important;
+          position: relative !important;
+        }
+        html body .replica-conteudo main details:not(.pack-ref-lista) > summary::-webkit-details-marker {
+          display: none !important;
+        }
+        html body .replica-conteudo main details:not(.pack-ref-lista,.pack-item) > summary {
+          padding-right: 38px !important;
+        }
+        html body .replica-conteudo main details:not(.pack-ref-lista) > summary::after,
+        html body .replica-conteudo main .pack-item[open] .pack-faixa > .pack-name::before {
+          content: "" !important;
+          display: inline-block !important;
+          width: 8px !important;
+          height: 8px !important;
+          box-sizing: content-box !important;
+          border: solid #0079b8 !important;
+          border-width: 0 2px 2px 0 !important;
+          transform: rotate(-45deg) !important;
+          position: absolute !important;
+          inset: calc(50% - 5px) 18px auto auto !important;
+          margin: 0 !important;
+          background: none !important;
+          pointer-events: none;
+        }
+        html body .replica-conteudo main details[open]:not(.pack-ref-lista) > summary::after,
+        html body .replica-conteudo main .pack-item[open] .pack-faixa > .pack-name::before {
+          transform: translateY(-2px) rotate(45deg) !important;
+        }
+        html body .replica-conteudo main .pack-item:not([open]) > summary::after {
+          inset: auto 12px 12px auto !important;
+        }
+        html body .replica-conteudo main .pack-item[open] .pack-faixa > .pack-name::before {
+          position: static !important;
+          margin-right: 10px !important;
+        }
+        html body .replica-conteudo main details:has(> summary:focus-visible),
+        html body .replica-conteudo main a:is(.atalho-inicial,.cartao-visat):focus-visible {
+          box-shadow: 0 0 0 1px #0079b8 !important;
+        }
         @media (forced-colors: active) {
           html body .replica-conteudo main :is(a[href],button,details > summary):focus-visible,
           html body .grade-chips .chip:has(input:focus-visible), html body .visat-pesquisa a:focus-visible {
@@ -501,22 +543,36 @@
         else if (el.closest('.atalhos-iniciais')) origem = document.querySelector(buscaPortal);
       } else return;
 
-      // Na lista vertical de doenças, percorrer os títulos não altera a expansão.
-      if (el.matches('.groups > details[name="agravos"] > summary') && e.key.startsWith('Arrow')) {
-        e.preventDefault();
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          const posicao = itens.indexOf(el);
-          const passo = e.key === 'ArrowDown' ? 1 : -1;
-          if (posicao >= 0 && itens.length > 1) focar(itens[(posicao + passo + itens.length) % itens.length]);
-        } else {
+      // Em cada grupo de cartões expansíveis, as setas verticais só mudam o foco.
+      if (principal.contains(el) && el.matches('details > summary, .pack-faixa > .pack-recolher')) {
+        const painel = el.closest('details');
+        const pack = painel.classList.contains('pack-item');
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
           const abrir = e.key === 'ArrowRight';
-          if (el.parentElement.open !== abrir) {
-            el.parentElement.open = abrir;
-            // A abertura pode recolher um cartão acima e deslocar o título.
-            el.scrollIntoView({block:'nearest',inline:'nearest'});
+          if (painel.open === abrir) return;
+          if (pack && !abrir && el.matches('.pack-recolher')) {
+            el.click(); // O controle já devolve o foco à miniatura.
+            return;
           }
+          painel.open = abrir;
+          // O PACK oculta a miniatura enquanto exibe a página ampliada.
+          const recolher = pack && abrir && painel.querySelector('.pack-faixa > .pack-recolher');
+          focar(recolher || el);
+          return;
         }
-        return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          const grupo = lista(painel.parentElement, pack ?
+            ':scope > .pack-item:not([open]) > summary, :scope > .pack-item[open] > .pack-body > .pack-faixa > .pack-recolher' :
+            ':scope > details > summary');
+          const i = grupo.indexOf(el);
+          if (i >= 0 && grupo.length > 1) {
+            e.preventDefault();
+            const passo = e.key === 'ArrowDown' ? 1 : -1;
+            focar(grupo[(i + passo + grupo.length) % grupo.length]);
+          }
+          return;
+        }
       }
 
       // A confirmação é imediata nos cartões. O temporizador pertence apenas ao Notifica Floripa.

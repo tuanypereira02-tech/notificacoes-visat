@@ -68,6 +68,8 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .destino p{margin:2px 0 0;color:var(--cinza);font-size:14px}
 .destino a{background:var(--laranja);color:#fff;text-decoration:none;padding:11px 20px;border-radius:4px;font-weight:500;white-space:nowrap}
 summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
+.lista .item summary:focus-visible{outline:none!important;text-decoration:underline;text-underline-offset:3px}
+.lista .item:has(summary:focus-visible){border-color:#0079b8!important;background:#e5f3fc!important;box-shadow:inset 0 3px #0079b8!important}
 .obs{margin-top:16px;font-size:13px;color:var(--cinza)}
 .etapas{display:flex;justify-content:space-between;position:relative;margin:4px auto 24px;max-width:720px;padding:0;list-style:none}
 .etapas:before{content:"";position:absolute;left:16.5%;right:16.5%;top:18px;height:2px;background:#c9d3e1}
@@ -347,6 +349,25 @@ itens.forEach((item, indice) => {
     selecionar(selecionado === item ? null : item);
   });
 });
+// A definição é independente do botão que escolhe o agravo.
+const definicoes = Array.from(document.querySelectorAll(".lista .item > details > summary"));
+definicoes.forEach((titulo, indice) => {
+  titulo.addEventListener("keydown", e => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing ||
+        !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    clearTimeout(esperaDestino);
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      titulo.parentElement.open = e.key === "ArrowRight";
+      return;
+    }
+    const passo = e.key === "ArrowDown" ? 1 : -1;
+    const proximo = definicoes[(indice + passo + definicoes.length) % definicoes.length];
+    proximo.focus({preventScroll:true});
+    proximo.closest(".item").scrollIntoView({block:"nearest", inline:"nearest"});
+  });
+});
+
 document.addEventListener("click", e => {
   if (!selecionado || avisoCelk.open || e.target.closest("#avisoCelk")) return;
   if (e.target.closest(".item, .perfis, #destino")) {
