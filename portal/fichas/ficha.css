@@ -224,3 +224,8 @@ label.oculto{display:none!important}
 #visat-opcoes[hidden] {display:none!important}
 #visat-opcoes li {overflow-wrap:anywhere;text-align:left}
 #visat-opcoes li.ativo {background:#dceaf5;box-shadow:inset 3px 0 #0079b8}
+
+@media (min-width:641px) {
+  #titulo-agravo { --visat-h1:28px; }
+}
+#ficha .bloco > h2 { --visat-h2:20px; }
