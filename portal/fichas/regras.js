@@ -451,6 +451,7 @@
       delete inp.dataset.listaCompleta;
       inp.removeAttribute("aria-activedescendant");
     };
+    inp.addEventListener("visat:fechar-sugestoes", fechar);
     const abrirOpcoes = () => {
       inp.focus();
       porDigitacao = true;
@@ -486,7 +487,7 @@
       ativo = -1;
       inp.removeAttribute("aria-activedescendant");
       mostrar(Boolean(ops.length && porDigitacao && document.activeElement === inp));
-      if (ehMunicipio && !ul.hidden) {
+      if (!ul.hidden) {
         ul.scrollTop = 0;
         // Respeita nomes com mais de uma linha na largura disponível.
         ul.style.maxHeight = ops.length > 4 ? (ul.children[4].offsetTop + 2) + "px" : "none";

@@ -41,7 +41,7 @@
   };
 
   // ---------------- Montagem ----------------
-  document.title = `Notifica VISAT – ${FICHA.titulo}`;
+  document.title = FICHA.titulo;
   $("#titulo-agravo").textContent = FICHA.titulo.toUpperCase();
   $("#cid-agravo").textContent = `Notificação individual · CID-10 ${FICHA.cid}`;
 
@@ -254,8 +254,6 @@
       const achados = pares.filter(([c, d]) => c.startsWith(t) || casa(d))
         .sort(([ca, a], [cb, b]) => ehMunicipio && (ca === "420540" || cb === "420540")
           ? Number(cb === "420540") - Number(ca === "420540")
-          : inp.dataset.base === "cbo"
-          ? ordemAlfabetica.compare(ca, cb)
           : ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
         .slice(0, 30);
       dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
@@ -311,7 +309,7 @@
       const porCodigo = /^[a-z]\d/.test(t);
       const achados = lista.filter(x => normal(x.c).startsWith(t) || normal(x.d).includes(t))
         .sort((a, b) => (porCodigo ? Number(normal(b.c).startsWith(t)) - Number(normal(a.c).startsWith(t)) : 0)
-          || ordemAlfabetica.compare(a.d, b.d) || ordemAlfabetica.compare(a.c, b.c));
+          || ordemAlfabetica.compare(a.c, b.c));
       dl.replaceChildren(...achados.slice(0, 30).map(x => el("option", { value: `${x.c} ${x.d}` })));
     });
     if (inp.name === "cid_diag") inp.addEventListener("visat:abrir-cid", async () => {
@@ -510,6 +508,171 @@
       st.textContent = (e && e.message) || "O envio à VISAT não foi confirmado. Não feche esta tela; tente novamente.";
     } finally { clearTimeout(t); }
   });
+
+  // Lista de consulta sem inserir espaços no valor enviado pelo formulário.
+  const aux = el("ul", { id:"visat-opcoes", role:"listbox", class:"sugestoes", hidden:true });
+  document.body.append(aux);
+  let atual = null, espacos = 0;
+  const empresa = /^(nome_empresa|nome_principal|doc_empresa|cnpj_principal|bairro_emp|logr_emp)$/;
+  const atende = c => c.matches("select,input[data-base],input[data-cid]") || empresa.test(c.name);
+  const comparar = (a,b) => ordemAlfabetica.compare(a.texto,b.texto);
+  async function opcoes(c) {
+    if (c.options) return [...c.options].filter(o=>o.value && !o.disabled && !o.hidden)
+      .map(o=>({texto:o.text,valor:o.value})).sort(comparar);
+    if (c.dataset.cid) return (await listaCid(c.dataset.cid)).map(({c,d})=>({texto:c+" "+d, codigo:c}))
+      .sort((a,b)=>ordemAlfabetica.compare(a.codigo,b.codigo));
+    const base = c.dataset.base;
+    if (base) {
+      const dados = await carregar(base);
+      if (!dados) return [];
+      let pares = PARES[base](dados);
+      if (base==="cnes") {
+        const rede = PARES.cnesrede(await carregar("cnesrede") || []);
+        const ids = new Set(rede.map(x=>x[0]));
+        pares = rede.concat(pares.filter(x=>!ids.has(x[0])));
+      }
+      return pares.map(([id,nome])=>({texto:nome+" · "+id,valor:nome+" ("+id+")"})).sort(comparar);
+    }
+    const dados = await carregar("empresas") || [];
+    if (["bairro_emp","logr_emp"].includes(c.name)) {
+      const i=c.name==="bairro_emp"?11:8;
+      const mun=normal(form.elements.mun_emp?.value.split(" – ")[0]);
+      return [...new Set(dados.filter(r=>!mun||normal(r[4])===mun).map(r=>r[i]).filter(Boolean))]
+        .map(texto=>({texto})).sort(comparar);
+    }
+    return dados.filter(r=>r[0] && (r[1]||r[2])).map(r=>({
+      texto:[r[1]||r[2],r[4],r[0]].filter(Boolean).join(" · "), empresa:r
+    })).sort(comparar);
+  }
+  function encerrar() {
+    espacos=0;
+    if (!atual) return;
+    const {campo,antes} = atual;
+    atual=null;
+    aux.hidden=true;
+    aux.replaceChildren();
+    for (const [attr,v] of antes) v===null ? campo.removeAttribute(attr) : campo.setAttribute(attr,v);
+  }
+  function posicionar() {
+    if (!atual || aux.hidden) return;
+    const b=atual.campo.getBoundingClientRect();
+    const largura=Math.min(innerWidth-28,Math.max(300,b.width));
+    aux.style.width=largura+"px";
+    aux.style.left=Math.max(6,Math.min(b.left,innerWidth-largura-22))+"px";
+    const h=aux.offsetHeight;
+    aux.style.top=Math.max(4,(b.bottom+h+6>innerHeight && b.top>innerHeight-b.bottom)?b.top-h-3:b.bottom+3)+"px";
+  }
+  function escolherAux(item) {
+    const c=atual.campo;
+    encerrar();
+    if (item.empresa) {
+      c.dispatchEvent(new CustomEvent("visat:escolher-empresa",{detail:item.empresa}));
+      return;
+    }
+    c.value=item.valor ?? item.texto;
+    c.dispatchEvent(new Event("visat:sugestao-selecionada"));
+    c.dispatchEvent(new Event("input",{bubbles:true}));
+    c.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+  function desenharAux() {
+    const {campo,lista,inicio,ativo}=atual;
+    aux.replaceChildren();
+    campo.removeAttribute("aria-activedescendant");
+    lista.slice(inicio,inicio+4).forEach((item,i)=>{
+      const indice=i+inicio;
+      const li=el("li",{id:"visat-op-"+indice,role:"option","aria-selected":String(indice===ativo),
+        "aria-posinset":indice+1,"aria-setsize":lista.length,class:indice===ativo?"ativo":""},item.texto);
+      li.addEventListener("mousedown",e=>e.preventDefault());
+      li.addEventListener("click",()=>{if(atual?.campo===campo) escolherAux(item)});
+      aux.append(li);
+      if(indice===ativo) campo.setAttribute("aria-activedescendant",li.id);
+    });
+    if (!lista.length) aux.append(el("li",{role:"status"},"Sem sugestões disponíveis."));
+    aux.hidden=false;
+    campo.setAttribute("aria-expanded","true");
+    posicionar();
+  }
+  function filtrarAux() {
+    const a=atual, termo=normal(a.termo);
+    a.lista=a.todas.filter(x=>normal(x.texto).includes(termo));
+    if(termo) a.lista.sort((x,y)=>Number(normal(y.texto).startsWith(termo))-Number(normal(x.texto).startsWith(termo)));
+    a.inicio=0; a.ativo=termo && a.lista.length ? 0 : -1;
+    desenharAux();
+  }
+  async function abrirAux(c,termo="") {
+    encerrar();
+    c.dispatchEvent(new Event("visat:fechar-sugestoes"));
+    const antes=["aria-controls","aria-expanded","aria-activedescendant"].map(a=>[a,c.getAttribute(a)]);
+    const pedido=atual={campo:c,antes,termo,lista:[],todas:[],inicio:0,ativo:-1};
+    c.setAttribute("aria-controls",aux.id);
+    const dados=await opcoes(c).catch(()=>[]);
+    if(atual!==pedido) return;
+    if(document.activeElement!==c){encerrar();return}
+    pedido.todas=dados;
+    filtrarAux();
+  }
+  function moverAux(delta) {
+    const a=atual,n=a.lista.length;
+    if(!n) return;
+    a.ativo=a.ativo<0?(delta>0?0:n-1):Math.max(0,Math.min(n-1,a.ativo+delta));
+    a.inicio=Math.max(0,Math.min(a.ativo,Math.max(a.inicio,a.ativo-3)));
+    desenharAux();
+  }
+  aux.addEventListener("wheel",e=>{
+    if(!atual || atual.lista.length<=4 || !e.deltaY) return;
+    e.preventDefault();
+    const a=atual;
+    a.inicio=Math.max(0,Math.min(a.lista.length-4,a.inicio+Math.sign(e.deltaY)));
+    a.ativo=-1; desenharAux();
+  },{passive:false});
+  let toqueY;
+  aux.addEventListener("touchstart",e=>{toqueY=e.touches[0].clientY},{passive:true});
+  aux.addEventListener("touchmove",e=>{
+    if(!atual || atual.lista.length<=4 || aux.scrollHeight>aux.clientHeight) return;
+    const y=e.touches[0].clientY;
+    if(Math.abs(toqueY-y)<25) return;
+    e.preventDefault();
+    atual.inicio=Math.max(0,Math.min(atual.lista.length-4,atual.inicio+Math.sign(toqueY-y)));
+    atual.ativo=-1;toqueY=y;desenharAux();
+  },{passive:false});
+  function contar(c,e) {
+    e.preventDefault(); e.stopPropagation();
+    if(!e.repeat && ++espacos===3) abrirAux(c);
+  }
+  form.addEventListener("keydown",e=>{
+    const c=e.target;
+    if(!atende(c)||c.disabled||c.readOnly||e.isComposing||e.ctrlKey||e.metaKey||e.altKey) return;
+    const k=e.key;
+    if(k===" " && !c.value && !atual){contar(c,e);return}
+    if(atual?.campo===c && k===" " && !atual.termo){e.preventDefault();e.stopPropagation();return}
+    espacos=0;
+    if(atual?.campo===c) {
+      if(k==="Tab"){encerrar();return}
+      if(["Escape","ArrowDown","ArrowUp","Enter","PageDown","PageUp"].includes(k)){
+        e.preventDefault();e.stopPropagation();
+        if(k==="Escape") encerrar();
+        else if(k==="Enter"){if(atual.ativo>=0) escolherAux(atual.lista[atual.ativo]);}
+        else moverAux(({ArrowDown:1,ArrowUp:-1,PageDown:4,PageUp:-4})[k]);
+        return;
+      }
+      if(c.options && (k.length===1 || k==="Backspace")) {
+        e.preventDefault();e.stopPropagation();
+        atual.termo=k==="Backspace"?atual.termo.slice(0,-1):atual.termo+k;
+        filtrarAux();return;
+      }
+      if(!c.options && (k.length===1||k==="Backspace"||k==="Delete")) encerrar();
+    } else if(c.options && k.length===1 && k!==" ") {
+      e.preventDefault();e.stopPropagation();abrirAux(c,k);
+    }
+  },true);
+  form.addEventListener("beforeinput",e=>{
+    if(e.data===" " && e.cancelable && !atual && !e.target.value && atende(e.target)) contar(e.target,e);
+  },true);
+  form.addEventListener("input",encerrar,true);
+  form.addEventListener("focusout",encerrar,true);
+  document.addEventListener("pointerdown",e=>{if(!aux.contains(e.target)) encerrar()},true);
+  window.addEventListener("resize",posicionar);
+  window.addEventListener("scroll",posicionar,true);
 
   // Unidade escolhida na lista preenche o CNES
   form.elements.unidade.addEventListener("change", () => { const m = form.elements.unidade.value.match(/\((\d{7})\)\s*$/); if (m) form.elements.cnes.value = m[1]; });

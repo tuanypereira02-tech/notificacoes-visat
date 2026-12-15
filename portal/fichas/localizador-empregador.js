@@ -817,6 +817,18 @@
       return true;
     }
 
+    for (const entrada of [c.nome,c.cnpj,c.bairro,c.end].filter(Boolean)) {
+      entrada.addEventListener('visat:fechar-sugestoes', () => {
+        clearTimeout(espera); revisao++; fecharSugestoes(); limparLista();
+      });
+      if (entrada === c.nome || entrada === c.cnpj) {
+        entrada.addEventListener('visat:escolher-empresa', e => {
+          const r = e.detail;
+          delete c.cnpj.dataset.preenchimentoManual;
+          escolherCnpj(String(r[0]), titulo(r[2] || r[1]));
+        });
+      }
+    }
     function selecionar(d, r, nome) {
       if (!escolherCnpj(r[0], nome)) return;
       var subs = d.cnaeSinan[r[3]] || [];

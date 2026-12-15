@@ -175,8 +175,8 @@ label.oculto{display:none!important}
   #ficha .grade > a.consulta-cadsus[href]:hover {color:#0a1f5c!important}
 }
 
-#ficha input[data-base="municipios"] ~ ul.sugestoes {padding:0;overscroll-behavior:contain}
-#ficha input[data-base="municipios"] ~ ul.sugestoes li.ativo {background:#dceaf5;box-shadow:inset 3px 0 #0079b8}
+#ficha ul.sugestoes {padding:0;overscroll-behavior:contain}
+#ficha ul.sugestoes li.ativo {background:#dceaf5;box-shadow:inset 3px 0 #0079b8}
 
 @layer tipografia-visat {
   @media (min-width:900px) {
@@ -219,3 +219,8 @@ label.oculto{display:none!important}
     }
   }
 }
+
+#visat-opcoes {position:fixed;z-index:10000;right:auto;margin:0;padding:0;max-height:70vh;overscroll-behavior:contain}
+#visat-opcoes[hidden] {display:none!important}
+#visat-opcoes li {overflow-wrap:anywhere;text-align:left}
+#visat-opcoes li.ativo {background:#dceaf5;box-shadow:inset 3px 0 #0079b8}
