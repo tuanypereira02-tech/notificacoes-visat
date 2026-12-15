@@ -167,20 +167,46 @@
   })();
   window.VisatReceitaRegional = RECEITA;
 
-  // 8. CNPJ do empregador: base VISAT, depois BrasilAPI; CNAE convertido para o código do Sinan
-  async function cnaeSinan(sub) {
-    const d = V.soDigitos(sub); if (!d) return "";
-    const corr = await base("cnae-correspondencias"), tab = await base("cnae-sinan");
-    const r = corr && corr.subclasses[d.padEnd(7, "0").slice(0, 7)];
-    const cod = r && r.automatico && r.codigos.length === 1 ? r.codigos[0] : "";
-    const linha = cod && tab && tab.classes.find(c => c[0] === cod);
-    return linha ? `${window.VisatFrase(linha[2])} (${cod})` : "";
+  // 8. Empregador e contratante consultam as mesmas bases, sempre pelo estabelecimento exato.
+  const documento = c => c.value.toUpperCase().replace(/[.\s/\-]/g, "");
+  async function cadastroEmpresa(d, cadastro, atual) {
+    if (!V.cnpjValido(d)) return null;
+    if (cadastro?.c === d && cadastro.cp) {
+      return { nome: cadastro.rs || cadastro.nf, cnae: cadastro.cp,
+        logr: [cadastro.tl, cadastro.l].filter(Boolean).join(" "), num: cadastro.n,
+        bairro: cadastro.ba, cep: cadastro.cep, uf: cadastro.uf, mun: cadastro.mu, tipo: String(cadastro.mf || "") };
+    }
+    const regional = await RECEITA.porCnpj(d).catch(() => null);
+    if (regional || !atual()) return regional;
+    const emp = await base("empresas-visat");
+    const e = emp?.find(x => x[0] === d);
+    if (e) return { nome: e[2] || e[1], cnae: e[7], logr: e[8], num: e[9], bairro: e[11],
+      cep: e[12], uf: e[5], mun: e[4], tipo: e[6] };
+    if (!atual()) return null;
+    try {
+      const resposta = await fetch("https://brasilapi.com.br/api/cnpj/v1/" + d);
+      const j = resposta.ok && await resposta.json();
+      if (j.razao_social) return { nome: j.razao_social, cnae: j.cnae_fiscal,
+        logr: [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(" "),
+        num: j.numero, bairro: j.bairro, cep: j.cep, uf: j.uf, mun: j.municipio,
+        tipo: j.identificador_matriz_filial === 1 ? "Matriz" : "Filial",
+        situacao: j.descricao_situacao_cadastral, telefone: j.ddd_telefone_1, brasilApi: true };
+    } catch (_) {}
+    return null;
   }
-  async function cnaeCandidatos(sub) {
-    const d = V.soDigitos(sub); if (!d) return [];
-    const corr = await base("cnae-correspondencias"), tab = await base("cnae-sinan");
-    const r = corr && corr.subclasses[d.padEnd(7, "0").slice(0, 7)];
-    return r && tab ? r.codigos.map(c => tab.classes.find(x => x[0] === c)).filter(Boolean).map(l => `${window.VisatFrase(l[2])} (${l[0]})`) : [];
+  const rotuloCnae = ([codigo, , descricao]) => window.VisatFrase(descricao) + " (" + codigo + ")";
+  async function atividadesSinan(sub) {
+    const d = V.soDigitos(String(sub || ""));
+    if (!d) return { opcoes: [] };
+    const [corr, tab] = await Promise.all([base("cnae-correspondencias"), base("cnae-sinan")]);
+    const classe = corr?.subclasses[d.padStart(7, "0")];
+    const opcoes = classe && tab ? classe.codigos.map(c => tab.classes.find(x => x[0] === c))
+      .filter(Boolean).map(rotuloCnae) : [];
+    return { opcoes, automatica: classe?.automatico && classe.codigos.length === 1 && opcoes[0] };
+  }
+
+  function priorizarAtividades(campoCnae, opcoes) {
+    campoCnae.visatCnaes = new Set(opcoes.map(v => v.match(/\((\d{5})\)$/)?.[1]));
   }
   const doc = campo("doc_empresa");
   let revisaoEmpregador = 0, transferindoFoco = false;
@@ -189,25 +215,29 @@
   doc?.addEventListener("visat:edicao-endereco", () => edicaoEndereco++);
   campo("num_emp")?.addEventListener("input", e => { if (e.isTrusted) edicaoNumero++; });
 
+  function limparCampo(nome) {
+    const controle = campo(nome);
+    if (!controle) return;
+    controle.value = "";
+    delete controle.dataset.codigo;
+    controle.classList.remove("invalido");
+    controle.removeAttribute("aria-invalid");
+    const rotulo = controle.closest("label");
+    for (const aviso of rotulo.querySelectorAll(".msg-campo, .aviso-auto")) aviso.textContent = "";
+    controle.dispatchEvent(new Event("visat:fechar-sugestoes"));
+    if (controle.dataset.base === "cnae") {
+      delete controle.visatCnaes;
+      controle.dispatchEvent(new Event("input"));
+    }
+    if (["situacao_cad", "matriz_filial"].includes(nome)) rotulo.classList.add("oculto");
+  }
+
   function limparEmpregador(exceto, manterEndereco = false) {
     revisaoEmpregador++;
     cadastroAplicado = "";
     if (!manterEndereco) doc?.dispatchEvent(new Event("visat:endereco-cadastro"));
-    for (const nome of [...chavesEmpregador, "cnae", "situacao_cad", "matriz_filial",
-      "tel_emp", "terceirizada", "nome_principal", "cnpj_principal", "cnae_principal"]) {
-      const controle = campo(nome);
-      if (!controle || controle === exceto) continue;
-      controle.value = "";
-      delete controle.dataset.codigo;
-      controle.classList.remove("invalido");
-      controle.removeAttribute("aria-invalid");
-      const rotulo = controle.closest("label");
-      for (const aviso of rotulo.querySelectorAll(".msg-campo, .aviso-auto")) aviso.textContent = "";
-      if (nome === "cnae" || nome === "cnae_principal") {
-        controle.dispatchEvent(new Event("visat:fechar-sugestoes"));
-        document.getElementById("dl-" + nome)?.replaceChildren();
-      }
-      if (["situacao_cad", "matriz_filial"].includes(nome)) rotulo.classList.add("oculto");
+    for (const nome of [...chavesEmpregador, "cnae", "situacao_cad", "matriz_filial", "tel_emp", "terceirizada"]) {
+      if (campo(nome) !== exceto) limparCampo(nome);
     }
     campo("cnae")?.dispatchEvent(new CustomEvent("visat:atividades", {detail:[]}));
     campo("terceirizada")?.dispatchEvent(new Event("change", { bubbles: true }));
@@ -219,52 +249,45 @@
   chavesEmpregador.forEach(nome => {
     const controle = campo(nome);
     if (!controle) return;
-    const normalizar = valor => nome === "doc_empresa" ? valor.replace(/[.\s/\-]/g, "").toUpperCase() : valor.trim();
+    const normalizar = () => controle === doc ? documento(doc) : controle.value.trim();
     let original = "";
-    controle.addEventListener("focus", () => { original = normalizar(controle.value); });
+    controle.addEventListener("focus", () => { original = normalizar(); });
     function aoEditar() {
-      if (!original || normalizar(controle.value) === original) return;
+      if (!original || normalizar() === original) return;
       original = "";
+      // Uma correção no nome digitado à mão não invalida o endereço informado.
+      if (controle !== doc && (!V.cnpjValido(documento(doc)) || doc.dataset.preenchimentoManual === "1")) return;
       limparEmpregador(controle);
     }
-    controle.addEventListener("input", e => { if (e.isTrusted) aoEditar(); });
+    controle.addEventListener("input", e => {
+      if (e.isTrusted) aoEditar();
+      else if (document.activeElement === controle) original = normalizar();
+    });
     controle.addEventListener("visat:sugestao-selecionada", aoEditar);
   });
 
   doc?.addEventListener("visat:modo-empregador", () => { revisaoEmpregador++; avisar(doc, ""); });
   async function preencherEmpregador(evento) {
-    const cnpjAtual = () => doc.value.toUpperCase().replace(/[.\s/\-]/g, "");
-    const d = cnpjAtual();
+    const d = documento(doc);
     if (d && evento.type === "blur" && d === cadastroAplicado) return;
     const revisao = ++revisaoEmpregador;
     const enderecoInicial = edicaoEndereco, numeroInicial = edicaoNumero;
-    const continua = () => revisao === revisaoEmpregador && cnpjAtual() === d && doc.dataset.preenchimentoManual !== "1";
+    const continua = () => revisao === revisaoEmpregador && documento(doc) === d && doc.dataset.preenchimentoManual !== "1";
     avisar(doc, "");
-    if (doc.dataset.preenchimentoManual === "1" || !V.cnpjValido(d)) return;
+    if (!continua() || !V.cnpjValido(d)) return;
     doc.dispatchEvent(new Event("visat:consulta-cadastro"));
     avisar(doc, "Consultando…");
-    let r = null, fonte = "";
-    const cadastro = evento.detail?.c === d ? evento.detail : null;
-    if (cadastro) {
-      r = { nome: cadastro.rs || cadastro.nf, cnae: cadastro.cp,
-        logr: [cadastro.tl, cadastro.l].filter(Boolean).join(" "), num: cadastro.n,
-        bairro: cadastro.ba, cep: cadastro.cep, uf: cadastro.uf, mun: cadastro.mu, tipo: cadastro.mf };
-      fonte = "cadastro localizado";
-    }
-    if (!r) { const g = await RECEITA.porCnpj(d).catch(() => null);
-      if (g) { r = { nome: g.nome, cnae: g.cnae, logr: g.logr, num: g.num, bairro: g.bairro, cep: g.cep, uf: g.uf, mun: g.mun, tipo: g.tipo }; fonte = "base regional da Receita Federal"; } }
-    if (!r) {
-      const emp = await base("empresas-visat");
-      const e = emp?.find(x => x[0] === d);
-      if (e) { r = { nome: e[2] || e[1], cnae: e[7], logr: e[8], num: e[9], bairro: e[11], cep: e[12], uf: e[5], mun: e[4], tipo: e[6] }; fonte = "base VISAT"; }
-    }
-    if (!r) try {
-      const j = await (await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`)).json();
-      if (j && j.razao_social) { r = { nome: j.razao_social, cnae: String(j.cnae_fiscal || ""), logr: [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(" "),
-        num: j.numero, bairro: j.bairro, cep: j.cep, uf: j.uf, mun: j.municipio, tipo: j.identificador_matriz_filial === 1 ? "Matriz" : "Filial", situacao: j.descricao_situacao_cadastral }; fonte = "Receita Federal (BrasilAPI)"; }
-    } catch (_) {}
+    const cc = campo("cnae");
+    if (evento.type === "visat:empresa-selecionada" && d !== cadastroAplicado && cc?.value) limparCampo("cnae");
+    const pedido = cadastroEmpresa(d, evento.detail, continua);
+    const atividades = pedido.then(r => atividadesSinan(r?.cnae));
+    if (cc) cc.visatAtividades = async () => {
+      const { opcoes } = await atividades;
+      return continua() ? opcoes : [];
+    };
+    const r = await pedido;
     if (!continua()) return;
-    if (!r) { avisar(doc, "CNPJ não encontrado."); return; }
+    if (!r) { avisar(doc, "CNPJ não localizado. Preencha os dados manualmente."); return; }
     const set = (n, v) => { const c = campo(n); if (c && v) { c.value = v; c.dispatchEvent(new Event("input", { bubbles: true })); } };
     set("nome_empresa", r.nome);
     const muns = await base("municipios");
@@ -279,28 +302,36 @@
         bairro:r.bairro, logr:r.logr, num:r.num, preservarNumero:numeroInicial !== edicaoNumero
       }}));
     }
-    const cn = await cnaeSinan(r.cnae);
+    const { automatica, opcoes } = await atividades;
     if (!continua()) return;
-    if (cn) set("cnae", cn);
-    // Sem correspondência automática: opções do CNAE para escolher (como na versão anterior)
-    campo("cnae")?.dispatchEvent(new CustomEvent("visat:atividades", {detail:[]}));
     let msgCnae = "";
-    if (!cn) { const cand = await cnaeCandidatos(r.cnae), cc = campo("cnae");
-      if (!continua()) return;
-      if (cand.length && cc) {
-        if (!cc.value && [doc, campo("nome_empresa")].includes(document.activeElement)) {
-          transferindoFoco = true;
-          try { cc.focus({preventScroll:true}); } finally { transferindoFoco = false; }
-        }
-        cc.dispatchEvent(new CustomEvent("visat:atividades", {detail:cand}));
-        if (!cc.value && document.activeElement !== cc) msgCnae = "Escolha o CNAE na lista.";
+    if (cc && opcoes.length) {
+      priorizarAtividades(cc, opcoes);
+      // A consulta pode terminar depois de uma escolha manual. Preserve essa escolha.
+      if (!cc.value && automatica) {
+        set("cnae", automatica);
+        cc.dispatchEvent(new Event("change", { bubbles: true }));
       }
+      if (!cc.value && [doc, campo("nome_empresa")].includes(document.activeElement)) {
+        transferindoFoco = true;
+        try { cc.focus({preventScroll:true}); } finally { transferindoFoco = false; }
+      }
+      cc.dispatchEvent(new CustomEvent("visat:atividades", {detail:opcoes}));
+      if (!cc.value && document.activeElement !== cc) msgCnae = "Escolha o CNAE na lista.";
     }
     // Base local: complementa com a Receita (BrasilAPI) o telefone e a situação cadastral
-    if (fonte !== "Receita Federal (BrasilAPI)") fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`).then(x => x.ok ? x.json() : null).then(j => {
+    const preencherTelefone = telefone => {
+      const tel = campo("tel_emp"), t = V.soDigitos(telefone || "");
+      if (tel && !tel.value && t.length >= 10) {
+        set("tel_emp", t);
+        tel.dispatchEvent(new Event("blur"));
+      }
+    };
+    if (r.brasilApi) preencherTelefone(r.telefone);
+    else fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`).then(x => x.ok ? x.json() : null).then(j => {
       if (!j || !continua()) return;
       if (j.descricao_situacao_cadastral) { const c = campo("situacao_cad"); if (c) { c.value = j.descricao_situacao_cadastral.charAt(0) + j.descricao_situacao_cadastral.slice(1).toLowerCase(); c.closest("label").classList.remove("oculto"); } }
-      const tel = campo("tel_emp"), t = V.soDigitos(j.ddd_telefone_1 || ""); if (tel && !tel.value && t.length >= 10) { tel.value = t; tel.dispatchEvent(new Event("input", { bubbles: true })); tel.dispatchEvent(new Event("blur")); }
+      preencherTelefone(j.ddd_telefone_1);
     }).catch(() => {});
     const mostrar = (n, v) => { const c = campo(n); if (!c) return; c.value = v || ""; c.closest("label").classList.toggle("oculto", !v); };
     mostrar("situacao_cad", r.situacao ? r.situacao.charAt(0) + r.situacao.slice(1).toLowerCase() : ""); mostrar("matriz_filial", r.tipo === "Matriz" || r.tipo === "1" ? "Matriz" : r.tipo === "Filial" || r.tipo === "2" ? "Filial" : r.tipo);
@@ -312,40 +343,89 @@
   });
   doc?.addEventListener("visat:empresa-selecionada", preencherEmpregador);
 
-  const cnaePrincipal = campo("cnae_principal");
-  cnaePrincipal?.addEventListener("visat:abrir-cnae", async ({ detail: lista }) => {
-    const cnpj = () => V.soDigitos(campo("cnpj_principal")?.value);
-    const nome = () => campo("nome_principal")?.value.trim() || "";
-    const documento = cnpj();
-    const empresa = nome();
-    const atual = () => cnpj() === documento && nome() === empresa && cnaePrincipal.dataset.listaCompleta === "1";
-    avisar(cnaePrincipal, "Consultando sugestões de CNAE…");
-    let opcoes = [];
-    if (V.cnpjValido(documento)) {
-      let atividade = (await RECEITA.porCnpj(documento).catch(() => null))?.cnae;
-      if (!atividade && atual()) {
-        try {
-          const resposta = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${documento}`);
-          if (resposta.ok) atividade = (await resposta.json()).cnae_fiscal;
-        } catch (_) {}
-      }
-      if (!atual()) return;
-      opcoes = await cnaeCandidatos(String(atividade || ""));
-    }
-    if (!opcoes.length && atual()) {
-      const termos = empresa.match(/[\p{L}]{4,}/gu) || [];
-      const tabela = termos.length && await base("cnae-sinan");
-      const ordem = new Intl.Collator("pt-BR", { sensitivity: "base" });
-      opcoes = (tabela?.classes || []).filter(([, , descricao]) =>
-        termos.some(termo => window.visatAtividadeCombina?.(termo, descricao)))
-        .sort((a, b) => ordem.compare(a[2], b[2])).slice(0, 30)
-        .map(([codigo, , descricao]) => `${window.VisatFrase(descricao)} (${codigo})`);
-    }
-    if (!atual()) return;
-    lista.replaceChildren(...opcoes.map(valor => new Option(valor, valor)));
-    avisar(cnaePrincipal, opcoes.length ? "" : "Sem sugestões para esta empresa. Digite um código ou palavra para buscar.");
+  // A contratante é independente da empregadora. Só existe quando há terceirização.
+  const cnaePrincipal = campo("cnae_principal"), docPrincipal = campo("cnpj_principal");
+  const nomePrincipal = campo("nome_principal"), vinculo = campo("terceirizada");
+  if (!cnaePrincipal || !docPrincipal || !nomePrincipal || !vinculo) return;
+  let consulta = null, ultimaChave = "";
+  const chaveContratante = () => documento(docPrincipal) + "|" + nomePrincipal.value.trim().toUpperCase();
+  function invalidarContratante() {
+    consulta = null;
+    limparCampo("cnae_principal");
+    ultimaChave = chaveContratante();
+  }
+  vinculo.addEventListener("change", () => {
+    if (vinculo.value === "1 - Sim") return;
+    limparCampo("nome_principal");
+    limparCampo("cnpj_principal");
+    invalidarContratante();
   });
-  cnaePrincipal?.addEventListener("input", () => avisar(cnaePrincipal, ""));
+  for (const entrada of [nomePrincipal, docPrincipal]) {
+    let anterior = "";
+    entrada.addEventListener("focus", () => { anterior = entrada === docPrincipal ? documento(entrada) : entrada.value.trim(); });
+    const editar = e => {
+      if (chaveContratante() === ultimaChave) return;
+      // Ao substituir um cadastro já identificado, não deixe a outra chave da empresa antiga.
+      if (e.isTrusted && anterior && (entrada === docPrincipal ? V.cnpjValido(anterior) : V.cnpjValido(documento(docPrincipal)))) {
+        limparCampo(entrada === docPrincipal ? "nome_principal" : "cnpj_principal");
+        anterior = "";
+      }
+      invalidarContratante();
+    };
+    entrada.addEventListener("input", editar);
+    entrada.addEventListener("change", editar);
+  }
+
+  async function porNomeContratante(empresa) {
+    const termos = empresa.match(/[\p{L}]{4,}/gu) || [];
+    const tabela = termos.length && await base("cnae-sinan");
+    const ordem = new Intl.Collator("pt-BR", { sensitivity: "base" });
+    return (tabela?.classes || []).filter(([, , descricao]) =>
+      termos.some(termo => window.visatAtividadeCombina?.(termo, descricao)))
+      .sort((a, b) => ordem.compare(a[2], b[2])).slice(0, 30).map(rotuloCnae);
+  }
+  function atividadesContratante(cadastro) {
+    const d = documento(docPrincipal), nome = nomePrincipal.value.trim();
+    if (vinculo.value !== "1 - Sim" || (!d && !nome)) return Promise.resolve([]);
+    if (!cadastro && consulta?.chave === chaveContratante()) return consulta.opcoes;
+    const pedido = consulta = { chave: chaveContratante() };
+    const atual = () => consulta === pedido && pedido.chave === chaveContratante() && vinculo.value === "1 - Sim";
+    pedido.opcoes = (async () => {
+      if (!d) return porNomeContratante(nome);
+      const r = await cadastroEmpresa(d, cadastro, atual);
+      if (!r || !atual()) return [];
+      if ((!nome || !cadastro) && r.nome && r.nome !== nome) {
+        nomePrincipal.value = r.nome;
+        pedido.chave = ultimaChave = chaveContratante();
+        nomePrincipal.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      const { opcoes } = await atividadesSinan(r.cnae);
+      if (!atual()) return [];
+      priorizarAtividades(cnaePrincipal, opcoes);
+      return opcoes;
+    })();
+    return pedido.opcoes;
+  }
+  cnaePrincipal.visatAtividades = atividadesContratante;
+  docPrincipal.addEventListener("blur", () => {
+    if (V.cnpjValido(documento(docPrincipal))) atividadesContratante();
+  });
+  docPrincipal.addEventListener("visat:empresa-selecionada", e => {
+    if (vinculo.value !== "1 - Sim") return;
+    invalidarContratante();
+    atividadesContratante(e.detail);
+    cnaePrincipal.focus();
+  });
+  cnaePrincipal.addEventListener("visat:abrir-cnae", async ({ detail: lista }) => {
+    const resultado = atividadesContratante(), pedido = consulta;
+    const opcoes = await resultado;
+    if (pedido !== consulta || !cnaePrincipal.dataset.listaCompleta || document.activeElement !== cnaePrincipal) return;
+    lista.replaceChildren(...opcoes.map(valor => new Option(valor, valor)));
+    avisar(cnaePrincipal, opcoes.length ? "" : "Digite o código ou uma palavra para buscar o CNAE.");
+  });
+  for (const evento of ["input", "blur", "visat:fechar-sugestoes"]) {
+    cnaePrincipal.addEventListener(evento, () => avisar(cnaePrincipal, ""));
+  }
 
 })();
 
@@ -365,8 +445,6 @@
     cep_emp: "cepEmp", bairro_emp: "bairroEmp", logr_emp: "endEmp", num_emp: "numEmp",
     cnpj_principal: "cnpjPrincipal", nome_principal: "empresaPrincipal", cnae_principal: "cnaePrincipal" };
   Object.entries(CHAVES).forEach(([n, k]) => { const c = campo(n); if (c) { c.dataset.key = k; c.setAttribute("autocomplete", "off"); } });
-  const cnpjPrincipal = campo("cnpj_principal");
-  cnpjPrincipal?.addEventListener("visat:empresa-selecionada", () => cnpjPrincipal.dispatchEvent(new Event("blur")));
 
   // 2. Endereço da residência e do empregador. Cada bloco controla suas próprias consultas.
   for (const sufixo of ["res", "emp"]) {
@@ -608,13 +686,19 @@
     };
     inp.addEventListener("visat:fechar-sugestoes", fechar);
     const abrirOpcoes = () => {
+      inp.dataset.listaCompleta = "1";
       inp.focus();
       porDigitacao = true;
-      inp.dataset.listaCompleta = "1";
       inp.dispatchEvent(ehCnaePrincipal
         ? new CustomEvent("visat:abrir-cnae", { detail: dl })
         : new Event("visat:abrir-cid"));
     };
+    if (ehCnaePrincipal) {
+      inp.addEventListener("focus", () => {
+        if (!inp.value && !inp.dataset.listaCompleta &&
+            (form.elements.cnpj_principal.value || form.elements.nome_principal.value)) abrirOpcoes();
+      });
+    }
     if (botao) {
       botao.type = "button";
       botao.className = ehCnaePrincipal ? "cid-abrir cnae-abrir" : "cid-abrir";
@@ -658,9 +742,10 @@
       };
       inp.addEventListener("visat:atividades", e => {
         atividades = e.detail;
+        if (inp.value && !usandoAtividades) return;
         usandoAtividades = false;
         fechar();
-        if (!inp.value && document.activeElement === inp) abrirAtividades();
+        if (!inp.value && document.activeElement === inp && inp.getAttribute("aria-controls") === ul.id) abrirAtividades();
       });
       inp.addEventListener("focus", () => { if (!inp.value) abrirAtividades(); });
       inp.addEventListener("click", abrirAtividades);
@@ -673,7 +758,9 @@
     inp.addEventListener("input", e => { delete inp.dataset.listaCompleta; porDigitacao = e.isTrusted || inp.dataset.abrindo === "1"; delete inp.dataset.abrindo; if (!porDigitacao) fechar(); });
     // Clique no campo já preenchido: abre a lista de opções parecidas para trocar a escolha
     inp.addEventListener("click", () => {
-      if (!inp.value || !ul.hidden) return;
+      if (!ul.hidden) return;
+      if (ehCnaePrincipal) { abrirOpcoes(); return; }
+      if (!inp.value) return;
       const base = inp.value.replace(/\s*\([^)]*\)\s*$/, "").split(/[\s,–-]+/).filter(w => w.length > 2).slice(0, 2).join(" ");
       if (!base) return;
       inp.dataset.busca = base; inp.dataset.abrindo = "1";
@@ -682,6 +769,10 @@
     inp.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== inp) fechar(); }, 100));
     inp.addEventListener("keydown", e => {
       if (ul.hidden) {
+        if (e.key === "Escape" && inp.dataset.listaCompleta) { e.preventDefault(); fechar(); return; }
+        if (ehCnaePrincipal && e.key === "ArrowDown" && (!inp.value || inp.dataset.codigo)) {
+          e.preventDefault(); abrirOpcoes(); return;
+        }
         if (e.key === "ArrowDown" && inp.value.trim() && (dl.options.length || ehMunicipio)) {
           e.preventDefault();
           if (dl.options.length) {

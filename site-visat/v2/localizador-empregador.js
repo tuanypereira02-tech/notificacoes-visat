@@ -423,7 +423,9 @@
     var nome = norm(c.nome && c.nome.value);
     if (nome) f.nome = nome.split(' ');
     var cnae = String(c.cnae && c.cnae.value || '').match(/^\s*(\d{2})\.?(\d{2})-?(\d)(\d{2})?/);
-    if (cnae) f.cnae = cnae[4] ? cnae.slice(1, 5).join('') : cnae.slice(1, 4).join('');
+    var selecionado = c.cnae?.value.match(/\((\d{5})\)$/);
+    if (selecionado) f.cnae = selecionado[1];
+    else if (cnae) f.cnae = cnae[4] ? cnae.slice(1, 5).join('') : cnae.slice(1, 4).join('');
     else if (norm(c.cnae && c.cnae.value).replace(/[^A-Z]/g, '').length >= 4) f.cnae = 'T:' + (c.cnae.value || '');
     var cep = digitos(c.cep && c.cep.value);
     if (cep) f.cep = cep;
@@ -778,7 +780,9 @@
         const tipo = String(r.mf) === '1' ? 'Matriz' : String(r.mf) === '2' ? 'Filial' : '';
         b.append(el('span', 'visat-loc-linha', [tipo, titulo(r.ba), [regiao.get(norm(r.mu)) || titulo(r.mu), r.uf].filter(Boolean).join(' – '), fmtCnpj(r.c)].filter(Boolean).join(' · ')));
         b.addEventListener('pointerdown', ev => ev.preventDefault());
-        b.addEventListener('click', () => {
+        b.addEventListener('click', evento => {
+          // A lista fica dentro do rótulo. O clique não deve devolver o foco ao nome.
+          evento.preventDefault();
           if (escolherCnpj(r.c, titulo(r.rs || r.nf), r) && r.ba)
             c.cnpj.dispatchEvent(new CustomEvent('visat:bairro-sugerido', { detail: r.ba }));
         });
@@ -832,7 +836,7 @@
         if (local) nome.append(el('span', 'visat-loc-local', local));
         b.append(nome);
         if (!porNome) b.append(sel, linha2, linha3);
-        b.addEventListener('click', function () { selecionar(d, r, rotulo); });
+        b.addEventListener('click', function (evento) { evento.preventDefault(); selecionar(d, r, rotulo); });
         li.append(b);
         lista.append(li);
       });
@@ -859,7 +863,7 @@
       fecharSugestoes();
       limparLista();
       avisoMunicipio.textContent = '';
-      if (!buscaUnificada) c.cnpj.focus();
+      if (!principal && !buscaUnificada) c.cnpj.focus();
       return true;
     }
 
@@ -876,18 +880,7 @@
       }
     }
     function selecionar(d, r, nome) {
-      if (!escolherCnpj(r[0], nome)) return;
-      var subs = d.cnaeSinan[r[3]] || [];
-      var m = d.municipios[r[12]] || [];
-      var valores = {
-        cnae: subs.length === 1 ? subs[0] + ' – ' + descricaoCnae(subs[0]) : '',
-        cep: fmtCep(r[5]), bairro: titulo(d.bairros[r[6]]), end: titulo(d.logradouros[r[7]]),
-        num: r[8], comp: titulo(r[9]), mun: titulo(m[0]), uf: m[1],
-        nome: titulo(r[2] || r[1])
-      };
-      Object.keys(valores).forEach(function (chave) {
-        if (c[chave] && !c[chave].value.trim() && valores[chave]) escrever(c[chave], valores[chave]);
-      });
+      escolherCnpj(r[0], nome, doCadastro(d, r));
     }
 
     // Lista do CNAE restrita pelos demais dados (lógica conjunta de preenchimento).

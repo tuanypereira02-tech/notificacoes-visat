@@ -451,6 +451,7 @@
     });
     inp.addEventListener("input", async () => {
       const pedido = ++revisao;
+      if (base === "cnae") inp.dataset.codigo = inp.value.match(/\((\d{5})\)$/)?.[1] || "";
       if (notificador && !servicoComNome.test(inp.value)) {
         inp.dataset.codigo = "";
         form.elements.cnes.value = "";
@@ -477,10 +478,11 @@
       // Dentro do município, o início do nome vem antes de palavras no meio dele.
       const prefixo = base === "cbo" || ehMunicipio || notificador ? inicio : "";
       const prioridade = nome => prefixo && normal(nome).startsWith(prefixo) ? 1 : 0;
+      const compativel = codigo => inp.visatCnaes?.has(codigo) ? 1 : 0;
       const porCnes = notificador && /^\d+$/.test(t);
       const achados = pares.filter(([c, d]) => c.startsWith(t) || (!porCnes && casa(d)))
         .sort(([ca, a, ma], [cb, b, mb]) =>
-          compararLocal(municipio, ma, mb) ||
+          compararLocal(municipio, ma, mb) || compativel(cb) - compativel(ca) ||
           (ehMunicipio ? prioridadeMunicipio(ca) - prioridadeMunicipio(cb) : 0) ||
           prioridade(b) - prioridade(a) || ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
         .slice(0, prefixo.length >= 4 ? 100 : 30);
@@ -749,6 +751,10 @@
     if (c.dataset.cid) return (await listaCid(c.dataset.cid)).map(({c,d})=>({texto:c+" "+d, codigo:c}))
       .sort((a,b)=>ordemAlfabetica.compare(a.codigo,b.codigo));
     const base = c.dataset.base;
+    if (base === "cnae" && c.visatAtividades) {
+      const opcoes = await c.visatAtividades();
+      if (opcoes.length) return opcoes.map(valor => ({valor, texto:valor.replace(/\s*\((\d+)\)$/, " · $1")}));
+    }
     if (base === "cnes") {
       const municipio = municipioDoServico(c);
       return [...await servicos()]
@@ -779,7 +785,17 @@
       }
       return [...itens].map(texto=>({texto})).sort(comparar);
     }
-    return dados.filter(r=>r[0] && (r[1]||r[2])).map(r=>({
+    // O atalho segue a identificação já digitada e a cidade do próprio empregador.
+    const contratante = c.name.endsWith("_principal");
+    const cidade = contratante ? "" : normal(form.elements.mun_emp?.value.split(" – ")[0]).trim();
+    const uf = contratante ? "" : form.elements.uf_emp?.value;
+    const documento = form.elements[contratante ? "cnpj_principal" : "doc_empresa"];
+    const prefixo = documento.value.toUpperCase().replace(/[.\s/\-]/g, "");
+    const nome = form.elements[contratante ? "nome_principal" : "nome_empresa"];
+    const palavras = normal(nome.value).split(/\s+/).filter(Boolean);
+    return dados.filter(r=>r[0] && (r[1]||r[2]) && (!uf || r[5]===uf) &&
+      (!cidade || normal(r[4]).startsWith(cidade)) && (!prefixo || r[0].startsWith(prefixo)) &&
+      palavras.every(p=>normal(r[1]+" "+r[2]).includes(p))).map(r=>({
       texto:[r[1],r[2] !== r[1] && r[2],r[4],r[0]].filter(Boolean).join(" · "), empresa:r
     })).sort(comparar);
   }
@@ -917,7 +933,10 @@
   form.addEventListener("beforeinput",e=>{
     if(e.data===" " && e.cancelable && !atual && !e.target.value && atende(e.target)) contar(e.target,e);
   },true);
-  form.addEventListener("input",encerrar,true);
+  form.addEventListener("input", e => {
+    // A consulta do CNPJ pode completar outro campo enquanto o atalho está aberto.
+    if (e.isTrusted || atual?.campo === e.target) encerrar();
+  },true);
   form.addEventListener("focusout",encerrar,true);
   document.addEventListener("pointerdown",e=>{if(!aux.contains(e.target)) encerrar()},true);
   window.addEventListener("resize",mostrarAbaixo);
