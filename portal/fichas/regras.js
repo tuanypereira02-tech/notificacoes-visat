@@ -323,9 +323,9 @@
   });
   cnaePrincipal?.addEventListener("input", () => avisar(cnaePrincipal, ""));
 
-  // 9. Confirmações curtas da unidade e do município (somem após 2,5 s)
-  ["unidade", "mun_res", "mun_emp", "mun_ocor"].forEach(n => { const c = campo(n); if (c) c.addEventListener("change", () => {
-    if (/\(\d{6,7}\)\s*$/.test(c.value)) { avisar(c, n === "unidade" ? "Unidade identificada." : "Município identificado."); setTimeout(() => avisar(c, ""), 2500); }
+  // 9. Confirmações curtas do município (somem após 2,5 s)
+  ["mun_res", "mun_emp", "mun_ocor"].forEach(n => { const c = campo(n); if (c) c.addEventListener("change", () => {
+    if (/\(\d{6,7}\)\s*$/.test(c.value)) { avisar(c, "Município identificado."); setTimeout(() => avisar(c, ""), 2500); }
   }); });
 
   // 10. Município de residência sem CEP: lista de bairros não é exigida; CEP com 8 dígitos → endereço (ViaCEP, já no motor)
