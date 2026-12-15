@@ -36,7 +36,7 @@ output.calc{background:var(--fundo);min-height:38px}
 .invalido{border-color:var(--erro)!important;background:#fff6f5}
 .msg-campo{color:var(--erro);font-size:12px;font-weight:400}
 fieldset{border:1px solid var(--linha);border-radius:4px;padding:10px 12px;margin:0}
-legend{font-size:13px;color:var(--cinza);font-weight:500;padding:0 4px}
+legend{font-size:14px;color:var(--cinza);font-weight:500;padding:0 4px}
 .opcoes{display:flex;flex-wrap:wrap;gap:6px 16px}
 .opcoes label{flex-direction:row;align-items:center;gap:6px;font-weight:400;color:#1d2733;font-size:14px}
 .opcoes input{width:auto}
@@ -290,4 +290,9 @@ main.ficha .indice-titulo, main.ficha .bloco > h2 { --visat-h2:18px; }
 }
 @media(max-width:380px) {
   #indice-lista > button {padding-inline:4px;gap:4px}
+}
+
+@layer tipografia-visat {
+  main.ficha #ficha :is(.rot, legend, .linha-res > span, .item-sn > span),
+  main.ficha label.email-envio { font-size:14px!important; }
 }
