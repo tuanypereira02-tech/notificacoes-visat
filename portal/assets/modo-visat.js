@@ -498,7 +498,9 @@
           scroll-margin-block: 12px;
         }
         /* O foco e o mouse realçam o cartão inteiro, sem uma moldura no texto. */
-        html body .replica-conteudo main :is(a.atalho-inicial,a.cartao-visat,details > summary,.channels > a):is(:hover,:focus-visible),
+        html body .replica-conteudo main :is(a.atalho-inicial,a.cartao-visat,details > summary):is(:hover,:focus-visible),
+        main[data-setas-horizontais]:not([data-foco-teclado]) :is(button,a):hover,
+        main[data-setas-horizontais]:is([data-foco-teclado],:not(:has(:is(button,a):hover))) :is(button,a):focus-visible,
         html body .visat-pesquisa a:focus-visible,
         html body .indice-blocos .indice-lista button:focus-visible,
         html body .grade-chips .chip:has(input:focus-visible) {
@@ -573,6 +575,18 @@
       }
     `;
     if (!notifica) document.head.append(estilo);
+
+    // Em Denúncias, o ponteiro parado não deve manter uma segunda caixa realçada.
+    if (horizontal) {
+      document.addEventListener('keydown', e => {
+        if (['Tab','ArrowLeft','ArrowRight','Home','End','Enter',' '].includes(e.key)) {
+          principal.toggleAttribute('data-foco-teclado', true);
+        }
+      }, true);
+      const usarMouse = () => principal.removeAttribute('data-foco-teclado');
+      principal.addEventListener('pointermove', usarMouse);
+      principal.addEventListener('pointerdown', usarMouse);
+    }
 
     function opcoesIniciais() {
       if (horizontal) return lista(principal,sequencia);
