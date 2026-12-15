@@ -177,6 +177,7 @@ label.oculto{display:none!important}
   #ficha .grade > a.consulta-cadsus[href] {
     justify-self:start; margin-top:-8px;
   }
+  #ficha .orientacao-cat > a[href],
   #ficha .grade > a.consulta-cadsus[href],
   #ficha .visat-loc-pesquisa-externa :is(a[href],button):not([hidden]) {
     display:inline-flex!important; align-items:center; min-height:24px!important;
@@ -187,6 +188,7 @@ label.oculto{display:none!important}
     text-decoration:underline!important; text-underline-offset:2px;
   }
   #ficha .visat-loc-pesquisa-externa :is(a[href],button):hover,
+  #ficha .orientacao-cat > a[href]:hover,
   #ficha .grade > a.consulta-cadsus[href]:hover {color:#0a1f5c!important}
 }
 
