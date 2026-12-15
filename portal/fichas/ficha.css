@@ -167,14 +167,26 @@ label.oculto{display:none!important}
 .tem-sugestoes:has(.cnae-abrir) input { background-image:none;padding-right:44px; }
 .cnae-abrir { top:calc(1lh + 4px); }
 
+#ficha .visat-loc-pesquisa-externa:not([hidden]) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:2px 16px;
+}
+#ficha .visat-loc-pesquisa-botoes:not([hidden]) {display:contents}
+#ficha .visat-loc-pesquisa-externa p {flex-basis:100%;margin:0;font:400 13px/1.4 Roboto,Arial,sans-serif}
+#ficha .visat-loc-pesquisa-externa p:empty {display:none}
 @layer tipografia-visat {
   #ficha .grade > a.consulta-cadsus[href] {
-    justify-self:start; margin-top:-8px; min-height:24px!important;
+    justify-self:start; margin-top:-8px;
+  }
+  #ficha .grade > a.consulta-cadsus[href],
+  #ficha .visat-loc-pesquisa-externa :is(a[href],button):not([hidden]) {
+    display:inline-flex!important; align-items:center; min-height:24px!important;
+    width:auto!important; min-width:0!important; cursor:pointer;
     padding:0!important; background:transparent!important; border:0!important;
     border-radius:0!important; box-shadow:none!important; color:#075b88!important;
     font:400 13px/1.4 Roboto,Arial,sans-serif!important;
     text-decoration:underline!important; text-underline-offset:2px;
   }
+  #ficha .visat-loc-pesquisa-externa :is(a[href],button):hover,
   #ficha .grade > a.consulta-cadsus[href]:hover {color:#0a1f5c!important}
 }
 
