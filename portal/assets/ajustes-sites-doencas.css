@@ -177,6 +177,6 @@ html body main .groups>details .content a.btn-texto{display:inline-flex!importan
 html body main .groups>details .content a.btn-texto:hover{background:#0A1F5C!important;color:#fff!important}
 @layer identidade-portal {
   html body .replica-conteudo main :is(.groups, #doencas-lista) > details > summary { color:#0A1F5C !important; }
-  html body .replica-conteudo main :is(.groups, #doencas-lista) > details .content a.btn-texto[href] { background:#fff !important; color:#0A1F5C !important; border:1.5px solid #0A1F5C !important; padding:5px 12px !important; font:600 14px/1.2 Roboto,Arial,sans-serif !important; min-height:0 !important; }
-  html body .replica-conteudo main :is(.groups, #doencas-lista) > details .content a.btn-texto[href]:hover { background:#0A1F5C !important; color:#fff !important; }
+  html body .replica-conteudo main :is(.groups, #doencas-lista) > details .content a.btn-texto:is([href],[role="link"]) { background:#fff !important; color:#0A1F5C !important; border:1.5px solid #0A1F5C !important; padding:5px 12px !important; font:600 14px/1.2 Roboto,Arial,sans-serif !important; min-height:0 !important; }
+  html body .replica-conteudo main :is(.groups, #doencas-lista) > details .content a.btn-texto:is([href],[role="link"]):hover { background:#0A1F5C !important; color:#fff !important; }
 }

@@ -149,7 +149,7 @@
 
 /* Acessos a documentos e páginas no conteúdo da VISAT. */
 @layer identidade-portal {
-  html body :is(main,.visat-pesquisa,.visat-portal-search,.visat-fichas,#avisoCelk,dialog,.acoes) a[href]:not(:is([href^="#"],[href^="tel:"],[href^="mailto:"],[hidden],.skip)) {
+  html body :is(main,.visat-pesquisa,.visat-portal-search,.visat-fichas,#avisoCelk,dialog,.acoes) a:is([href],[role="link"]):not(:is([href^="#"],[href^="tel:"],[href^="mailto:"],[hidden],.skip)) {
     display:inline-flex!important; align-items:center!important; justify-content:center!important;
     box-sizing:border-box; min-height:44px!important; max-width:100%; min-width:0;
     padding:7px 14px!important; gap:6px; vertical-align:middle;
@@ -167,12 +167,12 @@
   html body main .channels {gap:8px!important}
   html body main #legislacao-nrs-lista {row-gap:8px!important}
   html body main #legislacao-nrs-lista li {border:0!important;min-width:0}
-  html body main #legislacao-nrs-lista li a[href] {
+  html body main #legislacao-nrs-lista li a:is([href],[role="link"]) {
     width:100%!important;height:100%;justify-content:flex-start!important;text-align:left!important;
   }
-  html body main #legislacao-nrs-lista li a[href] span:nth-child(2) {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html body main #legislacao-nrs-lista li a:is([href],[role="link"]) span:nth-child(2) {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html body :is(.visat-pesquisa,.visat-portal-search) li {padding-block:3px}
-  html body :is(.visat-pesquisa,.visat-portal-search) li a[href] {width:100%;flex-wrap:wrap}
+  html body :is(.visat-pesquisa,.visat-portal-search) li a:is([href],[role="link"]) {width:100%;flex-wrap:wrap}
 }
 
 @layer identidade-portal {
@@ -209,7 +209,7 @@
     font:400 16px/1.5 Roboto,Arial,sans-serif!important
   }
   .replica-conteudo main :is(dt,th) {font-weight:700!important}
-  html body :is(main,.visat-pesquisa,.visat-portal-search,dialog,.acoes) :is(button,a[href]):not(:is(.atalho-inicial,.cartao-visat,.vo-pin,[href^="tel:"],[href^="mailto:"],[href^="#"],.pack-lupa-passo,.pack-seta,[data-perfil])),
+  html body :is(main,.visat-pesquisa,.visat-portal-search,dialog,.acoes) :is(button,a:is([href],[role="link"])):not(:is(.atalho-inicial,.cartao-visat,.vo-pin,[href^="tel:"],[href^="mailto:"],[href^="#"],.pack-lupa-passo,.pack-seta,[data-perfil])),
   html body main #pack-mb .pack-open {
     font:600 14px/1.25 Roboto,Arial,sans-serif!important
   }

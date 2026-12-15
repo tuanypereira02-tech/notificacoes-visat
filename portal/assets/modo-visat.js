@@ -262,8 +262,11 @@
       styleRoot(root);
       observe(root);
     }
-    if (root.matches && root.matches('a[href]')) prepareLink(root);
-    Array.prototype.forEach.call(root.querySelectorAll('a[href]'), prepareLink);
+    if (root.matches && root.matches('a[href]')) { prepareLink(root); ocultarEndereco(root); }
+    Array.prototype.forEach.call(root.querySelectorAll('a[href]'), function (link) {
+      prepareLink(link);
+      ocultarEndereco(link);
+    });
     if (root.shadowRoot) refresh(root.shadowRoot);
     Array.prototype.forEach.call(root.querySelectorAll('*'), function (element) {
       if (element.shadowRoot) refresh(element.shadowRoot);
@@ -308,7 +311,10 @@
         event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
     if (window.self === window.top) return; // Fora de um quadro, a navegação nativa basta.
     event.preventDefault();
-    var href = anchor.href;
+    irAoTopo(anchor.href);
+  }
+
+  function irAoTopo(href) {
     try {
       window.top.location.href = href;
       return;
@@ -330,6 +336,46 @@
     showNavigationFallback(href);
   }
 
+  // Sem href, o navegador não exibe o endereço da hospedagem ao passar o mouse ou focar o item.
+  // Vale para as entradas do Notifica Floripa e os arquivos do portal; os demais links não mudam.
+  function ocultarEndereco(anchor) {
+    if (!anchor.closest || !anchor.closest('main') || anchor.hasAttribute('data-visat-destino-direto')) return;
+    var endereco = anchor.href;
+    var url;
+    try { url = new URL(endereco); } catch (e) { return; }
+    if (!/^https?:$/.test(url.protocol) || anchor.getAttribute('href').charAt(0) === '#') return;
+    var interna = resolve(endereco);
+    if (interna ? interna.page.slug !== 'como-notificar' :
+        url.origin !== portalBase.origin && url.origin !== PAGES_BASE.origin) return;
+    anchor.removeAttribute('href');
+    anchor.setAttribute('role', 'link');
+    anchor.tabIndex = 0;
+    anchor.style.cursor = 'pointer';
+    function abrir(event, novaAba) {
+      event.preventDefault();
+      if (interna && !novaAba && mode === 'oficial' && window.self !== window.top) {
+        irAoTopo(endereco);
+        return;
+      }
+      // Um link temporário conserva a aba de destino e o download do link original.
+      var link = document.createElement('a');
+      link.href = endereco;
+      if (anchor.hasAttribute('download')) link.download = anchor.getAttribute('download');
+      link.target = novaAba ? '_blank' : anchor.target;
+      link.rel = novaAba ? 'noopener' : anchor.rel;
+      link.setAttribute('data-visat-destino-direto', '');
+      link.hidden = true;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+    anchor.addEventListener('click', function (event) { abrir(event, event.ctrlKey || event.metaKey || event.shiftKey); });
+    anchor.addEventListener('auxclick', function (event) { if (event.button === 1) abrir(event, true); });
+    anchor.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && !event.repeat) abrir(event, event.ctrlKey || event.metaKey);
+    });
+  }
+
   // Inclui links acrescentados depois do carregamento e dentro de shadow roots.
   // A fase de propagação respeita preventDefault dos controles da própria página.
   document.addEventListener('click', function (event) {
@@ -349,7 +395,7 @@
     if (!principal) return;
     const ficha = !!document.getElementById('ficha');
     const notifica = !!principal.querySelector('.perfis [data-perfil]');
-    const opcoes = 'summary, a[href], button';
+    const opcoes = 'summary, a:is([href],[role="link"]), button';
     const titulos = 'details > summary, .pack-item[open] > .pack-body > .pack-faixa > .pack-recolher';
     const cartoes = titulos + ', a.atalho-inicial, a.cartao-visat, .canais a.canal, .channels > a';
     const buscaPortal = '.visat-pesquisa input';
@@ -430,7 +476,7 @@
 
     const estilo = document.createElement('style');
     estilo.textContent = `
-      main :is(a[href],button):focus-visible, .visat-pesquisa a:focus-visible,
+      main :is(a:is([href],[role="link"]),button):focus-visible, .visat-pesquisa a:focus-visible,
       .indice-blocos button:focus-visible {
         outline: 3px solid #0079b8 !important;
         outline-offset: 2px;
@@ -507,7 +553,7 @@
           box-shadow: 0 0 0 1px #0079b8 !important;
         }
         @media (forced-colors: active) {
-          html body .replica-conteudo main :is(a[href],button,details > summary):focus-visible,
+          html body .replica-conteudo main :is(a:is([href],[role="link"]),button,details > summary):focus-visible,
           html body .grade-chips .chip:has(input:focus-visible), html body .visat-pesquisa a:focus-visible {
             outline: 3px solid Highlight !important;
             outline-offset: -3px;
@@ -545,7 +591,7 @@
       const el = e.composedPath()[0];
       if (!(el instanceof HTMLElement) || el.isContentEditable) return;
       // Os links e as referências do PACK só são ativados por clique ou Enter.
-      if (el.matches('a[href], .pack-ref-link, .pack-ref-alvo') && (e.key === ' ' || e.key === 'Enter')) {
+      if (el.matches('a:is([href],[role="link"]), .pack-ref-link, .pack-ref-alvo') && (e.key === ' ' || e.key === 'Enter')) {
         if (e.key === ' ' || e.repeat) e.preventDefault();
         return;
       }
@@ -565,7 +611,7 @@
       const listaNrs = el.closest(normas);
       if (menu && menu.getRootNode().host?.hasAttribute('data-visat-moldura')) {
         if (e.key === 'ArrowDown' && el.matches('button[aria-expanded="false"]')) el.click();
-        itens = lista(menu,'a[href],a[role="link"],button');
+        itens = lista(menu,'a:is([href],[role="link"]),button');
       } else if (notifica) {
         return; // Perfis e agravos já usam a ordem das etapas.
       } else if (grade && el.matches('.chip input')) {
@@ -582,11 +628,11 @@
       } else if (el.matches(buscaPortal + ',' + buscaNrs)) {
         if (e.key !== 'ArrowDown') return;
         const grupo = document.querySelector(el.matches(buscaPortal) ? resultados : normas);
-        const primeiro = lista(grupo,'a[href]')[0];
+        const primeiro = lista(grupo,'a:is([href],[role="link"])')[0];
         if (primeiro) { e.preventDefault(); focar(primeiro); }
         return;
       } else if (el.closest(resultados)) {
-        itens = lista(el.closest(resultados),'a[href]');
+        itens = lista(el.closest(resultados),'a:is([href],[role="link"])');
         origem = document.querySelector(buscaPortal);
       } else if (el === document.body || el === document.documentElement) {
         if (!e.key.startsWith('Arrow') || window.scrollY > 1 || location.hash) return;
@@ -599,10 +645,10 @@
       } else if (principal.contains(el) && el.matches(opcoes)) {
         if (el.matches(titulos)) return navegarTitulo(e,el);
         if (listaNrs) {
-          itens = lista(listaNrs,'a[href]');
+          itens = lista(listaNrs,'a:is([href],[role="link"])');
           origem = document.querySelector(buscaNrs);
         } else if (el.matches(cartoes)) {
-          itens = lista(el.parentElement,'a[href]');
+          itens = lista(el.parentElement,'a:is([href],[role="link"])');
           if (el.closest('.atalhos-iniciais')) origem = document.querySelector(buscaPortal);
         } else itens = lista(principal,opcoes);
       } else return;
