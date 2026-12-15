@@ -349,17 +349,20 @@
       }
       const ehMunicipio = inp.dataset.base === "municipios";
       let t = normal(inp.dataset.busca || inp.value); delete inp.dataset.busca;
-      if (ehMunicipio) t = t.trim();
+      if (ehMunicipio || inp.dataset.base === "cbo") t = t.trim();
       if (t.length < (ehMunicipio ? 1 : 2)) { dl.replaceChildren(); return; }
       if (inp.dataset.base === "cnes") t = t.replace(/^(centro de saude|posto de saude|unidade basica de saude|ubs)\b/, "cs");
       // Busca pelo início das palavras (ex.: "ner" → NEREU RAMOS)
       const termos = t.split(/\s+/).filter(Boolean);
       const casa = d => { const p = normal(d).split(/[^a-z0-9]+/); return termos.every(x => p.some(w => w.startsWith(x))); };
+      // CBO: prioriza o início do cargo, mantendo os demais termos pesquisáveis.
+      const prefixoCbo = inp.dataset.base === "cbo" ? termos.join(" ") : "";
+      const prioridade = nome => prefixoCbo && normal(nome).startsWith(prefixoCbo) ? 1 : 0;
       const achados = pares.filter(([c, d]) => c.startsWith(t) || casa(d))
         .sort(([ca, a], [cb, b]) => ehMunicipio && (ca === "420540" || cb === "420540")
           ? Number(cb === "420540") - Number(ca === "420540")
-          : ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
-        .slice(0, 30);
+          : prioridade(b) - prioridade(a) || ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
+        .slice(0, prefixoCbo.length >= 4 ? 100 : 30);
       dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
     });
     inp.addEventListener("change", () => {
