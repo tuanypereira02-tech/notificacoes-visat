@@ -247,6 +247,27 @@ label.oculto{display:none!important}
         & > .chip:nth-last-child(-n+3) {grid-column:span 2}
       }
     }
+    /* Pneumoconioses: distribuir a largura pelos nomes sem quebrar o texto das opções. */
+    & fieldset.chips[data-nome="agentes_pneumo"] {
+      container: agentes / inline-size;
+      & .grade-chips {
+        display:flex;
+        flex-wrap:wrap;
+        & > .chip {
+          flex:1 0 max-content;
+          max-width:100%;
+          padding-inline:6px!important;
+          white-space:nowrap;
+        }
+        & > .chip span {font-size:min(14px, 4.95cqi)}
+      }
+      @container agentes (min-width:960px) {
+        & .grade-chips {
+          display:grid;
+          grid-template-columns:repeat(5,minmax(max-content,1fr))!important;
+        }
+      }
+    }
     /* Na conduta, ampliar os botões conforme o espaço real dentro da ficha. */
     & fieldset[data-nome="conduta"] .grade-chips:has(> :nth-child(7):last-child) {
       container: conduta / inline-size;
