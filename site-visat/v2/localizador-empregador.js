@@ -643,7 +643,7 @@
       const sair = evento.key === 'Escape';
       if (sair && noCampo) return;
       if (!sair && !['ArrowDown','ArrowUp'].includes(evento.key)) return;
-      const itens = [...lista.querySelectorAll('button.visat-loc-item')].filter(b => b.getClientRects().length && !b.disabled);
+      const itens = [...lista.querySelectorAll('button.visat-loc-item')].filter(b => !b.closest('details:not([open])') && b.getClientRects().length && !b.disabled);
       if (!itens.length) return;
       if (mais.getClientRects().length) itens.push(mais);
       const indice = itens.indexOf(evento.target);
