@@ -381,7 +381,7 @@
     estilo.textContent = 'main :is(a[href],summary,button):focus-visible,' +
       '.visat-pesquisa a:focus-visible,.indice-blocos button:focus-visible' +
       '{outline:3px solid #0079b8!important;outline-offset:2px;scroll-margin-block:12px}';
-    document.head.append(estilo);
+    if (!notifica) document.head.append(estilo);
 
     // Quando o Sites exibe o quadro depois do carregamento, aguardar o primeiro desenho visível.
     const inicial = notifica ? principal.querySelector('.perfis button.ativo') :

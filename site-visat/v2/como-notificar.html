@@ -59,7 +59,9 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 @media(max-width:760px){.lista{grid-template-columns:minmax(0,1fr)}}
 .item h3{margin:0;font-size:15px;color:var(--azul);display:flex;justify-content:space-between;align-items:center}
 .item h3 button{width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.item h3 button:focus-visible{outline:2px solid var(--laranja);outline-offset:3px}
+/* O contorno identifica o cartão inteiro, sem uma segunda caixa no título. */
+.lista .item h3 button[aria-controls="destino"]:focus-visible{outline:none!important;box-shadow:none!important}
+.lista .item:has(h3 button:focus-visible){border-color:#0079b8!important;background:#dceaf5!important;box-shadow:0 0 0 1px #0079b8!important}
 .item p{margin:6px 0 0;font-size:13.5px;color:var(--cinza);line-height:1.45}
 .item.sel{background:#DCEAF5;border-color:#0079b8;box-shadow:inset 0 0 0 1px #0079b8}
 .destino{scroll-margin-top:80px;margin-top:22px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--laranja);border-radius:6px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px}
@@ -263,7 +265,7 @@ function focarAgravo(item) {
   item.scrollIntoView({block:"nearest", inline:"nearest"});
 }
 
-// As setas movem só o foco. Enter e Espaço acionam o clique nativo do botão.
+// As setas laterais percorrem os agravos. A seta para baixo confirma, assim como Enter e Espaço.
 itens.forEach((item, indice) => {
   const botao = item.querySelector("h3 button");
   botao.addEventListener("keydown", e => {
@@ -274,18 +276,22 @@ itens.forEach((item, indice) => {
     }
     if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
+    if (e.key === "ArrowDown") {
+      // Segurar a seta ao sair do perfil não pode confirmar o primeiro agravo.
+      if (!e.repeat) selecionar(item);
+      return;
+    }
     clearTimeout(esperaDestino);
-    const colunas = itens.length > 1 && itens[1].offsetTop === itens[0].offsetTop ? 2 : 1;
-    // Da primeira linha, voltar ao perfil marcado sem alterar a seleção.
-    if (e.key === "ArrowUp" && indice < colunas) {
-      const ativo = document.querySelector(".perfis button.ativo");
+    if (e.key === "ArrowUp") {
+      const ativo = perfis[perfilAtual()];
       ativo.focus({preventScroll:true});
       ativo.scrollIntoView({block:"nearest", inline:"nearest"});
       return;
     }
-    const passo = {ArrowUp:-colunas, ArrowDown:colunas, ArrowLeft:-1, ArrowRight:1};
+    const passo = e.key === "ArrowLeft" ? -1 : 1;
     const proximo = e.key === "Home" ? 0 : e.key === "End" ? itens.length - 1 :
-      (indice + passo[e.key] + itens.length) % itens.length;
+      (indice + passo + itens.length) % itens.length;
+    if (selecionado && selecionado !== itens[proximo]) selecionar(null);
     focarAgravo(itens[proximo]);
   });
   item.addEventListener("click", e => {
@@ -301,6 +307,12 @@ document.addEventListener("click", e => {
     return;
   }
   if (++cliquesFora === 2) selecionar(null);
+});
+destino.addEventListener("keydown", e => {
+  if (!selecionado || e.key !== "ArrowUp" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
+      !e.target.matches(".titulo-destino")) return;
+  e.preventDefault();
+  if (!e.repeat) focarAgravo(selecionado);
 });
 document.addEventListener("keydown", e => {
   if (!selecionado || e.key !== "Escape" || avisoCelk.open) return;
