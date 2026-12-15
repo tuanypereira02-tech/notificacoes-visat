@@ -439,6 +439,7 @@
     return municipio ? Number(b === municipio) - Number(a === municipio) : 0;
   }
   const siglaCentro = s => s.replace(/^(centro de saude|posto de saude|unidade basica de saude|ubs)\b/, "cs");
+  const servicoComNome = /\S\s+\((\d{7})\)\s*$/;
   form.querySelectorAll("input[data-base]").forEach(inp => {
     const dl = document.getElementById(inp.getAttribute("list"));
     const base = inp.dataset.base, ehMunicipio = base === "municipios", notificador = inp.name === "unidade";
@@ -450,7 +451,10 @@
     });
     inp.addEventListener("input", async () => {
       const pedido = ++revisao;
-      if (notificador && !/\(\d{7}\)\s*$/.test(inp.value)) form.elements.cnes.value = "";
+      if (notificador && !servicoComNome.test(inp.value)) {
+        inp.dataset.codigo = "";
+        form.elements.cnes.value = "";
+      }
       let t = normal(inp.dataset.busca || inp.value); delete inp.dataset.busca;
       if (ehMunicipio || base === "cbo" || base === "cnes") t = t.trim();
       if (t.length < (ehMunicipio || notificador ? 1 : 2)) { dl.replaceChildren(); return; }
@@ -483,7 +487,7 @@
       dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
     });
     inp.addEventListener("change", () => {
-      const m = inp.value.match(notificador ? /\((\d{7})\)\s*$/ : /\((\d+)\)\s*$/);
+      const m = inp.value.match(notificador ? servicoComNome : /\((\d+)\)\s*$/);
       inp.dataset.codigo = m ? m[1] : "";
       if ((m || notificador) && inp.dataset.alvo && form.elements[inp.dataset.alvo]) form.elements[inp.dataset.alvo].value = inp.dataset.codigo;
       if (m && inp.dataset.uf && form.elements[inp.dataset.uf]) { const uf = inp.value.match(/–\s*([A-Z]{2})\s*\(/); if (uf) form.elements[inp.dataset.uf].value = uf[1]; }
