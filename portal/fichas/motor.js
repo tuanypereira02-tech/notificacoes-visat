@@ -585,6 +585,9 @@
     $("#btn-ver").focus();
   }
   $("#fechar-ver").addEventListener("click", fecharVisualizacao);
+  $("#visualizacao").addEventListener("click", e => {
+    if (e.target === e.currentTarget) fecharVisualizacao();
+  });
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape" || $("#visualizacao").hidden || e.defaultPrevented) return;
     e.preventDefault();
