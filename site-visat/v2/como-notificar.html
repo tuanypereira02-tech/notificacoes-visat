@@ -65,11 +65,20 @@ main{max-width:1080px;margin:auto;padding:22px 24px}
 .destino a{background:var(--laranja);color:#fff;text-decoration:none;padding:11px 20px;border-radius:4px;font-weight:500;white-space:nowrap}
 summary{cursor:pointer;color:var(--laranja);font-size:13px;margin-top:6px}
 .obs{margin-top:16px;font-size:13px;color:var(--cinza)}
+.etapas{display:flex;justify-content:space-between;position:relative;margin:4px auto 24px;max-width:720px;padding:0;list-style:none}
+.etapas:before{content:"";position:absolute;left:16.5%;right:16.5%;top:18px;height:2px;background:#c9d3e1}
+.etapas li{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;width:33.3%;font-size:15px;color:#4a5b70}
+.etapas li b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;border:2px solid #9fb0c6;font-size:15px}
+.etapas li.feita b{background:#e7eef7;border-color:#0A1F5C;color:#0A1F5C}
+.etapas li.atual{color:#0A1F5C;font-weight:700}
+.etapas li.atual b{background:#0A1F5C;border-color:#0A1F5C;color:#fff}
+@media (max-width:560px){.etapas li{font-size:13px}.etapas li b{width:30px;height:30px}.etapas:before{top:15px}}
 </style></head><body>
 <header class="topo"><div><h1 class="visat-titulo-pagina">NOTIFICA FLORIPA – SAÚDE DO TRABALHADOR</h1><p>Agravos de Saúde do Trabalhador notificados à VISAT/SMS Florianópolis</p></div></header>
 <main>
 
 
+<ol class="etapas" id="etapas" aria-label="Etapas da notificação"><li class="feita" data-etapa="1"><b>1</b>Perfil</li><li class="atual" data-etapa="2" aria-current="step"><b>2</b>Agravo</li><li data-etapa="3"><b>3</b>Destino</li></ol>
 <div class="passo"><b>1</b>Quem está notificando</div>
 <div class="perfis">
 <button class="ativo" data-perfil="rede"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8 12 3l10 5H2Zm2 12h16M6 10v7m4-7v7m4-7v7m4-7v7"/></svg></span><span class="tx"><strong>Profissional da rede municipal</strong><small>Unidades e serviços da SMS Florianópolis</small></span><span class="radio"></span></button>
@@ -135,7 +144,18 @@ avisoCelkOk.addEventListener("click", () => avisoCelk.close());
 avisoCelk.addEventListener("click", e => { if (e.target === avisoCelk) avisoCelk.close(); });
 avisoCelk.addEventListener("close", () => { if (origemAvisoCelk) origemAvisoCelk.focus(); });
 
+function marcarEtapa() {
+  const atual = selecionado ? 3 : 2;
+  document.querySelectorAll("#etapas li").forEach(li => {
+    const n = Number(li.dataset.etapa);
+    li.classList.toggle("feita", n < atual);
+    li.classList.toggle("atual", n === atual);
+    if (n === atual) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
+}
+
 function desenhar() {
+  marcarEtapa();
   destino.hidden = !selecionado;
   destino.innerHTML = selecionado ? FLUXO[perfil](selecionado.querySelector("button").textContent) : "";
 }
