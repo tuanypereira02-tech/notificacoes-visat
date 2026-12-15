@@ -225,19 +225,17 @@
     } catch (_) {}
     return null;
   }
-  const rotuloCnae = ([codigo, , descricao]) => window.VisatFrase(descricao) + " (" + codigo + ")";
-  async function atividadesSinan(sub) {
+  async function atividadesCadastro(sub) {
     const d = V.soDigitos(String(sub || ""));
-    if (!d) return { opcoes: [] };
-    const [corr, tab] = await Promise.all([base("cnae-correspondencias"), base("cnae-sinan")]);
-    const classe = corr?.subclasses[d.padStart(7, "0")];
-    const opcoes = classe && tab ? classe.codigos.map(c => tab.classes.find(x => x[0] === c))
-      .filter(Boolean).map(rotuloCnae) : [];
-    return { opcoes, automatica: classe?.automatico && classe.codigos.length === 1 && opcoes[0] };
+    if (!/^\d{6,7}$/.test(d)) return { opcoes: [] };
+    const codigo = d.padStart(7, "0");
+    const catalogo = await window.VisatCnae.carregar();
+    return catalogo.porCodigo.get(codigo) || { opcoes: ["CNAE " + window.VisatCnae.formatarSubclasse(codigo)] };
   }
 
   function priorizarAtividades(campoCnae, opcoes) {
-    campoCnae.visatCnaes = new Set(opcoes.map(v => v.match(/\((\d{5})\)$/)?.[1]));
+    const { subclasseCnae, codigoSinan } = window.VisatCnae;
+    campoCnae.visatCnaes = new Set(opcoes.map(v => subclasseCnae(v) || codigoSinan(v)));
   }
   const doc = campo("doc_empresa");
   let revisaoEmpregador = 0, transferindoFoco = false;
@@ -311,7 +309,7 @@
     const cc = campo("cnae");
     if (evento.type === "visat:empresa-selecionada" && d !== cadastroAplicado && cc?.value) limparCampo("cnae");
     const pedido = cadastroEmpresa(d, evento.detail, continua);
-    const atividades = pedido.then(r => atividadesSinan(r?.cnae));
+    const atividades = pedido.then(r => atividadesCadastro(r?.cnae));
     if (cc) cc.visatAtividades = async () => {
       const { opcoes } = await atividades;
       return continua() ? opcoes : [];
@@ -410,11 +408,11 @@
 
   async function porNomeContratante(empresa) {
     const termos = empresa.match(/[\p{L}]{4,}/gu) || [];
-    const tabela = termos.length && await base("cnae-sinan");
+    if (!termos.length) return [];
+    const { pares } = await window.VisatCnae.carregar();
     const ordem = new Intl.Collator("pt-BR", { sensitivity: "base" });
-    return (tabela?.classes || []).filter(([, , descricao]) =>
-      termos.some(termo => window.visatAtividadeCombina?.(termo, descricao)))
-      .sort((a, b) => ordem.compare(a[2], b[2])).slice(0, 30).map(rotuloCnae);
+    return pares.filter(([, descricao]) => termos.some(termo => window.visatAtividadeCombina?.(termo, descricao)))
+      .sort((a, b) => a[0].length - b[0].length || ordem.compare(a[1], b[1])).slice(0, 30).map(r => r[3]);
   }
   function atividadesContratante(cadastro) {
     const d = documento(docPrincipal), nome = nomePrincipal.value.trim();
@@ -431,7 +429,7 @@
         pedido.chave = ultimaChave = chaveContratante();
         nomePrincipal.dispatchEvent(new Event("input", { bubbles: true }));
       }
-      const { opcoes } = await atividadesSinan(r.cnae);
+      const { opcoes } = await atividadesCadastro(r.cnae);
       if (!atual()) return [];
       priorizarAtividades(cnaePrincipal, opcoes);
       return opcoes;
@@ -835,8 +833,12 @@
       inp.addEventListener("keydown", e => {
         if (ul.hidden && e.key === "ArrowDown" && !e.isComposing) abrirAtividades();
       });
-      inp.addEventListener("input", () => { usandoAtividades = false; });
     }
+    // Uma colagem pode atualizar a lista em cache antes da fase de propagação do input.
+    if (inp.dataset.base === "cnae") inp.addEventListener("input", e => {
+      usandoAtividades = false;
+      porDigitacao = e.isTrusted || inp.dataset.abrindo === "1";
+    }, true);
     new MutationObserver(desenhar).observe(dl, { childList: true });
     inp.addEventListener("input", e => { delete inp.dataset.listaCompleta; porDigitacao = e.isTrusted || inp.dataset.abrindo === "1"; delete inp.dataset.abrindo; if (!porDigitacao) fechar(); });
     // Clique no campo já preenchido: abre a lista de opções parecidas para trocar a escolha

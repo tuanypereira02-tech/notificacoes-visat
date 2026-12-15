@@ -174,6 +174,11 @@
   }
   window.visatEmpresasLista = async () => (await carregarBase()).linhas;
   // Registro de origem: [cnpj, fantasia, razão, -, município, UF, Matriz/Filial, CNAE, logradouro, número, complemento, bairro, CEP, divergente]
+  function codigosAtividade(sub, corr) {
+    if (!/^\d{6,7}$/.test(sub)) return [];
+    const codigo = sub.padStart(7, '0');
+    return window.VisatCnae?.codigosSinan(codigo, corr) || corr?.[codigo]?.codigos || [];
+  }
   function preparar(lista, corr) {
     // Map preserva a ordem de inserção (objeto ordenaria chaves numéricas, como os códigos CNAE).
     var cnaes = new Map(), bairros = new Map(), logs = new Map(), muns = new Map();
@@ -187,7 +192,7 @@
       municipios: Array.from(muns.keys()).map(function (m) { return m.split('|'); }),
       situacoes: { A: 'Ativa', S: 'Suspensa', I: 'Inapta', B: 'Baixada', N: 'Nula' } };
     d.correspondencias = corr;
-    d.cnaeSinan = d.cnaes.map(function (sub) { return ((corr[sub.padStart(7, '0')] || {}).codigos) || []; });
+    d.cnaeSinan = d.cnaes.map(sub => codigosAtividade(sub, corr));
     d.nomes = regs.map(function (r) { return norm(r[1] + ' ' + r[2]); });
     d.bairrosN = d.bairros.map(norm);
     d.logsN = d.logradouros.map(norm);
@@ -234,7 +239,7 @@
     const sub = String(r.cp || '').padStart(7, '0');
     if (f.cnae.startsWith('T:') && !f.classes) return true;
     if (f.cnae.length === 7 && !f.classes) return sub === f.cnae;
-    return (f.corr?.[sub]?.codigos || []).some(c => f.classes ? f.classes[c] : c === f.cnae);
+    return codigosAtividade(sub, f.corr).some(c => f.classes ? f.classes[c] : c === f.cnae);
   }
   function doBloco(row) {
     const [c, rs, nf, ba, ibge, mf, cp, cep, l, n] = row;
@@ -480,12 +485,6 @@
   window.visatBuscarEmpregadores = buscarEmpregadores;
 
   var tabelaCnae = null;
-  function descricaoCnae(cod) {
-    if (!tabelaCnae) return '';
-    var it = tabelaCnae.classes.find(function (x) { return x[0] === cod; });
-    return it ? it[2] : '';
-  }
-
   /* ---------- filtros a partir dos campos ---------- */
   function lerFiltros(c) {
     var f = {};
@@ -493,10 +492,13 @@
     if (cnpj) f.cnpj = cnpj;
     var nome = norm(c.nome && c.nome.value);
     if (nome) f.nome = nome.split(' ');
-    var cnae = String(c.cnae && c.cnae.value || '').match(/^\s*(\d{2})\.?(\d{2})-?(\d)(\d{2})?/);
-    var selecionado = c.cnae?.value.match(/\((\d{5})\)$/);
-    if (selecionado) f.cnae = selecionado[1];
-    else if (cnae) f.cnae = cnae[4] ? cnae.slice(1, 5).join('') : cnae.slice(1, 4).join('');
+    var atividade = c.cnae?.value || '';
+    var cnae = atividade.match(/^\s*(\d{2})\.?(\d{2})-?(\d)(?:\/?(\d{2}))?(?=\s|$)/);
+    var selecionado = window.VisatCnae?.codigoSinan(atividade) || atividade.match(/\((\d{5})\)$/)?.[1];
+    var fiscal = window.VisatCnae?.subclasseCnae(atividade);
+    if (fiscal) f.cnae = fiscal;
+    else if (cnae) f.cnae = cnae.slice(1).join('');
+    else if (selecionado) f.cnae = selecionado;
     else if (norm(c.cnae && c.cnae.value).replace(/[^A-Z]/g, '').length >= 4) f.cnae = 'T:' + (c.cnae.value || '');
     var cep = digitos(c.cep && c.cep.value);
     if (cep) f.cep = cep;
@@ -523,7 +525,7 @@
       if (f.cnae.indexOf('T:') === 0 && !porTexto) cnaesOk = null; // texto ainda sem atividade reconhecida
       else cnaesOk = d.cnaes.map(function (sub, i) {
         if (porTexto) return (d.cnaeSinan[i] || []).some(function (s2) { return porTexto[s2]; });
-        return f.cnae.length === 7 ? sub === f.cnae : (d.cnaeSinan[i] || []).indexOf(f.cnae) >= 0;
+        return f.cnae.length === 7 ? sub.padStart(7, '0') === f.cnae : (d.cnaeSinan[i] || []).indexOf(f.cnae) >= 0;
       });
     }
     // Nome com palavra de atividade (ex.: "panificadora") também encontra empresas por essa atividade.
@@ -758,7 +760,9 @@
 
     function garantirBase() {
       if (base) return Promise.resolve(base);
-      var carga = window.visatCarregarCnae ? window.visatCarregarCnae().then(function (t) { tabelaCnae = t; }).catch(function () {}) : Promise.resolve();
+      var carga = window.VisatCnae?.esus
+        ? window.VisatCnae.carregar().then(({pares}) => { tabelaCnae = {classes: pares.map(([,descricao,codigo]) => [codigo, null, descricao])}; })
+        : window.visatCarregarCnae().then(function (t) { tabelaCnae = t; }).catch(function () {});
       return Promise.all([carregarBase(), carga]).then(function (res) {
         base = res[0] || preparar([], {});
         return base;
@@ -911,7 +915,10 @@
         var rotulo = r[2] + (r[1] && r[1] !== r[2] ? ' (' + r[1] + ')' : '');
         var nome = el('span', 'visat-loc-nome', porNome ? [rotulo, fmtCnpj(r[0]), d.bairros[r[6]]].filter(Boolean).join(' – ') : titulo(rotulo));
         var subs = d.cnaeSinan[r[3]] || [];
-        var cnaeTxt = subs.length === 1 ? subs[0] + ' – ' + titulo(descricaoCnae(subs[0])) : d.cnaes[r[3]] ? 'CNAE ' + d.cnaes[r[3]] : '';
+        var sub = d.cnaes[r[3]];
+        var cnaeTxt = sub ? 'CNAE ' + (window.VisatCnae?.formatarSubclasse(sub.padStart(7, '0')) || sub) : '';
+        if (subs.length === 1 && (window.VisatCnae?.esus || d.correspondencias[sub.padStart(7, '0')]?.automatico))
+          cnaeTxt = (window.VisatCnae?.sistema || 'Sinan NET') + ' ' + subs[0] + ' · ' + cnaeTxt;
         var m = d.municipios[r[12]] || [];
         var local = [titulo(d.bairros[r[6]]), m[0] ? titulo(m[0]) + '/' + m[1] : ''].filter(Boolean).join(' · ');
         var linha2 = el('span', 'visat-loc-linha', 'CNPJ ' + fmtCnpj(r[0]));

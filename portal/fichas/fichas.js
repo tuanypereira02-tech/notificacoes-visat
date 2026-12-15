@@ -302,7 +302,7 @@
   const geraisVoz = gerais([C("dt_evento", "Início sintomas", "data", { obrig: true, larg: 3 })], casoVoz);
   geraisVoz.campos.push(cidVoz);
 
-  F.voz = { titulo: "Distúrbio de voz relacionado ao trabalho", cid: "R49", blocos: [
+  F.voz = { titulo: "Distúrbio de voz relacionado ao trabalho", cid: "R49", cnae: "2.0", blocos: [
     geraisVoz, pessoaVoz, residenciaVoz, trabalho(), empresa, principal,
     { titulo: "Sinais, sintomas e histórico vocal", campos: [
       C("sintomas", "Sinais e sintomas", "marcar", { op: ["Rouquidão", "Cansaço ao falar", "Garganta seca", "Esforço para falar", "Falhas na voz", "Perda da voz", "Pigarro", "Instabilidade ou tremor na voz", "Ardor na garganta", "Dor ao falar", "Tensão cervical", "Outro"], larg: 12 }),

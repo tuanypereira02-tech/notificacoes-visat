@@ -25,7 +25,7 @@
   const BASES = {};
   const carregar = async nome => {
     if (BASES[nome]) return BASES[nome];
-    const arq = { cnesrede: "cnes-florianopolis", cnes: "cnes-atendimento", municipios: "municipios", cbo: "cbo-ocupacoes", cnae: "cnae-sinan", cidat: "cid-at", ciddrt: "cid-dart", empresas: "empresas-visat" }[nome];
+    const arq = { cnesrede: "cnes-florianopolis", cnes: "cnes-atendimento", municipios: "municipios", cbo: "cbo-ocupacoes", cnae: "cnae-sinan", subclasses: "cnae-subclasses", correspondencias: "cnae-correspondencias", cidat: "cid-at", ciddrt: "cid-dart", empresas: "empresas-visat" }[nome];
     try { BASES[nome] = await (await fetch(`${CFG.dados || "data"}/${arq}.json`)).json(); } catch (_) { BASES[nome] = null; }
     return BASES[nome];
   };
@@ -34,9 +34,59 @@
   window.VisatFrase = frase;
   const PARES = {
     municipios: b => b.map(r => [r[0], `${r[1]} – ${r[2]}`]),
-    cbo: b => b.ocupacoes,
-    cnae: b => b.classes.map(r => [r[0], frase(r[2])])
+    cbo: b => b.ocupacoes
   };
+
+  // O campo 26 do e-SUS Sinan usa a classe CNAE 2.0 (NT 21/2025, item 2.27).
+  // No Sinan NET, a TB_CNAE fornecida exige a correspondência histórica.
+  const esus = FICHA.cnae === "2.0";
+  const sistema = esus ? "e-SUS Sinan" : "Sinan NET";
+  const prefixoSinan = new RegExp("^" + sistema + " (\\d{5})(?: |$)");
+  const codigoSinan = valor => valor.match(prefixoSinan)?.[1] || "";
+  const formatarSubclasse = cod => cod.replace(/^(\d{4})(\d)(\d{2})$/, "$1-$2/$3");
+  const subclasseCnae = valor => valor.match(/(?:^| · )CNAE (\d{4})-(\d)\/(\d{2})(?: |$)/)?.slice(1).join("") || "";
+  const codigosSinan = (sub, corr) => esus ? [sub.slice(0, 5)] : corr?.[sub]?.codigos || [];
+  function montarCnae(fiscal, corr, tab) {
+    const nomes = new Map(fiscal?.subclasses || []);
+    const classes = new Map((tab?.classes || []).map(([c, , d]) => [c, frase(d)]));
+    const porCodigo = new Map(), pares = [];
+    // A classificação estatística tem duas classes sem subclasse fiscal na base 2.3.
+    if (esus) {
+      classes.set("47903", "Comércio ambulante e outros tipos de comércio varejista");
+      classes.set("70107", "Sedes de empresas e unidades administrativas locais");
+    }
+    for (const [sub, descricao] of nomes) {
+      const principal = "CNAE " + formatarSubclasse(sub) + " – " + descricao;
+      const classe = corr?.subclasses?.[sub];
+      const codigos = codigosSinan(sub, corr?.subclasses).filter(c => esus || classes.has(c));
+      const unica = esus || (classe?.automatico && classe.codigos.length === 1 && codigos.length === 1);
+      const opcoes = codigos.map(c => sistema + " " + c + (unica ? "" : " – " + classes.get(c)) + " · " + principal);
+      if (!opcoes.length) opcoes.push(principal);
+      porCodigo.set(sub, { opcoes, automatica: unica ? opcoes[0] : "" });
+      for (const valor of opcoes) pares.push([sub, descricao, codigoSinan(valor), valor]);
+      if (esus) {
+        const id = sub.slice(0, 5);
+        const atividade = sub.endsWith("00") ? " – " + descricao : "";
+        porCodigo.set(id, { automatica: sistema + " " + id + atividade });
+      }
+    }
+    // Um código do NET pode representar muitas atividades. Nunca faça a conversão inversa.
+    for (const [c, descricao] of classes) {
+      const valor = sistema + " " + c + " – " + descricao;
+      pares.push([c, descricao, c, valor]);
+      porCodigo.set(c, { opcoes: [valor], automatica: valor });
+    }
+    return { porCodigo, pares };
+  }
+  let catalogoCnae;
+  function carregarCnae() {
+    return catalogoCnae ??= Promise.all([carregar("subclasses"), esus ? null : carregar("correspondencias"), esus ? null : carregar("cnae")])
+      .then(([fiscal, corr, tab]) => {
+        if (!fiscal || (!esus && (!corr || !tab))) catalogoCnae = null;
+        return montarCnae(fiscal, corr, tab);
+      });
+  }
+  window.VisatCnae = { carregar: carregarCnae, codigoSinan, formatarSubclasse, subclasseCnae, codigosSinan, sistema, esus };
 
   // ---------------- Montagem ----------------
   document.title = FICHA.titulo;
@@ -485,7 +535,8 @@
   const codigoCnes = valor => /^\d{7}$/.test(valor.trim()) ? valor.trim() : valor.match(/\S\s+\((\d{7})\)\s*$/)?.[1] || "";
   const buscaLista = (base, valor) => {
     const termo = normal(valor).trim();
-    return (base === "cbo" || base === "cnae") && /^[\d.\s-]+$/.test(termo) ? V.soDigitos(termo) : termo;
+    if (base === "cnae" && /^[\d./\s-]+$/.test(termo)) return V.soDigitos(termo);
+    return base === "cbo" && /^[\d.\s-]+$/.test(termo) ? V.soDigitos(termo) : termo;
   };
   form.querySelectorAll("input[data-base]").forEach(inp => {
     const dl = document.getElementById(inp.getAttribute("list"));
@@ -529,12 +580,13 @@
     }
     inp.addEventListener("input", async () => {
       const pedido = ++revisao;
-      if (base === "cnae") inp.dataset.codigo = inp.value.match(/\((\d{5})\)$/)?.[1] || "";
+      if (base === "cnae") gravarCodigo(codigoSinan(inp.value));
       if (ehCnes) gravarCodigo(codigoCnes(inp.value));
       if (inp.name === "mun_ocor" && !inp.value) gravarCodigo("");
       if (inp.dataset.abrindo !== "1") avisoLista("");
       let t = buscaLista(base, inp.dataset.busca || inp.value); delete inp.dataset.busca;
       if (t.length < (ehMunicipio || ehCnes ? 1 : 2)) { dl.replaceChildren(); return; }
+      if (base === "cnae" && !pares) pares = (await carregarCnae()).pares;
       if (!pares) {
         const dados = base === "cnes" ? await servicos() : await carregar(base);
         if (!dados) return;
@@ -555,15 +607,17 @@
       // Dentro do município, o início do nome vem antes de palavras no meio dele.
       const prefixo = base === "cbo" || ehMunicipio || ehCnes ? inicio : "";
       const prioridade = nome => prefixo && normal(nome).startsWith(prefixo) ? 1 : 0;
-      const compativel = codigo => inp.visatCnaes?.has(codigo) ? 1 : 0;
+      const compativel = codigo => inp.visatCnaes?.has(codigo) ? 2 :
+        base === "cnae" && codigo.length === 5 ? 1 : 0;
       const porCnes = ehCnes && /^\d+$/.test(t);
-      const achados = pares.filter(([c, d]) => c.startsWith(t) || (!porCnes && casa(d)))
+      const achados = pares.filter(([c, d, classe]) => c.startsWith(t) ||
+        (base === "cnae" && classe === t && inp.visatCnaes?.has(c)) || (!porCnes && casa(d)))
         .sort(([ca, a, ma], [cb, b, mb]) =>
           compararLocal(municipio, ma, mb) || compativel(cb) - compativel(ca) ||
           (ehMunicipio ? prioridadeMunicipio(ca) - prioridadeMunicipio(cb) : 0) ||
           prioridade(b) - prioridade(a) || ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
         .slice(0, prefixo.length >= 4 ? 100 : 30);
-      dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
+      dl.replaceChildren(...achados.map(([c, d, , rotulo]) => el("option", { value: base === "cnae" ? rotulo : `${d} (${c})` })));
     });
     inp.addEventListener("change", async () => {
       const valor = inp.value, pedido = revisao;
@@ -578,6 +632,18 @@
         inp.value = registro[1] + " (" + codigo + ")";
         const municipio = municipioDoServico(inp);
         if (municipio && registro[2] !== municipio) avisoLista("Este serviço pertence a outro município. Confira a seleção.");
+        return;
+      }
+      if (base === "cnae") {
+        const termo = buscaLista(base, valor);
+        gravarCodigo(codigoSinan(valor));
+        if (!/^(?:\d{5}|\d{7})$/.test(termo)) return;
+        const item = (await carregarCnae()).porCodigo.get(termo);
+        if (pedido !== revisao || inp.value !== valor) return;
+        if (!item) { avisoLista("Confira o código ou escolha uma atividade na lista."); return; }
+        if (!item.automatica) { avisoLista("Confira a correspondência do CNAE na lista."); return; }
+        inp.value = item.automatica;
+        gravarCodigo(codigoSinan(inp.value));
         return;
       }
       const m = valor.match(/\((\d+)\)\s*$/);
@@ -905,6 +971,10 @@
     if (base === "cnae" && c.visatAtividades) {
       const opcoes = await c.visatAtividades();
       if (opcoes.length) return opcoes.map(valor => ({valor, texto:valor.replace(/\s*\((\d+)\)$/, " · $1")}));
+    }
+    if (base === "cnae") {
+      return (await carregarCnae()).pares.slice().sort((a,b) => ordemAlfabetica.compare(a[1],b[1]))
+        .map(([, , , valor]) => ({texto:valor, valor}));
     }
     if (base === "cnes") {
       const municipio = municipioDoServico(c);
