@@ -248,7 +248,7 @@
         num: j.numero, bairro: j.bairro, cep: j.cep, uf: j.uf, mun: j.municipio, tipo: j.identificador_matriz_filial === 1 ? "Matriz" : "Filial", situacao: j.descricao_situacao_cadastral }; fonte = "Receita Federal (BrasilAPI)"; }
     } catch (_) {}
     if (!continua()) return;
-    if (!r) { avisar(doc, "CNPJ não encontrado nas bases. Preencha os dados da empresa."); return; }
+    if (!r) { avisar(doc, "CNPJ não encontrado."); return; }
     const set = (n, v) => { const c = campo(n); if (c && v) { c.value = v; c.dispatchEvent(new Event("input", { bubbles: true })); } };
     set("nome_empresa", r.nome); set("logr_emp", r.logr); set("num_emp", r.num); set("bairro_emp", r.bairro);
     set("cep_emp", r.cep && V.soDigitos(r.cep).replace(/(\d{5})(\d{3})/, "$1-$2")); set("uf_emp", r.uf);

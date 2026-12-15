@@ -588,7 +588,7 @@
       consultaBrasil = control;
       const timer = setTimeout(() => control.abort(), 30000);
       ampliar.setAttribute('aria-disabled', 'true');
-      orientacao.textContent = 'Buscando empresas pelo nome no Brasil…';
+      orientacao.textContent = 'Buscando no Brasil…';
       fonte.hidden = false;
       avisoCopia.textContent = '';
       const atual = () => consultaBrasil === control && c.nome.isConnected && c.nome.value.trim() === nome;
@@ -600,7 +600,7 @@
         mostrarEmpresas(empresas);
         orientacao.textContent = empresas.length
           ? 'Selecione a empresa pelo CNPJ e município.'
-          : 'Nenhuma correspondência neste índice. Pesquise em outro site ou preencha os campos.';
+          : 'Empresa não encontrada neste índice.';
         acoesExternas.hidden = empresas.length > 0;
         if (document.activeElement === ampliar) {
           const proximo = empresas.length ? lista.querySelector('button') : google;
@@ -609,7 +609,7 @@
         ampliar.hidden = true;
       } catch {
         if (!atual()) return;
-        orientacao.textContent = 'A busca no Brasil está indisponível. Tente novamente ou preencha os campos.';
+        orientacao.textContent = 'Busca nacional indisponível.';
         acoesExternas.hidden = false;
       } finally {
         clearTimeout(timer);
@@ -710,8 +710,8 @@
       fonte.hidden = true;
       acoesExternas.hidden = empresas.length > 0;
       orientacao.textContent = empresas.length ? ''
-        : falhaIndice ? 'A busca regional está indisponível. Busque no Brasil ou preencha os campos.'
-        : 'Empresa não encontrada na Grande Florianópolis. Busque no Brasil ou preencha os campos.';
+        : falhaIndice ? 'Busca regional indisponível.'
+        : 'Empresa não encontrada.';
       google.href = 'https://www.google.com/search?q=' + encodeURIComponent('CNPJ ' + termoPesquisa);
       pesquisaExterna.hidden = false;
     }
