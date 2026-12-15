@@ -238,9 +238,31 @@ perfis.forEach((botao, indice) => {
     escolherPerfil(perfis[proximo]);
   });
 });
-itens.forEach(item => item.addEventListener("click", e => {
-  if (!e.target.closest("details")) selecionar(selecionado === item ? null : item);
-}));
+// As setas movem só o foco. Enter e Espaço acionam o clique nativo do botão.
+itens.forEach((item, indice) => {
+  const botao = item.querySelector("h3 button");
+  botao.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
+    if (e.repeat && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      return;
+    }
+    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    clearTimeout(esperaDestino);
+    const colunas = itens.length > 1 && itens[1].offsetTop === itens[0].offsetTop ? 2 : 1;
+    const passo = {ArrowUp:-colunas, ArrowDown:colunas, ArrowLeft:-1, ArrowRight:1};
+    const proximo = e.key === "Home" ? 0 : e.key === "End" ? itens.length - 1 :
+      (indice + passo[e.key] + itens.length) % itens.length;
+    itens[proximo].querySelector("h3 button").focus({preventScroll:true});
+    itens[proximo].scrollIntoView({block:"nearest", inline:"nearest"});
+  });
+  item.addEventListener("click", e => {
+    if (e.target.closest("details")) return;
+    botao.focus({preventScroll:true});
+    selecionar(selecionado === item ? null : item);
+  });
+});
 document.addEventListener("click", e => {
   if (!selecionado || avisoCelk.open || e.target.closest("#avisoCelk")) return;
   if (e.target.closest(".item, .perfis, #destino")) {
