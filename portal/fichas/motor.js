@@ -178,10 +178,29 @@
     if (!listaIndice.querySelector("[aria-current]:not([hidden])")) marcarSecao(visiveis[0]);
   }
 
-  const vistos = new IntersectionObserver(entradas => {
-    for (const entrada of entradas) if (entrada.isIntersecting) marcarSecao(entrada.target);
-  }, { rootMargin: "-10% 0px -80% 0px" });
-  secoes.forEach(secao => vistos.observe(secao));
+  // Na abertura, a altura da tela não determina qual bloco fica marcado.
+  atualizarIndice();
+  let quadroIndice = 0;
+  function acompanharRolagem() {
+    quadroIndice = 0;
+    if (form.hidden) return;
+    const visiveis = secoes.filter(secao => !secao.hidden);
+    let atual = visiveis[0];
+    if (window.scrollY > 0) {
+      const referencia = Math.min(120, window.innerHeight * 0.15);
+      for (const secao of visiveis) {
+        if (secao.getBoundingClientRect().top > referencia) break;
+        atual = secao;
+      }
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) {
+        atual = visiveis[visiveis.length - 1];
+      }
+    }
+    marcarSecao(atual);
+  }
+  window.addEventListener("scroll", () => {
+    if (!quadroIndice) quadroIndice = requestAnimationFrame(acompanharRolagem);
+  }, { passive: true });
   form.addEventListener("change", () => setTimeout(atualizarIndice, 0));
   setTimeout(atualizarIndice, 0);
 
