@@ -192,7 +192,9 @@
     "Agravos e afastamento": "Agravos",
     "Exposição ao longo da vida profissional": "Exposição",
     "Tabagismo e outros trabalhadores": "Tabagismo",
-    "Dados clínicos e relação com o trabalho": "Dados clínicos"
+    "Sinais, sintomas e histórico vocal": "Sinais e sintomas",
+    "Exposição no trabalho": "Exposição",
+    "Relação com o trabalho e fechamento": "Fechamento"
   };
   const nomesIndice = {
     "Exames do acidentado": "Exames acidentado",

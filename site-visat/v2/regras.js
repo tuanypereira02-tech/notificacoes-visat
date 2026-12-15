@@ -20,7 +20,7 @@
     const i = inp.selectionStart, f = inp.selectionEnd, up = inp.value.toLocaleUpperCase("pt-BR");
     if (up !== inp.value) { inp.value = up; try { inp.setSelectionRange(i, f); } catch (_) {} }
   }));
-  for (const nome of [campo("nome"), campo("nome_mae")]) {
+  for (const nome of [campo("nome"), campo("nome_mae"), campo("nome_filiacao2")]) {
     if (nome) nome.dataset.regra = "nome";
   }
 
@@ -634,7 +634,7 @@
     erros() {
       const e = [], limites = limitesTempo(val("dt_nascimento"), val("dt_evento") || val("dt_notificacao"));
       if (!limites) return e;
-      [["tempo_exp", "Tempo de exposição ao agente de risco"], ["tempo_fumo", "Tempo de exposição ao tabaco"], ["tempo_ocup", "Tempo de trabalho na ocupação"]].forEach(([n, r]) => {
+      [["tempo_exp", "Tempo de exposição ao agente de risco"], ["tempo_fumo", "Tempo de exposição ao tabaco"], ["tempo_ocup", "Tempo de trabalho na ocupação"], ["tempo_voz_ant", "Tempo em funções anteriores com uso intenso da voz"]].forEach(([n, r]) => {
         const c = campo(n); if (!c || c.closest("[hidden]") || !c.value) return;
         const limite = limites[val(n + "_un")];
         if (limite !== undefined && Number(c.value) > limite) e.push({ campo: c, texto: `${r} ultrapassa a idade da pessoa. Confira o valor e a unidade.` });
@@ -645,8 +645,10 @@
     avisos() {
       const a = [];
       if (/\((223[2-9]|225[123]|214[1-9]|2410|234[1-9]|2515|2516)\d{2}\)\s*$/.test(val("ocupacao")) &&
-          /^(Analfabeto|[145]ª|Ensino fundamental|Ensino médio|Educação superior incompleta)/i.test(val("escolaridade")))
+          /^(Analfabeto|[145]ª|Ensino fundamental|Ensino médio|Educação superior incompleta|Pré-escola|Superior incompleto)/i.test(val("escolaridade")))
         a.push("Confira a ocupação (CBO) e a escolaridade: a família ocupacional indicada é de nível superior.");
+      if (val("caso") === "Confirmado" && ["Não", "Em investigação"].includes(val("relacao")))
+        a.push("Confira a classificação do caso e a relação com o trabalho: o caso confirmado exige relação evidenciada.");
       const cid = val("cid_lesao").toUpperCase().match(/^([ST]\d{2})/);
       if (cid) {
         const g = { S0: "cabeça", S1: "pescoço", S2: "tórax", S3: "abdome", S4: "superior", S5: "superior", S6: "superior", S7: "inferior", S8: "inferior", S9: "inferior", T15: "cabeça", T26: "cabeça" };

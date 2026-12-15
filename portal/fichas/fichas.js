@@ -47,10 +47,10 @@
   ]};
 
   const APP = ["at", "obito", "lerdort", "mental"];
-  const trabalho = (tempoOcup = true) => ({ titulo: "Trabalho da pessoa notificada", campos: [
+  const trabalho = () => ({ titulo: "Trabalho da pessoa notificada", campos: [
     C("ocupacao", "Ocupação (CBO)", "lista", { base: "cbo", obrig: true, larg: 6 }),
     C("situacao", "Situação mercado de trabalho", "sel", { op: ["Empregado registrado com carteira assinada", "Empregado não registrado", "Autônomo/conta própria", "Servidor público estatutário", "Servidor público celetista", "Aposentado", "Desempregado", "Trabalho temporário", "Cooperativado", "Trabalhador avulso", "Empregador", "Outros", "Ignorado"], obrig: true, larg: 6 }),
-    tempoOcup ? C("tempo_ocup", "Tempo na ocupação", "tempo", { larg: 4, un: ["Mês", "Ano"] }) : C("tempo_ocup_txt", "Tempo na ocupação", "txt", { larg: 4 }),
+    C("tempo_ocup", "Tempo na ocupação", "tempo", { larg: 4, un: ["Mês", "Ano"] }),
     C("aplicativo", "Trabalha por aplicativo?", "sel", { op: SNNI, larg: 4, fichas: APP }),
     C("qual_app", "Qual aplicativo?", "txt", { larg: 4, placeholder: "iFood, 99, Uber…", se: ["aplicativo", "Sim"], fichas: APP }),
     C("ocupacao_ant", "Ocupação anterior (CBO)", "lista", { base: "cbo", larg: 6 }),
@@ -286,11 +286,41 @@
     ]}
   ]};
 
+  // Distúrbio de voz: Nota Técnica nº 21/2025-CGSAT/DVSAT/SVSA/MS e ficha de notificação/conclusão
+  // do e-SUS Sinan 2.5.0 (02/12/2026). As opções atualizadas valem somente para esta ficha.
+  const adaptar = (bloco, trocas) => ({ ...bloco, campos: bloco.campos.map(c => trocas[c.nome] ? { ...c, ...trocas[c.nome] } : c) });
+  const pessoaVoz = adaptar(pessoa(false), {
+    sexo: { op: ["Masculino", "Feminino", "Indeterminado"] },
+    gestante: { op: ["1º trimestre", "2º trimestre", "3º trimestre", "Idade gestacional ignorada", "Não", "Não se aplica"] },
+    raca: { op: ["Branca", "Preta", "Amarela", "Parda", "Indígena"] },
+    escolaridade: { op: ["Pré-escola infantil", "Ensino fundamental incompleto", "Ensino fundamental completo", "Ensino médio incompleto", "Ensino médio completo", "Superior incompleto", "Superior completo", "Não informado", "Não se aplica"] },
+    nome_mae: { rotulo: "Nome da filiação 1" }
+  });
+  pessoaVoz.campos.push(C("nome_filiacao2", "Nome da filiação 2", "txt", { larg: 6, caixaAlta: true }));
+  const residenciaVoz = adaptar(residencia, { zona: { op: ["Urbana", "Rural", "Periurbana", "Silvestre"] } });
+  const casoVoz = C("caso", "Classificação do caso", "chips1", { op: ["Suspeito", "Confirmado"], obrig: true, larg: 3 });
+  const cidVoz = C("cid_diag", "CID-10 específico", "sel", { op: ["R49.0 Disfonia", "R49.1 Afonia", "R49.2 Hipernasalidade e hiponasalidade", "R49.8 Outros distúrbios da voz e os não especificados"], larg: 6 });
+  const geraisVoz = gerais([C("dt_evento", "Início sintomas", "data", { obrig: true, larg: 3 })], casoVoz);
+  geraisVoz.campos.push(cidVoz);
+
   F.voz = { titulo: "Distúrbio de voz relacionado ao trabalho", cid: "R49", blocos: [
-    gerais([C("dt_evento", "Início sintomas", "data", { obrig: true, larg: 3 })], C("cid_diag", "CID-10 diagnóstico", "cid", { livre: true, obrig: true, larg: 6 })),
-    pessoa(false), residencia, trabalho(false), empresa, principal,
-    { titulo: "Dados clínicos e relação com o trabalho", campos: [
+    geraisVoz, pessoaVoz, residenciaVoz, trabalho(), empresa, principal,
+    { titulo: "Sinais, sintomas e histórico vocal", campos: [
+      C("sintomas", "Sinais e sintomas", "marcar", { op: ["Rouquidão", "Cansaço ao falar", "Garganta seca", "Esforço para falar", "Falhas na voz", "Perda da voz", "Pigarro", "Instabilidade ou tremor na voz", "Ardor na garganta", "Dor ao falar", "Tensão cervical", "Outro"], larg: 12 }),
+      outro("sintomas_outro", "Especifique o outro sinal ou sintoma", "sintomas"),
+      C("voz_previos", "Sintomas vocais anteriores?", "chips1", { op: SNI, larg: 4 }),
+      C("voz_tratamento", "Tratamento vocal anterior?", "chips1", { op: SNI, larg: 4 }),
+      C("voz_reabilitacao", "Reabilitação vocal anterior?", "chips1", { op: SNI, larg: 4 })
+    ]},
+    { titulo: "Exposição no trabalho", campos: [
+      C("risco_ambiente", "Situações de risco no ambiente", "marcar", { op: ["Ruído elevado", "Acústica desfavorável", "Poeira ou fumaça", "Ar seco", "Ventilação inadequada", "Desconforto térmico", "Produtos químicos irritantes", "Outro"], larg: 12 }),
+      outro("risco_ambiente_outro", "Especifique a outra situação no ambiente", "risco_ambiente"),
+      C("risco_organizacao", "Situações de risco na organização do trabalho", "marcar", { op: ["Sobrecarga vocal", "Jornada prolongada", "Falta de pausas", "Ritmo acelerado ou metas", "Acúmulo de funções", "Postura ou equipamento inadequado", "Difícil acesso à água ou sanitário", "Outro"], larg: 12 }),
+      outro("risco_organizacao_outro", "Especifique a outra situação na organização", "risco_organizacao"),
       tempoExp("Tempo exposição às situações de risco"),
+      C("tempo_voz_ant", "Tempo em funções anteriores com uso intenso da voz", "tempo", { larg: 6, un: ["Dia", "Mês", "Ano"] })
+    ]},
+    { titulo: "Relação com o trabalho e fechamento", campos: [
       C("relacao", "Relação com o trabalho evidenciada?", "sel", { op: ["Sim", "Não", "Em investigação"], larg: 6 }),
       cat, cias, descricao()
     ]}
