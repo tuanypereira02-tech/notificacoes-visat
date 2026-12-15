@@ -165,14 +165,18 @@ label.oculto{display:none!important}
 .cnae-abrir { top:calc(1lh + 4px); }
 
 @layer tipografia-visat {
-  #ficha .grade > a.consulta-cadsus[href] {
-    justify-self:start; margin-top:-8px; min-height:24px!important;
+  #ficha .grade > a.consulta-cadsus[href] {justify-self:start;margin-top:-8px}
+  #ficha .visat-loc-pesquisa-externa:has(> button[aria-pressed]) {margin:0}
+  #ficha .grade > a.consulta-cadsus[href],
+  #ficha .visat-loc-pesquisa-externa button.btn[data-variant="outline"] {
+    min-height:24px!important;
     padding:0!important; background:transparent!important; border:0!important;
     border-radius:0!important; box-shadow:none!important; color:#075b88!important;
     font:400 13px/1.4 Roboto,Arial,sans-serif!important;
     text-decoration:underline!important; text-underline-offset:2px;
   }
-  #ficha .grade > a.consulta-cadsus[href]:hover {color:#0a1f5c!important}
+  #ficha .grade > a.consulta-cadsus[href]:hover,
+  #ficha .visat-loc-pesquisa-externa button.btn[data-variant="outline"]:hover {color:#0a1f5c!important}
 }
 
 #sugestoes-mun_res {padding:0;overscroll-behavior:contain}
