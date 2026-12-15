@@ -433,8 +433,8 @@
     const ul = document.createElement("ul"); ul.className = "sugestoes"; ul.setAttribute("role", "listbox"); ul.hidden = true;
     inp.after(ul); inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list");
     let ativo = -1, porDigitacao = false;
-    const residencia = inp.name === "mun_res";
-    if (residencia) inp.setAttribute("autocomplete", "off");
+    const ehMunicipio = inp.dataset.base === "municipios";
+    if (ehMunicipio) inp.setAttribute("autocomplete", "off");
     const ehCnaePrincipal = inp.name === "cnae_principal";
     const botao = inp.name === "cid_diag" || ehCnaePrincipal ? document.createElement("button") : null;
     ul.id = `sugestoes-${inp.name}`;
@@ -486,7 +486,7 @@
       ativo = -1;
       inp.removeAttribute("aria-activedescendant");
       mostrar(Boolean(ops.length && porDigitacao && document.activeElement === inp));
-      if (residencia && !ul.hidden) {
+      if (ehMunicipio && !ul.hidden) {
         ul.scrollTop = 0;
         // Respeita nomes com mais de uma linha na largura disponível.
         ul.style.maxHeight = ops.length > 4 ? (ul.children[4].offsetTop + 2) + "px" : "none";
@@ -505,7 +505,7 @@
     inp.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== inp) fechar(); }, 100));
     inp.addEventListener("keydown", e => {
       if (ul.hidden) {
-        if (residencia && e.key === "ArrowDown" && inp.value.trim()) {
+        if (ehMunicipio && e.key === "ArrowDown" && inp.value.trim()) {
           e.preventDefault();
           if (dl.options.length) {
             porDigitacao = true;

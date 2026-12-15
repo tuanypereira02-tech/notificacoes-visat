@@ -916,6 +916,8 @@
           delete c.cnpj.dataset.preenchimentoManual;
           c.cnpj.dispatchEvent(new Event('visat:modo-empregador'));
         }
+        // Enquanto se digita um município, só a lista de municípios deve abrir.
+        if (input.dataset.base === 'municipios') { fecharSugestoes(); return; }
         if (evento.isTrusted && document.activeElement === input && !emModoManual()) abrirNoCampo(input);
         atualizar(evento);
       });
