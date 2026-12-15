@@ -36,10 +36,7 @@
       const restantes = V.soDigitos(value.slice(0, i) + value.slice(f));
       const texto = e.clipboardData.getData("text");
       const parte = restantes ? texto.replace(/[\s().-]/g, "") : V.telefoneNacional(texto);
-      if (!/^\d+$/.test(parte) || restantes.length + parte.length > 11) {
-        avisar(inp, "Cole um telefone com DDD e até 11 dígitos.");
-        return;
-      }
+      if (!/^\d+$/.test(parte) || restantes.length + parte.length > 11) return;
       inp.setRangeText(parte, i, f, "end");
       inp.dispatchEvent(new Event("input", { bubbles: true }));
     });
@@ -47,8 +44,6 @@
       if (e.inputType === "insertText" && e.data && !/^\d+$/.test(e.data)) e.preventDefault();
     });
     inp.addEventListener("input", e => {
-      const aviso = inp.closest("label")?.querySelector(".aviso-auto");
-      if (aviso) aviso.remove();
       const nacional = V.telefoneNacional(inp.value);
       if (!/^\d*$/.test(nacional)) return;
       const d = nacional.slice(0, 11);
