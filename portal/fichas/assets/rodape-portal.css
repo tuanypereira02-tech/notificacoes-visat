@@ -40,3 +40,6 @@ details.credito{display:inline;max-inline-size:none;text-align:left}
 .credito summary{display:inline;cursor:pointer}
 .credito summary>span{display:inline-grid;vertical-align:-5px;margin-inline-start:8px}
 .credito>span,.credito summary::after{display:block;margin-block-start:8px;max-width:62rem;text-align:left;color:#e0ebf4;font-size:12.5px;line-height:1.55}
+/* (i) na mesma linha de "VISAT"; ao passar o mouse, os créditos seguem na mesma linha */
+.credito summary>span{vertical-align:middle;position:relative;top:-1px}
+.credito>span,.credito summary::after{display:inline;margin:0 0 0 8px;white-space:normal;max-width:none}
