@@ -354,15 +354,17 @@ const definicoes = Array.from(document.querySelectorAll(".lista .item > details 
 definicoes.forEach((titulo, indice) => {
   titulo.addEventListener("keydown", e => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing ||
-        !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+        !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Escape"].includes(e.key)) return;
+    if (e.key === "Escape" && !titulo.parentElement.open) return;
     e.preventDefault();
     clearTimeout(esperaDestino);
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Escape") {
       titulo.parentElement.open = e.key === "ArrowRight";
       return;
     }
     const passo = e.key === "ArrowDown" ? 1 : -1;
-    const proximo = definicoes[(indice + passo + definicoes.length) % definicoes.length];
+    const proximo = e.key === "Home" ? definicoes[0] : e.key === "End" ? definicoes[definicoes.length - 1] :
+      definicoes[(indice + passo + definicoes.length) % definicoes.length];
     proximo.focus({preventScroll:true});
     proximo.closest(".item").scrollIntoView({block:"nearest", inline:"nearest"});
   });
@@ -376,14 +378,29 @@ document.addEventListener("click", e => {
   }
   if (++cliquesFora === 2) selecionar(null);
 });
+// Se a pessoa já chegou ao link com Tab, preserve o foco que ela escolheu.
+destino.addEventListener("focusin", e => {
+  if (e.target.matches("a[href]")) clearTimeout(esperaDestino);
+});
 destino.addEventListener("keydown", e => {
-  if (!selecionado || e.key !== "ArrowUp" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
-      !e.target.matches(".titulo-destino")) return;
+  if (!selecionado || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
+  const titulo = destino.querySelector(".titulo-destino");
+  const link = destino.querySelector("a[href]");
+  if (e.key === "ArrowDown" && e.target === titulo && link) {
+    e.preventDefault();
+    if (!e.repeat) link.focus();
+    return;
+  }
+  if (e.key !== "ArrowUp" || (e.target !== titulo && e.target !== link)) return;
   e.preventDefault();
-  if (!e.repeat) focarAgravo(selecionado);
+  if (e.repeat) return;
+  if (e.target === link) {
+    titulo.tabIndex = -1;
+    titulo.focus();
+  } else focarAgravo(selecionado);
 });
 document.addEventListener("keydown", e => {
-  if (!selecionado || e.key !== "Escape" || avisoCelk.open) return;
+  if (!selecionado || e.defaultPrevented || e.repeat || e.key !== "Escape" || avisoCelk.open) return;
   if (destino.contains(document.activeElement)) selecionado.querySelector("button").focus();
   selecionar(null);
 });

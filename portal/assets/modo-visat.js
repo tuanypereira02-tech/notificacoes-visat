@@ -4,8 +4,8 @@
  *
  * API: VisatPortal.mode, pages, url(arquivoOuSlug, fragmento), resolve(href, base),
  * prepareLink(elemento), refresh(raiz) e ready (Promise após preparar o documento).
- * A navegação na mesma aba depende do sandbox do contêiner. Apenas em clique primário ou
- * tecla de ativação sobre um link, com gesto genuíno sem modificadores, tenta-se navegar no topo. Se o Sites
+ * A navegação na mesma aba depende do sandbox do contêiner. O clique primário ou Enter
+ * em um link gera um evento click nativo. Sem modificadores, tenta-se navegar no topo. Se o Sites
  * bloquear essa ação, abre-se uma nova aba dentro do mesmo gesto. Se ela também
  * for bloqueada, aparece um link explícito. Nunca há navegação no carregamento.
  */
@@ -289,10 +289,8 @@
     link.focus();
   }
 
-  function navegarPorAcao(event, anchor) {
-    const acao = (event.type === 'click' && event.button === 0) ||
-      (event.type === 'keydown' && (event.key === ' ' || event.key === 'ArrowDown') && !event.repeat);
-    if (mode !== 'oficial' || !event.isTrusted || event.defaultPrevented || !acao ||
+  function navegarPorClique(event, anchor) {
+    if (mode !== 'oficial' || !event.isTrusted || event.defaultPrevented || event.button !== 0 ||
         event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
     if (window.self === window.top) return; // Fora de um quadro, a navegação nativa basta.
     event.preventDefault();
@@ -325,7 +323,7 @@
     for (var i = 0; i < path.length; i++) {
       var node = path[i];
       if (node && node.matches && node.matches('a[href]')) {
-        if (prepareLink(node)) navegarPorAcao(event, node);
+        if (prepareLink(node)) navegarPorClique(event, node);
         break;
       }
     }
@@ -338,18 +336,56 @@
     const ficha = !!document.getElementById('ficha');
     const notifica = !!principal.querySelector('.perfis [data-perfil]');
     const opcoes = 'summary, a[href], button';
-    const cartoes = 'details > summary, a.atalho-inicial, a.cartao-visat, .canais a.canal, .channels > a';
+    const titulos = 'details > summary, .pack-item[open] > .pack-body > .pack-faixa > .pack-recolher';
+    const cartoes = titulos + ', a.atalho-inicial, a.cartao-visat, .canais a.canal, .channels > a';
     const buscaPortal = '.visat-pesquisa input';
     const buscaNrs = '#legislacao-nrs-busca';
     const resultados = '#visat-pesquisa-resultados';
     const normas = '#legislacao-nrs-lista';
-    const filtrar = el => el && !el.disabled && !el.closest('[hidden], [inert], [aria-hidden="true"]') &&
-      el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
+    function filtrar(el) {
+      if (!el || el.disabled || el.closest('[hidden], [inert], [aria-hidden="true"], dialog:not([open])')) return false;
+      // O título de uma seção fechada continua visível, mas o conteúdo dela não.
+      const contexto = el.matches('details > summary') ? el.parentElement.parentElement : el;
+      return !contexto?.closest('details:not([open])') && el.getClientRects().length &&
+        getComputedStyle(el).visibility === 'visible';
+    }
     const lista = (raiz, seletor) => raiz ? Array.from(raiz.querySelectorAll(seletor)).filter(filtrar) : [];
     const caixa = el => el.closest('.chip') || el;
     function focar(el) {
       el.focus({preventScroll:true});
       caixa(el).scrollIntoView({block:'nearest', inline:'nearest'});
+    }
+
+    function expandir(painel, abrir) {
+      if (painel.open === abrir) return;
+      painel.open = abrir;
+      // Quando o PACK abre, o botão de recolher substitui a miniatura.
+      const recolher = abrir && painel.matches('.pack-item') && painel.querySelector('.pack-faixa > .pack-recolher');
+      focar(recolher || painel.querySelector(':scope > summary'));
+    }
+
+    function navegarTitulo(e, el) {
+      // A grade de riscos usa o eixo horizontal para seleção. Listas usam o vertical.
+      const [abrir, fechar] = el.closest('.riscos-cartoes') ?
+        ['ArrowDown', 'ArrowUp'] : ['ArrowRight', 'ArrowLeft'];
+      if (e.key === abrir || e.key === fechar) {
+        e.preventDefault();
+        expandir(el.closest('details'), e.key === abrir);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        if (e.repeat) e.preventDefault();
+        return;
+      }
+      // Percorre também os subtítulos que ficaram visíveis, sem intercalar links.
+      const itens = lista(principal,titulos);
+      const i = itens.indexOf(el);
+      if (i < 0) return;
+      e.preventDefault();
+      const passo = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
+      const indice = e.key === 'Home' ? 0 : e.key === 'End' ? itens.length - 1 :
+        (i + passo + itens.length) % itens.length;
+      focar(itens[indice]);
     }
 
     // Considera as posições atuais, inclusive quando filtros ou painéis mudam a grade.
@@ -491,13 +527,28 @@
 
     document.addEventListener('keydown', e => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing ||
-          !['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','End',' ','Enter'].includes(e.key)) return;
+          !['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','End',' ','Enter','Escape'].includes(e.key)) return;
       const el = e.composedPath()[0];
-      if (!(el instanceof HTMLElement) || el.isContentEditable || el.closest('dialog,.pack-lupa-area,[role="dialog"]') ||
-          document.querySelector('dialog[open]')) return;
+      if (!(el instanceof HTMLElement) || el.isContentEditable) return;
+      // Os links e as referências do PACK só são ativados por clique ou Enter.
+      if (el.matches('a[href], .pack-ref-link, .pack-ref-alvo') && (e.key === ' ' || e.key === 'Enter')) {
+        if (e.key === ' ' || e.repeat) e.preventDefault();
+        return;
+      }
+      if (el.closest('dialog,.pack-lupa-area,[role="dialog"]') || document.querySelector('dialog[open]')) return;
+      if (e.key === 'Escape') {
+        if (ficha || notifica || e.repeat || !el.matches(opcoes)) return;
+        const painel = principal.contains(el) && el.closest('details[open]');
+        const busca = el.closest(resultados) ? document.querySelector(buscaPortal) :
+          el.closest(normas) ? document.querySelector(buscaNrs) : null;
+        if (painel) { e.preventDefault(); expandir(painel,false); }
+        else if (filtrar(busca)) { e.preventDefault(); focar(busca); }
+        return;
+      }
       let itens, origem;
       const menu = el.closest('.nav');
       const grade = el.closest('.grade-chips');
+      const listaNrs = el.closest(normas);
       if (menu && menu.getRootNode().host?.hasAttribute('data-visat-moldura')) {
         if (e.key === 'ArrowDown' && el.matches('button[aria-expanded="false"]')) el.click();
         itens = lista(menu,'a[href],button');
@@ -532,62 +583,24 @@
         }
         return;
       } else if (principal.contains(el) && el.matches(opcoes)) {
-        // Um cartão aberto não intercala os links internos entre os títulos.
-        if (el.matches('details > summary')) {
-          const bloco = el.parentElement.parentElement;
-          itens = lista(bloco,':scope > details > summary');
+        if (el.matches(titulos)) return navegarTitulo(e,el);
+        if (listaNrs) {
+          itens = lista(listaNrs,'a[href]');
+          origem = document.querySelector(buscaNrs);
         } else if (el.matches(cartoes)) {
-          itens = lista(el.closest(normas) || el.parentElement,'a[href]');
+          itens = lista(el.parentElement,'a[href]');
+          if (el.closest('.atalhos-iniciais')) origem = document.querySelector(buscaPortal);
         } else itens = lista(principal,opcoes);
-        if (el.closest(normas)) origem = document.querySelector(buscaNrs);
-        else if (el.closest('.atalhos-iniciais')) origem = document.querySelector(buscaPortal);
       } else return;
 
-      // Em cada grupo de cartões expansíveis, as setas verticais só mudam o foco.
-      if (principal.contains(el) && el.matches('details > summary, .pack-faixa > .pack-recolher')) {
-        const painel = el.closest('details');
-        const pack = painel.classList.contains('pack-item');
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-          e.preventDefault();
-          const abrir = e.key === 'ArrowRight';
-          if (painel.open === abrir) return;
-          if (pack && !abrir && el.matches('.pack-recolher')) {
-            el.click(); // O controle já devolve o foco à miniatura.
-            return;
-          }
-          painel.open = abrir;
-          // O PACK oculta a miniatura enquanto exibe a página ampliada.
-          const recolher = pack && abrir && painel.querySelector('.pack-faixa > .pack-recolher');
-          focar(recolher || el);
-          return;
-        }
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          const grupo = lista(painel.parentElement, pack ?
-            ':scope > .pack-item:not([open]) > summary, :scope > .pack-item[open] > .pack-body > .pack-faixa > .pack-recolher' :
-            ':scope > details > summary');
-          const i = grupo.indexOf(el);
-          if (i >= 0 && grupo.length > 1) {
-            e.preventDefault();
-            const passo = e.key === 'ArrowDown' ? 1 : -1;
-            focar(grupo[(i + passo + grupo.length) % grupo.length]);
-          }
-          return;
-        }
-      }
-
-      // A confirmação é imediata nos cartões. O temporizador pertence apenas ao Notifica Floripa.
-      const cartao = el.matches(cartoes) || el.matches('.indice-lista button');
-      const confirmar = (cartao && e.key === 'ArrowDown') || (e.key === ' ' && el.matches('a[href]'));
-      if (confirmar) {
-        if (!e.repeat && el.matches('a[href]') && prepareLink(el)) navegarPorAcao(e,el);
-        if (!e.defaultPrevented) {
-          e.preventDefault();
-          if (!e.repeat) el.click();
-        }
+      // O índice apenas desloca a ficha até o bloco escolhido.
+      if (e.key === 'ArrowDown' && el.matches('.indice-lista button')) {
+        e.preventDefault();
+        if (!e.repeat) el.click();
         return;
       }
       if (e.key === 'Enter' || e.key === ' ') {
-        if (cartao && e.repeat) e.preventDefault();
+        if (e.repeat && el.matches('.indice-lista button')) e.preventDefault();
         return;
       }
       const proximo = destino(itens,el,e.key,origem);

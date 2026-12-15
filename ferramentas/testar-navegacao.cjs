@@ -28,6 +28,7 @@ class Node {
   dispatchEvent(e){e.target ||= this;for(const l of [...(this.events[e.type]||[])]){if(l.once)this.events[e.type]=this.events[e.type].filter(x=>x!==l);l.cb(e);}return true;}
 }
 class Doc extends Node {
+  getElementById(id){return this.querySelectorAll('*').find(el=>el.id===id)||null;}
   constructor(url,loading){super('document',null,9);this.ownerDocument=this;this.url=url;this.readyState=loading?'loading':'complete';this.documentElement=new Node('html',this);this.head=new Node('head',this);this.body=new Node('body',this);this.appendChild(this.documentElement);this.documentElement.append(this.head,this.body);this.currentScript={src:new URL('../assets/modo-visat.js',url).href,hasAttribute(){return false;}};}
   createElement(tag){const el=new Node(tag,this);if(tag==='template')el.content=new Node('fragment',this,11);return el;}
 }
