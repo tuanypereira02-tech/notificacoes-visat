@@ -111,7 +111,8 @@
       const consulta = el("a", {
         class: "consulta-cadsus", href: "https://cadastro.saude.gov.br/", target: "_blank", rel: "noopener noreferrer"
       }, "Consultar CADSUS");
-      cns.closest("label").after(consulta);
+      const mae = grade.querySelector('input[name="nome_mae"]');
+      (mae || cns).closest("label").after(consulta);
     }
     form.insertBefore(el("section", { class: "bloco", "data-se": b.se && b.se.join("=") }, el("h2", {}, b.titulo), grade), $("#avisos"));
   });

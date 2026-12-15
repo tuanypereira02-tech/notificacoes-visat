@@ -177,3 +177,11 @@ label.oculto{display:none!important}
 
 #sugestoes-mun_res {padding:0;overscroll-behavior:contain}
 #sugestoes-mun_res li.ativo {background:#dceaf5;box-shadow:inset 3px 0 #0079b8}
+
+@layer tipografia-visat {
+  @media (min-width:900px) {
+    #ficha .grade > label:has(input[name="cpf"]) {grid-column:1 / span 3!important}
+    #ficha .grade > label:has(input[name="cns"]) {grid-column:4 / span 3!important}
+    #ficha .grade > label:has(input[name="nome_mae"]) {grid-column:7 / span 6!important}
+  }
+}
