@@ -21,9 +21,31 @@
     if (link.textContent.trim() === 'Plano de melhorias') link.remove();
   }
 
-  const linkPagina = arquivo => Array.from(menu.querySelectorAll('a')).find(
-    link => new URL(link.href).pathname.endsWith('/' + arquivo) || link.href === window.VisatPortal?.url(arquivo)
-  );
+  const enderecos = new Map(Array.from(menu.querySelectorAll('a'), link => [link, link.href]));
+  const linkPagina = arquivo => Array.from(enderecos.keys()).find(link => {
+    const endereco = enderecos.get(link);
+    return new URL(endereco).pathname.endsWith('/' + arquivo) || endereco === window.VisatPortal?.url(arquivo);
+  });
+
+  // Sem href, o navegador não exibe o endereço da hospedagem ao passar o mouse ou focar o item.
+  for (const [link, endereco] of enderecos) {
+    if (new URL(endereco).origin !== location.origin) continue;
+    link.removeAttribute('href');
+    link.setAttribute('role', 'link');
+    link.tabIndex = 0;
+    link.style.cursor = 'pointer';
+    const abrirPagina = novaAba => {
+      if (novaAba) window.open(endereco, '_blank', 'noopener');
+      else location.assign(endereco);
+    };
+    link.addEventListener('click', evento => abrirPagina(evento.ctrlKey || evento.metaKey || evento.shiftKey));
+    link.addEventListener('auxclick', evento => { if (evento.button === 1) abrirPagina(true); });
+    link.addEventListener('keydown', evento => {
+      if (evento.key !== 'Enter' || evento.repeat) return;
+      evento.preventDefault();
+      abrirPagina(evento.ctrlKey || evento.metaKey);
+    });
+  }
   const acidente = linkPagina('acidentes.html');
   if (acidente) acidente.textContent = 'Acidente de trabalho';
 

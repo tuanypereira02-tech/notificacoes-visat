@@ -565,7 +565,7 @@
       const listaNrs = el.closest(normas);
       if (menu && menu.getRootNode().host?.hasAttribute('data-visat-moldura')) {
         if (e.key === 'ArrowDown' && el.matches('button[aria-expanded="false"]')) el.click();
-        itens = lista(menu,'a[href],button');
+        itens = lista(menu,'a[href],a[role="link"],button');
       } else if (notifica) {
         return; // Perfis e agravos já usam a ordem das etapas.
       } else if (grade && el.matches('.chip input')) {
