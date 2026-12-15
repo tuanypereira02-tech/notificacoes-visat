@@ -124,8 +124,8 @@ html:not([data-modo="replica"]) body :is(header.topo,#fake-a){max-width:1080px!i
 </div></dialog><script>
 // Fluxo de trabalho da SMS Florianópolis (orientação oficial da Secretaria)
 const FLUXO={
- rede:a=>`<h4>3 · ${a}</h4><p>Acesse o sistema de registro de agravos.</p><p><strong>No campo Observações do Celk, registre a ocupação e o nome da empresa (empregador) da pessoa notificada.</strong></p><a class="btn" href="https://florianopolis.celk.com.br/vigilancia/registroagravo/cadastroRegistroAgravo" target="_blank" rel="noopener" data-aviso-celk>Acessar Celk Saúde</a>`,
- externo:a=>`<h4>3 · ${a}</h4><p>Ao concluir, revise os dados e confirme o envio para receber o protocolo.</p><a class="btn" href="${linkFicha(CHAVES[a]||'at')}">Abrir formulário</a>
+ rede:a=>`<h4>3 · ${a}</h4><p>Acesse o sistema de registro de agravos.</p><a class="btn" href="https://florianopolis.celk.com.br/vigilancia/registroagravo/cadastroRegistroAgravo" target="_blank" rel="noopener" data-aviso-celk>Acessar Celk Saúde</a>`,
+ externo:a=>`<h4>3 · ${a}</h4><a class="btn" href="${linkFicha(CHAVES[a]||'at')}">Abrir formulário</a>
  <p><strong>Atendimento em hospital com Núcleo de Vigilância Hospitalar:</strong> o núcleo deve ser comunicado imediatamente.</p>
  <div class="hosp"><span>Hospital Florianópolis<em>(48) 3380-8700</em></span><span>Hospital Governador Celso Ramos<em>(48) 3664-3600</em></span><span>Hospital Infantil Joana de Gusmão<em>(48) 3664-3200</em></span><span>Hospital Nereu Ramos<em>(48) 3665-9401</em></span><span>Hospital Universitário<em>(48) 3721-2067</em></span></div>`,
  cidadao:a=>`<h4>3 · ${a}</h4><p>Entre em contato com o <strong>CIEVS Florianópolis</strong>: +55 (48) 93300-9983</p><a class="btn" href="tel:+5548933009983">Ligar agora</a>`
