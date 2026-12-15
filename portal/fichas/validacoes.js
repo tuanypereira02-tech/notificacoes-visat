@@ -68,7 +68,8 @@
   // O DDD 55 é nacional. Só retire o prefixo internacional explícito ou excedente.
   function telefoneNacional(v) {
     const d = v.replace(/[\s().-]/g, "");
-    return d.replace(/^(?:\+55|55(?=\d{10,11}$))/, "").replace(/^0+/, "");
+    const nacional = /^\s*\(/.test(v) ? d : d.replace(/^(?:\+55|55(?=\d{10,11}$))/, "");
+    return nacional.replace(/^0+/, "");
   }
 
   const regras = {

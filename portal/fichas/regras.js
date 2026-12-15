@@ -24,18 +24,42 @@
     if (nome) nome.dataset.regra = "nome";
   }
 
-  // 2. Permita colar o número completo com +55 antes de aplicar a máscara nacional.
+  // 2. Os 15 caracteres definidos na ficha comportam o DDD, o número e a máscara.
   form.querySelectorAll("[data-tel]").forEach(inp => {
     inp.dataset.regra = "telefone";
-    inp.maxLength = 22;
-    inp.addEventListener("input", () => {
-      const d = V.telefoneNacional(inp.value);
-      if (!/^\d{1,11}$/.test(d)) return;
+    inp.inputMode = "tel";
+    // Normalize antes que o maxlength corte o fim de um telefone colado com +55.
+    inp.addEventListener("paste", e => {
+      if (!e.clipboardData) return;
+      e.preventDefault();
+      const { value, selectionStart: i, selectionEnd: f } = inp;
+      const restantes = V.soDigitos(value.slice(0, i) + value.slice(f));
+      const texto = e.clipboardData.getData("text");
+      const parte = restantes ? texto.replace(/[\s().-]/g, "") : V.telefoneNacional(texto);
+      if (!/^\d+$/.test(parte) || restantes.length + parte.length > 11) {
+        avisar(inp, "Cole um telefone com DDD e até 11 dígitos.");
+        return;
+      }
+      inp.setRangeText(parte, i, f, "end");
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    inp.addEventListener("beforeinput", e => {
+      if (e.inputType === "insertText" && e.data && !/^\d+$/.test(e.data)) e.preventDefault();
+    });
+    inp.addEventListener("input", e => {
+      const aviso = inp.closest("label")?.querySelector(".aviso-auto");
+      if (aviso) aviso.remove();
+      const nacional = V.telefoneNacional(inp.value);
+      if (!/^\d*$/.test(nacional)) return;
+      const d = nacional.slice(0, 11);
       const depois = V.soDigitos(inp.value.slice(inp.selectionStart)).length;
       inp.value = d.length > 2 ? `(${d.slice(0, 2)}) ${d.length > 10 ? d.slice(2, 7) + "-" + d.slice(7) : d.length > 6 ? d.slice(2, 6) + "-" + d.slice(6) : d.slice(2)}` : d;
       if (depois) {
         let pos = inp.value.length, faltam = depois;
         while (pos && faltam) if (/\d/.test(inp.value[--pos])) faltam--;
+        if (e.inputType === "deleteContentBackward") {
+          while (pos && !/\d/.test(inp.value[pos - 1])) pos--;
+        }
         inp.setSelectionRange(pos, pos);
       }
     });
@@ -334,8 +358,8 @@
     }
     // Base local: complementa com a Receita (BrasilAPI) o telefone e a situação cadastral
     const preencherTelefone = telefone => {
-      const tel = campo("tel_emp"), t = V.soDigitos(telefone || "");
-      if (tel && !tel.value && t.length >= 10) {
+      const tel = campo("tel_emp"), t = V.telefoneNacional(String(telefone || ""));
+      if (tel && !tel.value && /^[1-9]\d{9,10}$/.test(t)) {
         set("tel_emp", t);
         tel.dispatchEvent(new Event("blur"));
       }
