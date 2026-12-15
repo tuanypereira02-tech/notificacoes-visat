@@ -221,6 +221,11 @@ label.oculto{display:none!important}
       & .grade:has([data-nome="tipo_exp"]) > label:has(select[name="local"]) {grid-column:5 / span 8!important}
     }
     @media (min-width:900px) {
+      & .grade:has(input[name="dt_atendimento"]) {
+        & > label:has(input[name="dt_atendimento"]) {grid-column:1 / span 3!important}
+        & > label:has(input[name="mun_atend"]) {grid-column:4 / span 4!important}
+        & > label:has(input[name="us_atendimento"]) {grid-column:8 / span 5!important}
+      }
       & .grade:has(input[name="mun_ocor"]) {
         & > label:has(input[name="hora_acidente"]) {grid-column:1 / span 3!important}
         & > label:has(select[name="tipo"]) {grid-column:4 / span 3!important}
