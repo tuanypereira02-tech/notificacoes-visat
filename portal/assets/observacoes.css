@@ -161,10 +161,3 @@ html:root:has(.vo-equipe[open],.vo-cartao[open],.visat-resumo-dialog[open]) > bo
 .vo-atalhos :is(.vo-botao,.vo-nova):hover {background:#164a7b}
 
 .vo-atalhos :is(.vo-botao,.vo-nova) {font:600 14px/1.25 Roboto,Arial,sans-serif}
-
-/* Reserva espaço para os atalhos fixos abaixo da marca nos rodapés largos. */
-@media (min-width: 64rem) {
-  html[data-modo="replica"] body:has(.vo-atalhos) [data-visat-moldura="rodape"] {
-    padding-bottom: 20px;
-  }
-}

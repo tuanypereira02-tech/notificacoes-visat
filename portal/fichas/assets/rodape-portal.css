@@ -11,7 +11,7 @@ footer { background: var(--visat-fundo-barras, #0A1F5C); }
 .rodape-conteudo {
   width: min(100%, 1200px);
   margin: 0 auto;
-  padding: 18px clamp(16px, 2.4vw, 32px) 14px;
+  padding: 18px clamp(16px, 2.4vw, 32px) 36px;
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   position: relative;
