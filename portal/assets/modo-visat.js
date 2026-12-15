@@ -5,7 +5,7 @@
  * API: VisatPortal.mode, pages, url(arquivoOuSlug, fragmento), resolve(href, base),
  * prepareLink(elemento), refresh(raiz) e ready (Promise após preparar o documento).
  * A navegação na mesma aba depende do sandbox do contêiner. Apenas em clique primário ou
- * Espaço sobre um link, com gesto genuíno sem modificadores, tenta-se navegar no topo. Se o Sites
+ * tecla de ativação sobre um link, com gesto genuíno sem modificadores, tenta-se navegar no topo. Se o Sites
  * bloquear essa ação, abre-se uma nova aba dentro do mesmo gesto. Se ela também
  * for bloqueada, aparece um link explícito. Nunca há navegação no carregamento.
  */
@@ -291,7 +291,7 @@
 
   function navegarPorAcao(event, anchor) {
     const acao = (event.type === 'click' && event.button === 0) ||
-      (event.type === 'keydown' && event.key === ' ' && !event.repeat);
+      (event.type === 'keydown' && (event.key === ' ' || event.key === 'ArrowDown') && !event.repeat);
     if (mode !== 'oficial' || !event.isTrusted || event.defaultPrevented || !acao ||
         event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
     if (window.self === window.top) return; // Fora de um quadro, a navegação nativa basta.
@@ -338,6 +338,7 @@
     const ficha = !!document.getElementById('ficha');
     const notifica = !!principal.querySelector('.perfis [data-perfil]');
     const opcoes = 'summary, a[href], button';
+    const cartoes = 'details > summary, a.atalho-inicial, a.cartao-visat, .canais a.canal, .channels > a';
     const buscaPortal = '.visat-pesquisa input';
     const buscaNrs = '#legislacao-nrs-busca';
     const resultados = '#visat-pesquisa-resultados';
@@ -378,14 +379,28 @@
     }
 
     const estilo = document.createElement('style');
-    estilo.textContent = 'main :is(a[href],summary,button):focus-visible,' +
-      '.visat-pesquisa a:focus-visible,.indice-blocos button:focus-visible' +
-      '{outline:3px solid #0079b8!important;outline-offset:2px;scroll-margin-block:12px}';
+    estilo.textContent = `
+      main :is(a[href],button):focus-visible, .visat-pesquisa a:focus-visible,
+      .indice-blocos button:focus-visible, main details:has(> summary:focus-visible) {
+        outline: 3px solid #0079b8 !important;
+        outline-offset: 2px;
+        scroll-margin-block: 12px;
+      }
+      main details > summary:focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+      }
+    `;
     if (!notifica) document.head.append(estilo);
+
+    function opcoesIniciais() {
+      const grupo = lista(principal,cartoes);
+      return grupo.length ? grupo : lista(principal,opcoes);
+    }
 
     // Quando o Sites exibe o quadro depois do carregamento, aguardar o primeiro desenho visível.
     const inicial = notifica ? principal.querySelector('.perfis button.ativo') :
-      ficha ? null : lista(principal, opcoes)[0];
+      ficha ? null : opcoesIniciais()[0];
     if (inicial && !location.hash && document.activeElement === document.body) {
       const observador = new IntersectionObserver(entradas => {
         if (!entradas.some(e => e.isIntersecting)) return;
@@ -436,26 +451,37 @@
         origem = document.querySelector(buscaPortal);
       } else if (el === document.body || el === document.documentElement) {
         if (!e.key.startsWith('Arrow') || window.scrollY > 1 || location.hash) return;
-        const escolhas = lista(principal,opcoes);
+        const escolhas = opcoesIniciais();
         if (escolhas.length) {
           e.preventDefault();
           focar(escolhas[e.key === 'ArrowLeft' ? escolhas.length - 1 : 0]);
         }
         return;
       } else if (principal.contains(el) && el.matches(opcoes)) {
-        itens = lista(principal,opcoes);
+        // Um cartão aberto não intercala os links internos entre os títulos.
+        if (el.matches('details > summary')) {
+          const bloco = el.parentElement.parentElement;
+          itens = lista(bloco,':scope > details > summary');
+        } else if (el.matches(cartoes)) {
+          itens = lista(el.closest(normas) || el.parentElement,'a[href]');
+        } else itens = lista(principal,opcoes);
         if (el.closest(normas)) origem = document.querySelector(buscaNrs);
         else if (el.closest('.atalhos-iniciais')) origem = document.querySelector(buscaPortal);
       } else return;
 
-      // Enter é nativo em links. Espaço e Enter já ativam botões e resumos.
-      if (e.key === 'Enter' || e.key === ' ') {
-        if (e.key !== ' ' || !el.matches('a[href]')) return;
-        if (!e.repeat && prepareLink(el)) navegarPorAcao(e, el);
+      // A confirmação é imediata nos cartões. O temporizador pertence apenas ao Notifica Floripa.
+      const cartao = el.matches(cartoes) || el.matches('.indice-lista button');
+      const confirmar = (cartao && e.key === 'ArrowDown') || (e.key === ' ' && el.matches('a[href]'));
+      if (confirmar) {
+        if (!e.repeat && el.matches('a[href]') && prepareLink(el)) navegarPorAcao(e,el);
         if (!e.defaultPrevented) {
           e.preventDefault();
           if (!e.repeat) el.click();
         }
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        if (cartao && e.repeat) e.preventDefault();
         return;
       }
       const proximo = destino(itens,el,e.key,origem);
