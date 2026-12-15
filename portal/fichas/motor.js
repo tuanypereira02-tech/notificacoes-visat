@@ -183,6 +183,7 @@
     "Dados clínicos e relação com o trabalho": "Dados clínicos"
   };
   const nomesIndice = {
+    "Exames do acidentado (data zero)": "Exames acidentado",
     "A lesão": "Lesão",
     "O acidente": "Acidente",
     "Fatores que contribuíram": "Fatores contribuintes",
