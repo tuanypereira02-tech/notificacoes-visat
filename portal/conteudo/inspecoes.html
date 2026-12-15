@@ -65,7 +65,13 @@ main h1{font-size:22px!important;text-align:left;color:#0A1F5C}
   .replica-conteudo main .riscos-cartoes summary.cartao-visat:is(:hover,:focus-visible) .icone-atalho {
     color:#fff!important;background:#0a1f5c!important
   }
-  .riscos-cartoes .desc {margin:0 14px!important;padding:0 0 14px!important;hyphens:none!important}
+  .riscos-cartoes .desc {margin:0 14px!important;padding:0 0 14px!important}
+  .replica-conteudo main .riscos-cartoes summary.cartao-visat > small,
+  .replica-conteudo main .riscos-cartoes p.desc {
+    text-align:justify!important;text-align-last:start!important;
+    -webkit-hyphens:none!important;hyphens:none!important;
+    word-break:normal!important;overflow-wrap:normal!important
+  }
   @media (max-width:920px) {
     .riscos-cartoes {grid-template-columns:repeat(2,minmax(0,1fr))}
     .riscos-cartoes > details:nth-child(n) {grid-column:auto}
