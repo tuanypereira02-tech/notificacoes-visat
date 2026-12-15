@@ -819,7 +819,7 @@
         b.addEventListener('pointerdown', function (evento) { evento.preventDefault(); });
         var porNome = campoAtivo === c.nome;
         var rotulo = r[2] + (r[1] && r[1] !== r[2] ? ' (' + r[1] + ')' : '');
-        var nome = el('span', 'visat-loc-nome', porNome ? [rotulo, fmtCnpj(r[0]), d.bairros[r[6]]].filter(Boolean).join(' – ') : titulo(r[1] || r[2]));
+        var nome = el('span', 'visat-loc-nome', porNome ? [rotulo, fmtCnpj(r[0]), d.bairros[r[6]]].filter(Boolean).join(' – ') : titulo(rotulo));
         var subs = d.cnaeSinan[r[3]] || [];
         var cnaeTxt = subs.length === 1 ? subs[0] + ' – ' + titulo(descricaoCnae(subs[0])) : d.cnaes[r[3]] ? 'CNAE ' + d.cnaes[r[3]] : '';
         var m = d.municipios[r[12]] || [];

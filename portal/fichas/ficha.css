@@ -341,7 +341,16 @@ main.ficha .indice-titulo, main.ficha .bloco > h2 { --visat-h2:18px; }
   opacity: 1;
 }
 
-/* Também evita a segunda linha quando o navegador reaproveita uma versão anterior da grade. */
-#ficha input[data-base="municipios"] ~ .valor-inteiro {
-  display: none !important;
+/* Só o campo fechado usa reticências. A lista pode quebrar o texto em várias linhas. */
+#ficha .grade > label, #ficha .grade :is(input,select) { min-width:0 }
+#ficha .grade :is(input:not([type]),input[type="text"],input[type="tel"]):not(:focus),
+#ficha .grade select {
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#ficha :is(option,.sugestoes li,.visat-loc-nome,.visat-loc-linha,.visat-bairros button) {
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
 }

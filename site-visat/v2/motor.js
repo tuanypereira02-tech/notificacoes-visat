@@ -295,7 +295,6 @@
   // Distribui os campos visíveis respeitando os grupos que devem ficar juntos.
   const medida = document.createElement("canvas").getContext("2d");
   const fixos = {cpf:3,cns:3,nome_mae:6,tipo:3,mun_ocor:6,dt_atendimento:3,mun_atend:4,us_atendimento:5};
-  const inteiros = new WeakMap();
   function textoSelecionado(c) {
     if (!c?.value) return "";
     if (c.tagName === "SELECT") return c.selectedOptions[0]?.textContent || "";
@@ -333,7 +332,7 @@
         const minimo = grande ? base : base <= 4 ? 1 : colunas;
         const n = fixo || Math.min(colunas, Math.max(minimo, Math.ceil((largura+espaco)/unidade)));
         if (usados+n>colunas || ["cpf","hora_acidente","dt_atendimento","nome_principal"].includes(nome)) fechar();
-        anterior = {x,c,n,largura,texto};
+        anterior = {x,n};
         planos.push(anterior);
         usados += n;
         if (usados === colunas) fechar();
@@ -344,21 +343,6 @@
       const span = "span "+(n*12/colunas);
       if (x.style.gridColumn !== span) x.style.gridColumn = span;
     }
-    // Só repetir o valor se ele não couber nem com a nova largura.
-    for (const p of planos) p.cortado = p.texto && p.c.dataset.base !== "municipios" && p.c.clientWidth && (p.largura>p.c.clientWidth || p.c.scrollWidth>p.c.clientWidth);
-    for (const {x,c,texto,cortado} of planos) {
-      if (!c) continue;
-      let detalhe = inteiros.get(c);
-      if (cortado) {
-        if (!detalhe) {
-          detalhe = el("span", {class:"valor-inteiro", "aria-hidden":"true"});
-          detalhe.style.overflowWrap = "anywhere";
-          inteiros.set(c,detalhe);
-        }
-        if (detalhe.textContent !== texto) detalhe.textContent = texto;
-        if (!detalhe.isConnected) (c.closest(".cid") || c).after(detalhe);
-      } else detalhe?.remove();
-    }
   }
   let reb = 0;
   function reagendar() {
@@ -367,7 +351,6 @@
   }
   form.addEventListener("change", () => { condicionais(); reagendar(); });
   form.addEventListener("input", e => {
-    inteiros.get(e.target)?.remove();
     if (!e.isTrusted || !e.target.value) reagendar();
   });
   form.addEventListener("focusout", reagendar);
@@ -762,7 +745,7 @@
       return [...itens].map(texto=>({texto})).sort(comparar);
     }
     return dados.filter(r=>r[0] && (r[1]||r[2])).map(r=>({
-      texto:[r[1]||r[2],r[4],r[0]].filter(Boolean).join(" · "), empresa:r
+      texto:[r[1],r[2] !== r[1] && r[2],r[4],r[0]].filter(Boolean).join(" · "), empresa:r
     })).sort(comparar);
   }
   function encerrar() {
