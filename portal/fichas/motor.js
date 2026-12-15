@@ -130,7 +130,9 @@
       const mae = grade.querySelector('input[name="nome_mae"]');
       (mae || cns).closest("label").after(consulta);
     }
-    form.insertBefore(el("section", { class: "bloco", "data-se": b.se && b.se.join("=") }, el("h2", {}, b.titulo), grade), $("#avisos"));
+    // O PDF identifica a seção pelo nome original da ficha.
+    const tituloTela = b.titulo === "Exames do acidentado (data zero)" ? "Exames do acidentado" : b.titulo;
+    form.insertBefore(el("section", { class: "bloco", "data-se": b.se && b.se.join("="), "data-titulo-pdf": b.titulo }, el("h2", {}, tituloTela), grade), $("#avisos"));
   });
 
   // Blocos da ficha: índice horizontal com atalhos para as seções visíveis.
@@ -165,7 +167,7 @@
     "Empresa ou empregador": "Empregador",
     "Fatores que contribuíram": "Fatores",
     "Proteção e vacinação": "EPI e vacinas",
-    "Exames do acidentado (data zero)": "Exames iniciais",
+    "Exames do acidentado": "Exames iniciais",
     "Pessoa-fonte, exames e conduta": "Pessoa-fonte",
     "Sinais, sintomas e diagnóstico": "Sinais e sintomas",
     "Exposição no trabalho e agravos": "Exposição",
@@ -183,7 +185,7 @@
     "Dados clínicos e relação com o trabalho": "Dados clínicos"
   };
   const nomesIndice = {
-    "Exames do acidentado (data zero)": "Exames acidentado",
+    "Exames do acidentado": "Exames acidentado",
     "A lesão": "Lesão",
     "O acidente": "Acidente",
     "Fatores que contribuíram": "Fatores contribuintes",
@@ -524,7 +526,7 @@
           gruposPdf.get(grupo).push([b.dataset.rotuloPdf, v]);
         } else if (v) itens.push([rot, v]);
       });
-      if (itens.length) out.push([sec.querySelector("h2").textContent, itens]);
+      if (itens.length) out.push([sec.dataset.tituloPdf || sec.querySelector("h2").textContent, itens]);
       out.push(...gruposPdf);
     });
     return out;
