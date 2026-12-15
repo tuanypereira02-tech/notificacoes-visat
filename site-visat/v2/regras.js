@@ -184,12 +184,17 @@
   }
   const doc = campo("doc_empresa");
   let revisaoEmpregador = 0, transferindoFoco = false;
-  const chavesEmpregador = ["nome_empresa", "doc_empresa", "mun_emp"];
+  const chavesEmpregador = ["nome_empresa", "doc_empresa"];
+  let edicaoEndereco = 0, edicaoNumero = 0, cadastroAplicado = "";
+  doc?.addEventListener("visat:edicao-endereco", () => edicaoEndereco++);
+  campo("num_emp")?.addEventListener("input", e => { if (e.isTrusted) edicaoNumero++; });
 
   function limparEmpregador(exceto) {
     revisaoEmpregador++;
+    cadastroAplicado = "";
+    doc?.dispatchEvent(new Event("visat:endereco-cadastro"));
     for (const nome of [...chavesEmpregador, "cnae", "situacao_cad", "matriz_filial",
-      "cep_emp", "bairro_emp", "logr_emp", "num_emp", "tel_emp", "uf_emp", "ibge_emp", "terceirizada"]) {
+      "tel_emp", "terceirizada"]) {
       const controle = campo(nome);
       if (!controle || controle === exceto) continue;
       controle.value = "";
@@ -222,10 +227,13 @@
   async function preencherEmpregador(evento) {
     const cnpjAtual = () => doc.value.toUpperCase().replace(/[.\s/\-]/g, "");
     const d = cnpjAtual();
+    if (d && evento.type === "blur" && d === cadastroAplicado) return;
     const revisao = ++revisaoEmpregador;
+    const enderecoInicial = edicaoEndereco, numeroInicial = edicaoNumero;
     const continua = () => revisao === revisaoEmpregador && cnpjAtual() === d && doc.dataset.preenchimentoManual !== "1";
     avisar(doc, "");
     if (doc.dataset.preenchimentoManual === "1" || !V.cnpjValido(d)) return;
+    doc.dispatchEvent(new Event("visat:consulta-cadastro"));
     avisar(doc, "Consultando…");
     let r = null, fonte = "";
     const cadastro = evento.detail?.c === d ? evento.detail : null;
@@ -250,12 +258,19 @@
     if (!continua()) return;
     if (!r) { avisar(doc, "CNPJ não encontrado."); return; }
     const set = (n, v) => { const c = campo(n); if (c && v) { c.value = v; c.dispatchEvent(new Event("input", { bubbles: true })); } };
-    set("nome_empresa", r.nome); set("logr_emp", r.logr); set("num_emp", r.num); set("bairro_emp", r.bairro);
-    set("cep_emp", r.cep && V.soDigitos(r.cep).replace(/(\d{5})(\d{3})/, "$1-$2")); set("uf_emp", r.uf);
+    set("nome_empresa", r.nome);
     const muns = await base("municipios");
     if (!continua()) return;
     const m = muns && muns.find(x => V.soDigitos(x[0]) && x[2] === r.uf && x[1].normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase() === String(r.mun || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase());
-    if (m) { set("mun_emp", `${m[1]} – ${m[2]} (${m[0]})`); set("ibge_emp", m[0]); } else set("mun_emp", r.mun);
+    cadastroAplicado = d;
+    // Uma consulta de CNPJ pode terminar depois que o usuário já corrigiu o local de trabalho.
+    if (enderecoInicial === edicaoEndereco) {
+      doc.dispatchEvent(new CustomEvent("visat:endereco-cadastro", {detail:{
+        mun: m ? `${m[1]} – ${m[2]} (${m[0]})` : r.mun, uf:r.uf, ibge:m?.[0],
+        cep: r.cep && V.soDigitos(r.cep).replace(/(\d{5})(\d{3})/, "$1-$2"),
+        bairro:r.bairro, logr:r.logr, num:r.num, preservarNumero:numeroInicial !== edicaoNumero
+      }}));
+    }
     const cn = await cnaeSinan(r.cnae);
     if (!continua()) return;
     if (cn) set("cnae", cn);
@@ -345,83 +360,159 @@
   const cnpjPrincipal = campo("cnpj_principal");
   cnpjPrincipal?.addEventListener("visat:empresa-selecionada", () => cnpjPrincipal.dispatchEvent(new Event("blur")));
 
-  // 2. CEP pelo endereço (ViaCEP): sugestões de rua ao digitar o logradouro; escolher preenche rua, bairro e CEP
-  [["res", "logr_res"]].forEach(([s, n]) => {
-    const inp = campo(n); if (!inp) return;
-    const dl = lista(inp, "dl-rua-" + s); let tempo;
-    let revisaoRua = 0;
-    const detalhes = ["num_res", "compl_res", "bairro_res", "zona"];
+  // 2. Endereço da residência e do empregador. Cada bloco controla suas próprias consultas.
+  for (const sufixo of ["res", "emp"]) {
+    const empresa = sufixo === "emp";
+    const mun = "mun_" + sufixo, uf = "uf_" + sufixo, ibge = "ibge_" + sufixo;
+    const cep = "cep_" + sufixo, logr = "logr_" + sufixo, bairro = "bairro_" + sufixo;
+    const numero = "num_" + sufixo;
+    const rua = campo(logr), municipio = campo(mun);
+    if (!rua || !municipio || !campo(cep)) continue;
+    const dl = lista(rua, "dl-rua-" + sufixo);
+    const doc = empresa ? campo("doc_empresa") : null;
+    const detalhes = empresa ? [numero] : [numero, "compl_res", "zona"];
     const dependentes = {
-      mun_res: ["uf_res","ibge_res","cep_res","logr_res",...detalhes,"tel_res"],
-      cep_res: ["logr_res",...detalhes],
-      logr_res: ["cep_res",...detalhes]
+      [mun]: [uf, ibge, cep, logr, bairro, ...detalhes, ...(empresa ? [] : ["tel_res"])],
+      [cep]: [logr, bairro, ...detalhes],
+      [logr]: [cep, bairro, ...detalhes],
+      [bairro]: [cep, logr, ...detalhes]
     };
-    function limparEndereco(nomes) {
-      clearTimeout(tempo);
-      revisaoRua++;
+    const chave = nome => nome === cep ? V.soDigitos(val(nome)) : norm(val(nome).trim());
+    const anteriores = {}, iniciais = {};
+    const memorizar = nome => { iniciais[nome] = anteriores[nome] = chave(nome); };
+    let revisao = 0, tempoRua, consulta, cidadeDoCep = false;
+    function cancelarConsultas() {
+      ++revisao;
+      clearTimeout(tempoRua);
+      consulta?.abort();
+      consulta = null;
       dl.replaceChildren();
-      inp.dispatchEvent(new Event("visat:fechar-sugestoes"));
-      for (const nome of nomes) {
-        const c = campo(nome);
-        if (!c) continue;
-        c.value = "";
-        delete c.dataset.codigo;
-        c.classList.remove("invalido");
-        c.removeAttribute("aria-invalid");
-        c.closest("label")?.querySelectorAll(".msg-campo,.aviso-auto").forEach(x => x.textContent = "");
+      rua.dispatchEvent(new Event("visat:fechar-sugestoes"));
+    }
+    function definir(nome, valor = "") {
+      const c = campo(nome);
+      if (!c) return;
+      c.value = valor;
+      delete c.dataset.codigo;
+      c.classList.remove("invalido");
+      c.removeAttribute("aria-invalid");
+      c.closest("label")?.querySelectorAll(".msg-campo,.aviso-auto").forEach(x => x.textContent = "");
+      if (nome in dependentes) memorizar(nome);
+    }
+    function limpar(nomes) {
+      for (const nome of nomes) definir(nome);
+    }
+    function atualizarMunicipio(texto, estado, codigo) {
+      definir(mun, texto);
+      definir(uf, estado);
+      definir(ibge, codigo);
+      if (codigo) municipio.dataset.codigo = codigo;
+      municipio.dispatchEvent(new Event("change", {bubbles:true}));
+    }
+    async function pesquisarCep(digitos) {
+      const pedido = revisao;
+      const controle = consulta = new AbortController();
+      try {
+        const resposta = await fetch(`https://viacep.com.br/ws/${digitos}/json/`, {signal:controle.signal});
+        if (!resposta.ok) return;
+        const r = await resposta.json();
+        if (pedido !== revisao || (!empresa && val("pais_res") !== "Brasil") || chave(cep) !== digitos ||
+            r.erro || !r.localidade || !r.uf || V.soDigitos(r.cep || "") !== digitos) return;
+        const codigo = String(r.ibge || "").slice(0,6);
+        const mudou = val(ibge) ? val(ibge) !== codigo :
+          municipio.value && norm(municipio.value.split(" – ")[0].trim()) !== norm(r.localidade);
+        if (mudou && !empresa) limpar(["tel_res", "zona"]);
+        cidadeDoCep = !municipio.value || !!mudou;
+        if (r.logradouro || mudou) definir(logr, r.logradouro || "");
+        if (r.bairro || mudou) definir(bairro, r.bairro || "");
+        atualizarMunicipio(`${r.localidade} – ${r.uf}${codigo ? " ("+codigo+")" : ""}`, r.uf, codigo);
+      } catch (_) {
+        // A edição manual continua disponível quando a consulta não responde.
+      } finally {
+        if (consulta === controle) consulta = null;
       }
     }
-    const sincronizar = {};
-    for (const [nome, nomes] of Object.entries(dependentes)) {
+    for (const [nome, campos] of Object.entries(dependentes)) {
       const c = campo(nome);
       if (!c) continue;
-      const chave = () => nome === "cep_res" ? V.soDigitos(c.value) : norm(c.value.trim());
-      let anterior = chave();
-      sincronizar[nome] = () => { anterior = chave(); };
-      c.addEventListener("focus", sincronizar[nome]);
-      const editar = () => {
-        const atual = chave();
-        if (anterior && atual !== anterior && (nome !== "cep_res" || anterior.length === 8 || !atual)) {
-          delete c.dataset.codigo;
-          limparEndereco(nomes);
+      memorizar(nome);
+      function editar() {
+        const atual = chave(nome);
+        if (atual === anteriores[nome]) return;
+        cancelarConsultas();
+        doc?.dispatchEvent(new Event("visat:edicao-endereco"));
+        delete c.dataset.codigo;
+        if (nome === mun) cidadeDoCep = false;
+        if (iniciais[nome] && atual !== iniciais[nome]) {
+          limpar(campos);
+          iniciais[nome] = "";
+          if (nome === cep && cidadeDoCep) {
+            limpar([mun, uf, ibge]);
+            cidadeDoCep = false;
+          }
         }
-        anterior = atual;
-      };
+        anteriores[nome] = atual;
+        if (nome === cep && atual.length === 8) {
+          memorizar(cep);
+          pesquisarCep(atual);
+        }
+      }
+      c.addEventListener("focus", () => memorizar(nome));
       c.addEventListener("input", e => { if (e.isTrusted) editar(); });
       c.addEventListener("visat:sugestao-selecionada", editar);
-      c.addEventListener("change", editar, true);
+      c.addEventListener("change", () => { editar(); memorizar(nome); }, true);
     }
-    campo("pais_res")?.addEventListener("change", () => {
-      if (val("pais_res") !== "Brasil") limparEndereco(dependentes.mun_res);
-    });
-
-    const cidadeUf = () => { const m = val("mun_" + s).match(/^(.+?)\s+–\s+([A-Z]{2})/); return m ? [m[1], m[2]] : [val("mun_" + s), val("uf_" + s)]; };
-    inp.addEventListener("input", () => {
-      clearTimeout(tempo);
-      const pedido = ++revisaoRua;
-      tempo = setTimeout(async () => {
-        const [cid, uf] = cidadeUf(), rua = inp.value.replace(/\s*·.*$/, "").trim();
-        if (!cid || !uf || rua.length < 3) return;
+    if (empresa) {
+      // Uma seleção de CNPJ substitui o endereço de uma só vez, sem consultas parciais.
+      doc?.addEventListener("visat:endereco-cadastro", e => {
+        cancelarConsultas();
+        cidadeDoCep = false;
+        const r = e.detail;
+        if (!r) { limpar([mun, ...dependentes[mun]]); return; }
+        definir(cep, r.cep || "");
+        definir(bairro, r.bairro || "");
+        definir(logr, r.logr || "");
+        if (!r.preservarNumero) definir(numero, r.num || "");
+        atualizarMunicipio(r.mun || "", r.uf || "", r.ibge || "");
+      });
+      doc?.addEventListener("visat:consulta-cadastro", cancelarConsultas);
+    } else {
+      campo("pais_res")?.addEventListener("change", () => {
+        cancelarConsultas();
+        cidadeDoCep = false;
+        if (val("pais_res") !== "Brasil") limpar([mun, ...dependentes[mun]]);
+      });
+    }
+    rua.addEventListener("input", () => {
+      clearTimeout(tempoRua);
+      const pedido = revisao;
+      const m = municipio.value.match(/^(.+?)\s+–\s+([A-Z]{2})/);
+      const [cidade, estado] = m ? [m[1],m[2]] : [municipio.value,val(uf)];
+      const trecho = rua.value.trim();
+      if (!cidade || !estado || trecho.length < 3 || trecho.includes(" · ")) return;
+      tempoRua = setTimeout(async () => {
+        const controle = consulta = new AbortController();
         try {
-          const r = await (await fetch(`https://viacep.com.br/ws/${uf}/${encodeURIComponent(cid)}/${encodeURIComponent(rua)}/json/`)).json();
-          if (pedido === revisaoRua && Array.isArray(r)) dl.replaceChildren(...r.filter(x => x.logradouro && !x.unidade).slice(0, 25)
+          const url = `https://viacep.com.br/ws/${estado}/${encodeURIComponent(cidade)}/${encodeURIComponent(trecho)}/json/`;
+          const r = await (await fetch(url, {signal:controle.signal})).json();
+          if (pedido === revisao && rua.value.trim() === trecho && Array.isArray(r)) dl.replaceChildren(...r.filter(x => x.logradouro && !x.unidade).slice(0, 25)
             .map(x => new Option(`${x.logradouro} · ${x.bairro} · ${x.cep}${x.complemento ? " (" + x.complemento + ")" : ""}`)));
-        } catch (_) {}
+        } catch (_) {
+          // Permitir que o usuário termine de digitar mesmo sem resposta.
+        } finally {
+          if (consulta === controle) consulta = null;
+        }
       }, 350);
     });
-    inp.addEventListener("change", () => {
-      const m = inp.value.match(/^(.+?) · (.*?) · (\d{5}-\d{3})/); if (!m) return;
-      clearTimeout(tempo);
-      revisaoRua++;
-      inp.value = m[1];
-      const b = campo("bairro_" + s), c = campo("cep_" + s);
-      if (b) b.value = m[2];
-      if (c) c.value = m[3];
-      // Ao sair do campo, o navegador pode emitir outro change com apenas o nome da rua.
-      sincronizar[n]();
-      sincronizar["cep_" + s]?.();
+    rua.addEventListener("change", () => {
+      const m = rua.value.match(/^(.+?) · (.*?) · (\d{5}-\d{3})/);
+      if (!m) return;
+      cancelarConsultas();
+      definir(logr, m[1]);
+      definir(bairro, m[2]);
+      definir(cep, m[3]);
     });
-  });
+  }
 
   // 3. Coerência da ficha (decisões VISAT)
   const anos = (de, ate) => { if (!de || !ate) return null; const a = new Date(de + "T00:00"), b = new Date(ate + "T00:00");

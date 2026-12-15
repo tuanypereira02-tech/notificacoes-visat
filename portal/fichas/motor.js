@@ -333,7 +333,7 @@
       if (x.style.gridColumn !== span) x.style.gridColumn = span;
     }
     // Só repetir o valor se ele não couber nem com a nova largura.
-    for (const p of planos) p.cortado = p.texto && p.c.clientWidth && (p.largura>p.c.clientWidth || p.c.scrollWidth>p.c.clientWidth);
+    for (const p of planos) p.cortado = p.texto && p.c.dataset.base !== "municipios" && p.c.clientWidth && (p.largura>p.c.clientWidth || p.c.scrollWidth>p.c.clientWidth);
     for (const {x,c,texto,cortado} of planos) {
       if (!c) continue;
       let detalhe = inteiros.get(c);
@@ -401,6 +401,13 @@
   // ---------------- Listas (CNES, municípios, CBO, CNAE) ----------------
   const normal = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const ordemAlfabetica = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
+  // Os mesmos nove municípios da base regional do portal, em códigos de seis dígitos.
+  const entorno = new Set(["421660","421190","420230","421570","420600","420120","420060","421725"]);
+  function prioridadeMunicipio(codigo) {
+    if (codigo === "420540") return 0;
+    if (entorno.has(codigo)) return 1;
+    return codigo.startsWith("42") ? 2 : 3;
+  }
   form.querySelectorAll("input[data-base]").forEach(inp => {
     const dl = document.getElementById(inp.getAttribute("list"));
     let pares = null;
@@ -421,13 +428,13 @@
       const termos = t.split(/\s+/).filter(Boolean);
       const casa = d => { const p = normal(d).split(/[^a-z0-9]+/); return termos.every(x => p.some(w => w.startsWith(x))); };
       // CBO: prioriza o início do cargo, mantendo os demais termos pesquisáveis.
-      const prefixoCbo = inp.dataset.base === "cbo" ? termos.join(" ") : "";
-      const prioridade = nome => prefixoCbo && normal(nome).startsWith(prefixoCbo) ? 1 : 0;
+      const prefixo = inp.dataset.base === "cbo" || ehMunicipio ? termos.join(" ") : "";
+      const prioridade = nome => prefixo && normal(nome).startsWith(prefixo) ? 1 : 0;
       const achados = pares.filter(([c, d]) => c.startsWith(t) || casa(d))
-        .sort(([ca, a], [cb, b]) => ehMunicipio && (ca === "420540" || cb === "420540")
-          ? Number(cb === "420540") - Number(ca === "420540")
-          : prioridade(b) - prioridade(a) || ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
-        .slice(0, prefixoCbo.length >= 4 ? 100 : 30);
+        .sort(([ca, a], [cb, b]) =>
+          (ehMunicipio ? prioridadeMunicipio(ca) - prioridadeMunicipio(cb) : 0) ||
+          prioridade(b) - prioridade(a) || ordemAlfabetica.compare(a, b) || ordemAlfabetica.compare(ca, cb))
+        .slice(0, prefixo.length >= 4 ? 100 : 30);
       dl.replaceChildren(...achados.map(([c, d]) => el("option", { value: `${d} (${c})` })));
     });
     inp.addEventListener("change", () => {
@@ -491,21 +498,6 @@
       dl.replaceChildren(...ordenada.map(x => el("option", { value: `${x.c} ${x.d}` })));
     });
     inp.addEventListener("change", async () => { await checarEMarcar(inp); reagendar(); });
-  });
-
-  // ---------------- CNPJ (base VISAT) e CEP (ViaCEP) ----------------
-  form.addEventListener("focusout", async e => {
-    const inp = e.target;
-    const s = inp.dataset.cep;
-    const cep = V.soDigitos(inp.value);
-    const manual = () => s === "emp" && form.elements.doc_empresa?.dataset.preenchimentoManual === "1";
-    if (s && cep.length === 8 && !manual()) {
-      try {
-        const r = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
-        if (!r.erro && V.soDigitos(inp.value) === cep && !manual()) { const set = (n, v) => { const c = form.elements[`${n}_${s}`]; if (c && !c.value && v) c.value = v; };
-          set("uf", r.uf); set("mun", r.localidade); set("ibge", (r.ibge || "").slice(0, 6)); set("bairro", r.bairro); set("logr", r.logradouro); }
-      } catch (_) {}
-    }
   });
 
   // ---------------- Máscaras e validação ----------------
@@ -714,10 +706,20 @@
     }
     const dados = await carregar("empresas") || [];
     if (["bairro_emp","logr_emp"].includes(c.name)) {
-      const i=c.name==="bairro_emp"?11:8;
       const mun=normal(form.elements.mun_emp?.value.split(" – ")[0]);
-      return [...new Set(dados.filter(r=>!mun||normal(r[4])===mun).map(r=>r[i]).filter(Boolean))]
-        .map(texto=>({texto})).sort(comparar);
+      const uf=form.elements.uf_emp?.value;
+      const itens=new Set();
+      for (const r of dados) {
+        if ((mun && normal(r[4])!==mun) || (uf && r[5]!==uf)) continue;
+        if (c.name==="bairro_emp") {
+          if (r[11]) itens.add(r[11]);
+        } else if (r[8]) {
+          const cep=V.soDigitos(String(r[12]||""));
+          itens.add(mun && uf && cep.length===8 && r[11]
+            ? `${r[8]} · ${r[11]} · ${cep.slice(0,5)}-${cep.slice(5)}` : r[8]);
+        }
+      }
+      return [...itens].map(texto=>({texto})).sort(comparar);
     }
     return dados.filter(r=>r[0] && (r[1]||r[2])).map(r=>({
       texto:[r[1]||r[2],r[4],r[0]].filter(Boolean).join(" · "), empresa:r

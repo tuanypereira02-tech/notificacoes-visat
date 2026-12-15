@@ -980,17 +980,23 @@
     ['cnpj', 'nome', 'cnae', 'mun', 'cep', 'bairro', 'end', 'num'].forEach(function (k) {
       if (!c[k]) return;
       var input = c[k];
+      // Com cidade e UF, o campo de rua tem a própria lista de endereços.
+      function buscaEndereco() {
+        return input.name === 'logr_emp' && c.mun?.value && c.uf?.value ||
+          input.name === 'cep_emp' && digitos(input.value).length === 8;
+      }
       input.addEventListener('input', function (evento) {
         if (evento.isTrusted && emModoManual() && (input === c.cnpj || input === c.nome) && !input.value.trim()) {
           delete c.cnpj.dataset.preenchimentoManual;
           c.cnpj.dispatchEvent(new Event('visat:modo-empregador'));
         }
         // Enquanto se digita um município, só a lista de municípios deve abrir.
-        if (input.dataset.base === 'municipios' || input.dataset.base === 'cnae') { fecharSugestoes(); return; }
+        if (buscaEndereco() || input.dataset.base === 'municipios' || input.dataset.base === 'cnae') { fecharSugestoes(); return; }
         if (evento.isTrusted && document.activeElement === input && !emModoManual()) abrirNoCampo(input);
         atualizar(evento);
       });
       input.addEventListener('change', function (evento) {
+        if (buscaEndereco()) return;
         // A busca já acompanha a digitação. Ao tabular para uma filial, não destrua a lista.
         if (evento.isTrusted && campoAtivo === input && !sugestoes.hidden) return;
         if (input === c.nome && (evento.isTrusted && campoAtivo === c.nome ||
