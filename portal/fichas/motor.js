@@ -106,6 +106,22 @@
 
   FICHA.blocos.forEach(b => {
     const grade = el("div", { class: "grade" }, b.campos.map(montarCampo).filter(Boolean));
+    // Na tela, a contratante continua na mesma grade do empregador.
+    const vinculo = form.elements.terceirizada;
+    if (vinculo && b.se?.[0] === "terceirizada" && grade.querySelector('[name="nome_principal"]')) {
+      const rotulos = {nome_principal:"Nome da contratante", cnpj_principal:"CNPJ da contratante", cnae_principal:"CNAE da contratante"};
+      const destino = vinculo.closest(".grade");
+      for (const campo of [...grade.children]) {
+        const nome = campo.querySelector("input").name;
+        const rot = campo.querySelector(".rot");
+        campo.dataset.se = b.se.join("=");
+        campo.dataset.grupoPdf = b.titulo;
+        campo.dataset.rotuloPdf = rot.textContent;
+        rot.textContent = rotulos[nome] || rot.textContent;
+        destino.append(campo);
+      }
+      return;
+    }
     const cns = grade.querySelector('input[name="cns"]');
     if (cns) {
       const consulta = el("a", {
@@ -417,7 +433,7 @@
   function coletar() {
     const out = [];
     form.querySelectorAll("section.bloco").forEach(sec => {
-      const itens = [];
+      const itens = [], gruposPdf = new Map();
       sec.querySelectorAll(".grade > label, .grade > fieldset").forEach(b => {
         if (b.hidden) return;
         if (b.querySelector(".linha-res")) {
@@ -435,9 +451,14 @@
         let v = [...cs].map(c => c.type === "date" && c.value ? c.value.split("-").reverse().join("/") : c.value).filter(x => x && x !== "—").join(" ");
         const un = b.querySelector("[data-unidade]");
         if (un && un.value) { const n = Number(b.querySelector(".tempo input").value); v = n ? `${n} ${plural(un.value, n)}` : ""; }
-        if (v) itens.push([rot, v]);
+        if (v && b.dataset.grupoPdf) {
+          const grupo = b.dataset.grupoPdf;
+          if (!gruposPdf.has(grupo)) gruposPdf.set(grupo, []);
+          gruposPdf.get(grupo).push([b.dataset.rotuloPdf, v]);
+        } else if (v) itens.push([rot, v]);
       });
       if (itens.length) out.push([sec.querySelector("h2").textContent, itens]);
+      out.push(...gruposPdf);
     });
     return out;
   }
