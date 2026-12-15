@@ -251,7 +251,7 @@ label.oculto{display:none!important}
     & fieldset.chips[data-nome="agentes_pneumo"] {
       container: agentes / inline-size;
       & .grade-chips {
-        display:flex;
+        display:flex!important;
         flex-wrap:wrap;
         & > .chip {
           flex:1 0 max-content;
@@ -263,7 +263,7 @@ label.oculto{display:none!important}
       }
       @container agentes (min-width:960px) {
         & .grade-chips {
-          display:grid;
+          display:grid!important;
           grid-template-columns:repeat(5,minmax(max-content,1fr))!important;
         }
       }
