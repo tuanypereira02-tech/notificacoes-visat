@@ -124,6 +124,42 @@
     'Como ocorreu':'Circunstâncias do acidente', 'A lesão':atendimento, 'Fatores que contribuíram':atendimento, 'Pessoa':'Pessoa notificada',
     'Empresa principal':nomeEmpresa, 'Informações complementares e observações':'Informações complementares' };
   const normalizar = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[?:]/g, '').trim().toLowerCase();
+  // Distúrbio de voz (NT nº 21/2025 e e-SUS Sinan 2.5.0): rótulos por extenso, caso e CID junto do agravo
+  // e cada "Outro" com a descrição informada. As demais fichas não passam por este ajuste.
+  const TIPO_VOZ = 'Distúrbio de voz relacionado ao trabalho';
+  const rotulosVoz = {
+    'Início sintomas': 'Data de início dos sintomas',
+    'Tempo exposição às situações de risco': 'Tempo de exposição às situações de risco'
+  };
+  const outrosVoz = {
+    'Especifique o outro sinal ou sintoma': 'Sinais e sintomas',
+    'Especifique a outra situação no ambiente': 'Situações de risco no ambiente',
+    'Especifique a outra situação na organização': 'Situações de risco na organização do trabalho'
+  };
+  const inicioVoz = ['Data notificação', 'Início sintomas', 'Tipo notificação', 'Agravo / doença', 'CID-10 agravo',
+    'Classificação do caso', 'CID-10 específico', 'Código unidade (CNES)', 'Unidade ou fonte notificadora'];
+  function ajustarVoz(secoes) {
+    for (const [secao, campos] of secoes) {
+      const ajustados = campos.filter(campo => {
+        const principal = campos.find(c => c.chave === outrosVoz[campo.chave]);
+        if (!principal) return true;
+        principal.valor = principal.valor.replace(/Outro$/, 'Outro: ' + campo.valor.trim());
+        return false;
+      });
+      for (const campo of ajustados) {
+        if (Object.values(outrosVoz).includes(campo.chave)) campo.longo = true;
+        campo.rotulo = rotulosVoz[campo.chave] || campo.rotulo;
+      }
+      if (secao === 'Dados da notificação') {
+        const posicao = c => inicioVoz.indexOf(c.chave) + 1 || 99;
+        ajustados.sort((a, b) => posicao(a) - posicao(b));
+        ajustados.ordemPronta = true;
+      }
+      secoes.set(secao, ajustados);
+    }
+    return secoes;
+  }
+
   function lerSecoes(secoesFicha, tipo, cidAgravo) {
     const secoes = new Map();
     const acidente = ['Acidente de trabalho', 'Óbito por acidente de trabalho'].includes(tipo);
@@ -180,6 +216,7 @@
       const ordem = Object.keys(modelos), lista = [...secoes].sort((a, b) => (ordem.indexOf(a[0]) + 1 || 99) - (ordem.indexOf(b[0]) + 1 || 99));
       secoes.clear(); lista.forEach(([k, v]) => secoes.set(k, v)); return secoes;
     }
+    if (tipo === TIPO_VOZ) return ajustarVoz(secoes);
     if (acidente && secoes.has(atendimento)) {
       const dados = secoes.get(atendimento), finais = secoes.get('Informações complementares');
       secoes.delete(atendimento); secoes.delete('Informações complementares');
@@ -299,7 +336,7 @@
       if (secao === nomeEmpresa && nome && normal.widthOfTextAtSize(nome.valor,9.05)>coluna-3) {
         ordem = new Map(ordemEmpresaExtensa.map((campo,i)=>[campo,i]));
       }
-      if (ordem) campos.sort((a,b)=>(ordem.get(a.chave) ?? Infinity)-(ordem.get(b.chave) ?? Infinity));
+      if (ordem && !campos.ordemPronta) campos.sort((a,b)=>(ordem.get(a.chave) ?? Infinity)-(ordem.get(b.chave) ?? Infinity));
       const linhas = [];
       let par = [];
       for (const campo of campos) {
