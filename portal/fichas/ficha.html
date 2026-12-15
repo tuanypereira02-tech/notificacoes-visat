@@ -33,11 +33,10 @@
   </form>
   <section id="concluida" hidden class="bloco concluida">
     <h2>Ficha concluída</h2>
-    <p id="protocolo-texto"></p>
-    <label class="email-envio">Seu e-mail (para receber o comprovante)<input type="email" id="email-envio" autocomplete="off"></label>
+    <p id="protocolo-texto" role="status" style="overflow-wrap:anywhere"></p>
+    <label class="email-envio">Seu e-mail<input type="email" id="email-envio" autocomplete="off"></label>
     <div class="acoes"><button type="button" id="btn-ver" class="secundario" title="Visualizar a ficha que vai para o e-mail da VISAT">Visualizar ficha</button><button type="button" id="btn-enviar">Enviar à VISAT</button></div>
     <div id="visualizacao" hidden role="dialog" aria-modal="true" aria-label="Ficha que será enviada à VISAT"><div class="folha"><button type="button" id="fechar-ver" class="secundario">Fechar</button><div id="conteudo-ver"></div></div></div>
-    <p class="nota">Destino: <span id="destino"></span>. O protocolo segue para o e-mail informado por quem notifica.</p>
   </section>
 </main>
 <footer class="rodape"><p>VISAT · Vigilância em Saúde do Trabalhador · SMS Florianópolis</p></footer>
@@ -45,7 +44,7 @@
 <script src="validacoes.js?v=20261208-2"></script>
 <script src="fichas.js?v=exames-opcoes"></script>
 <script src="causas-acidente-dados.js"></script>
-<script src="motor.js?v=fechar-fora"></script>
+<script src="motor.js?v=recado-unico"></script>
 <script src="regras.js?v=sem-confirmacoes"></script>
 <script src="localizador-empregador.js?v=setas-listas"></script>
 </body>

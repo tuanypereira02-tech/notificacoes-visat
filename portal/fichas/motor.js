@@ -568,8 +568,7 @@
     try { pdfFinal = await window.VisatPdfFicha.gerar(coletar(), FICHA.titulo, FICHA.cid); }
     catch (err) { avisos.innerHTML = "<strong>Não foi possível montar a ficha em PDF. Recarregue a página (Ctrl+F5) e tente novamente.</strong>"; return; }
     form.hidden = true; $("#concluida").hidden = false;
-    $("#protocolo-texto").textContent = "Ficha pronta. Confira o destino e envie para receber o protocolo.";
-    $("#destino").textContent = CFG.emailDestino;
+    $("#protocolo-texto").textContent = `A ficha será enviada para ${CFG.emailDestino}. Informe seu e-mail abaixo para receber o protocolo.`;
     $("#concluida").scrollIntoView({ behavior: "smooth" });
   });
 
