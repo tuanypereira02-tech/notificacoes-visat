@@ -23,6 +23,9 @@
   }
 
   var SITES = new URL('https://sites.google.com/view/visat-sms-pmf/');
+  // ID da incorporação publicada em /como-notificar. O fragmento põe o quadro
+  // do Sites na sequência de foco antes do primeiro Tab, sem mudar de site.
+  var quadroNotifica = '#6e118d68a9ad5e2e_0';
   // Reconhecer links de prévia antigos, mas sempre encaminhar para a página publicada.
   var SITES_DRAFT = new URL('/u/0/d/1V1gEo73Bk9LNYbjAY5AKdMRVWlR7cj3n/p/', SITES);
   var draftPageIds = {
@@ -101,6 +104,9 @@
       params.delete(key);
     });
     url.search = params.toString();
+    if (page.slug === 'como-notificar' && (!hash || hash === quadroNotifica)) {
+      hash = mode === 'oficial' ? quadroNotifica : '';
+    }
     url.hash = hash || '';
     return url.href;
   }

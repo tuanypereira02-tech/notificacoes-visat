@@ -73,7 +73,15 @@ function click(f,anchor,overrides={}) {
  let external=f.make('a',{href:'https://other.example/acidentes.html',target:'_blank'});api.prepareLink(external);equal(external.getAttribute('target'),'_blank');
  f=fixture('?modo=oficial');const ordinary=f.make('a',{href:'denuncias.html#assunto'});const host=f.make('div');const shadow=host.attachShadow();const shadowLink=f.make('a',{href:'como-notificar.html'},shadow);const fallbackHost=f.make('div');const template=f.make('template',{shadowrootmode:'open'},fallbackHost);const fallbackLink=f.make('a',{href:'dados.html'},template.content);f.make('script',{'data-so-replica-src':'../assets/moldura-visat.js'},f.d.head);
  api=f.runMode();equal(api.mode,'oficial');equal(ordinary.href,api.url('denuncias.html','#assunto'));equal(ordinary.getAttribute('target'),'_top');equal(shadowLink.href,api.url('como-notificar.html'));ok(fallbackHost.shadowRoot);equal(fallbackLink.href,api.url('dados.html'));equal(f.d.querySelectorAll('script[src]').length,0);
- for (const page of api.pages) equal(api.url(page.file),'https://sites.google.com/view/visat-sms-pmf/'+encodeURIComponent(page.slug));
+ const quadroNotifica='#6e118d68a9ad5e2e_0';
+ for (const page of api.pages) equal(api.url(page.file),'https://sites.google.com/view/visat-sms-pmf/'+encodeURIComponent(page.slug)+(page.slug==='como-notificar'?quadroNotifica:''));
+ const notificar=api.url('como-notificar.html');
+ equal(api.resolve(notificar).href,notificar);
+ equal(api.resolve('como-notificar.html?ficha=1e').href,notificar.replace('#','?ficha=1e#'));
+ equal(api.resolve('como-notificar.html#ficha').href,'https://sites.google.com/view/visat-sms-pmf/como-notificar#ficha');
+ const testeReplica=fixture().runMode();
+ equal(testeReplica.resolve(notificar).href,testeReplica.url('como-notificar.html'));
+ equal(new URL(testeReplica.url('como-notificar.html')).hash,'');
  const dynamic=f.make('a',{href:'acidentes.html#pack'},shadow);f.d.dispatchEvent({type:'click',composedPath:()=>[dynamic,shadow,host]});equal(dynamic.href,api.url('acidentes.html','#pack'));
  const mutationLink=f.make('a',{href:'contatos.html'},shadow);f.observers.find(o=>o.root===shadow).fn([{type:'childList',addedNodes:[mutationLink]}]);await Promise.resolve();equal(mutationLink.href,api.url('contatos.html'));
  f.runSearch();equal(f.d.querySelectorAll('.visat-pesquisa').length,0);f.d.documentElement.className='visat-inicio';f.runSearch();await api.ready;await Promise.resolve();equal(f.d.querySelectorAll('.visat-pesquisa').length,1);const input=f.d.querySelector('input');input.value='material biologico';input.dispatchEvent({type:'input'});let results=f.d.querySelector('ul');equal(results.querySelectorAll('a').length,1);equal(results.querySelector('a').href,api.url('acidentes.html'));equal(results.querySelector('a').getAttribute('target'),'_top');
