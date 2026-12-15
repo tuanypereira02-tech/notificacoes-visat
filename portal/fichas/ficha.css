@@ -163,3 +163,14 @@ label.oculto{display:none!important}
 
 .tem-sugestoes:has(.cnae-abrir) input { background-image:none;padding-right:44px; }
 .cnae-abrir { top:calc(1lh + 4px); }
+
+@layer tipografia-visat {
+  #ficha .grade > a.consulta-cadsus[href] {
+    justify-self:start; margin-top:-8px; min-height:24px!important;
+    padding:0!important; background:transparent!important; border:0!important;
+    border-radius:0!important; box-shadow:none!important; color:#075b88!important;
+    font:400 13px/1.4 Roboto,Arial,sans-serif!important;
+    text-decoration:underline!important; text-underline-offset:2px;
+  }
+  #ficha .grade > a.consulta-cadsus[href]:hover {color:#0a1f5c!important}
+}
