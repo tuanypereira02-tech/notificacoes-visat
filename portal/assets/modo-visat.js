@@ -403,6 +403,8 @@
     const ficha = !!document.getElementById('ficha');
     const notifica = !!principal.querySelector('.perfis [data-perfil]');
     const opcoes = 'summary, a:is([href],[role="link"]), button';
+    const horizontal = principal.hasAttribute('data-setas-horizontais');
+    const sequencia = opcoes + ', :is(h2,h3)[tabindex="-1"]';
     const titulos = 'details > summary, .pack-item[open] > .pack-body > .pack-faixa > .pack-recolher';
     const cartoes = titulos + ', a.atalho-inicial, a.cartao-visat, .canais a.canal, .channels > a';
     const buscaPortal = '.visat-pesquisa input';
@@ -420,7 +422,9 @@
     const caixa = el => el.closest('.chip') || el;
     function focar(el) {
       el.focus({preventScroll:true});
-      caixa(el).scrollIntoView({block:'nearest', inline:'nearest'});
+      // Na sequência horizontal, mantenha o foco longe das barras fixas do portal.
+      const bloco = horizontal && principal.contains(el) ? 'center' : 'nearest';
+      caixa(el).scrollIntoView({block:bloco, inline:'nearest'});
     }
 
     function expandir(painel, abrir) {
@@ -571,6 +575,7 @@
     if (!notifica) document.head.append(estilo);
 
     function opcoesIniciais() {
+      if (horizontal) return lista(principal,sequencia);
       const grupo = lista(principal,cartoes);
       return grupo.length ? grupo : lista(principal,opcoes);
     }
@@ -641,8 +646,14 @@
       } else if (el.closest(resultados)) {
         itens = lista(el.closest(resultados),'a:is([href],[role="link"])');
         origem = document.querySelector(buscaPortal);
+      } else if (horizontal && principal.contains(el) && el.matches(sequencia)) {
+        // Em Denúncias, percorra títulos e ações na ordem do texto. ↑ e ↓ apenas rolam.
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') return;
+        itens = opcoesIniciais();
       } else if (el === document.body || el === document.documentElement) {
-        if (!e.key.startsWith('Arrow') || window.scrollY > 1 || location.hash) return;
+        if (horizontal) {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        } else if (!e.key.startsWith('Arrow') || window.scrollY > 1 || location.hash) return;
         const escolhas = opcoesIniciais();
         if (escolhas.length) {
           e.preventDefault();
