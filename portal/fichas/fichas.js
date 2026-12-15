@@ -135,7 +135,7 @@
       C("local", "Local ocorrência", "chips1", { op: ["Instalações do contratante", "Via pública", "Instalações de terceiros", "Domicílio próprio", "Ignorado"], obrig: true, larg: 6 }),
       C("tipo_local", "Tipo de local", "sel", { op: ["Escola, hospital, unidade de saúde ou órgão público", "Comércio ou serviços", "Indústria ou construção", "Fazenda ou área rural produtiva", "Condomínio, alojamento ou habitação coletiva", "Área esportiva", "Outro"], larg: 6, seInicio: ["local", "Instalações"] }),
       C("papel", "Na hora do acidente, a pessoa era", "sel", { op: ["Condutor", "Passageiro", "Subindo ou descendo do veículo", "Não informado"], larg: 6 }),
-      C("cid_causa", "CID-10 da causa", "cid", { at: "causa", obrig: true, larg: 6 })
+      C("cid_causa", "CID-10 da causa", "cid", { at: "causa", obrig: true, larg: 12 })
     ]},
     { titulo: "A lesão", campos: [
       C("partes", "Parte do corpo atingida", "chips1", { botoes: true, op: ["Olho", "Cabeça", "Pescoço", "Tórax", "Abdome", "Mão", "Membro superior", "Membro inferior", "Pé", "Todo o corpo", "Outro", "Ignorado"], larg: 12 }),

@@ -425,7 +425,18 @@
       const ordenada = [...lista].sort((a, b) => ordemAlfabetica.compare(a.c, b.c));
       dl.replaceChildren(...ordenada.map(x => el("option", { value: `${x.c} ${x.d}` })));
     });
-    inp.addEventListener("change", () => checarEMarcar(inp));
+    if (inp.name === "cid_causa") {
+      const texto = el("span", {hidden:true, "aria-hidden":"true"});
+      texto.style.overflowWrap = "anywhere";
+      inp.closest(".cid").after(texto);
+      const mostrarInteiro = () => {
+        texto.hidden = !inp.value || inp.scrollWidth <= inp.clientWidth;
+        texto.textContent = texto.hidden ? "" : inp.value;
+      };
+      inp.addEventListener("input", () => { texto.hidden = true; });
+      inp.addEventListener("change", async () => { await checarEMarcar(inp); mostrarInteiro(); });
+      new ResizeObserver(mostrarInteiro).observe(inp);
+    } else inp.addEventListener("change", () => checarEMarcar(inp));
   });
 
   // ---------------- CNPJ (base VISAT) e CEP (ViaCEP) ----------------
