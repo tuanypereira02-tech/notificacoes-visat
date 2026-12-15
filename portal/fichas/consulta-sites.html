@@ -269,27 +269,42 @@ function escolherPerfil(botao) {
   botao.focus({preventScroll:true});
   botao.scrollIntoView({block:"nearest", inline:"nearest"});
 }
+function navegarPerfil(e, indice) {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
+  let proximo;
+  switch (e.key) {
+    case "ArrowRight": proximo = (indice + 1) % perfis.length; break;
+    case "ArrowLeft": proximo = (indice + perfis.length - 1) % perfis.length; break;
+    case "ArrowDown":
+      e.preventDefault();
+      clearTimeout(esperaDestino);
+      if (!e.repeat) focarAgravo(selecionado || itens[0]);
+      return;
+    case "Home": proximo = 0; break;
+    case "End": proximo = perfis.length - 1; break;
+    default: return;
+  }
+  e.preventDefault();
+  escolherPerfil(perfis[proximo]);
+}
 perfis.forEach((botao, indice) => {
   botao.addEventListener("click", () => escolherPerfil(botao));
-  botao.addEventListener("keydown", e => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
-    let proximo;
-    switch (e.key) {
-      case "ArrowRight": proximo = (indice + 1) % perfis.length; break;
-      case "ArrowLeft": proximo = (indice + perfis.length - 1) % perfis.length; break;
-      case "ArrowDown":
-        e.preventDefault();
-        clearTimeout(esperaDestino);
-        if (!e.repeat) focarAgravo(selecionado || itens[0]);
-        return;
-      case "Home": proximo = 0; break;
-      case "End": proximo = perfis.length - 1; break;
-      default: return;
-    }
-    e.preventDefault();
-    escolherPerfil(perfis[proximo]);
-  });
+  botao.addEventListener("keydown", e => navegarPerfil(e, indice));
 });
+
+// O perfil inicial já recebe as setas, sem deslocar a página nem tirar o foco de outro controle.
+const perfilAtual = () => Array.from(perfis).findIndex(botao => botao.dataset.perfil === perfil);
+document.addEventListener("DOMContentLoaded", () => {
+  if (!location.hash && document.activeElement === document.body && !avisoCelk.open) {
+    perfis[perfilAtual()]?.focus({preventScroll:true});
+  }
+}, {once:true});
+document.addEventListener("keydown", e => {
+  if ((e.target !== document.body && e.target !== document.documentElement) ||
+      avisoCelk.open || selecionado || !["ArrowRight","ArrowLeft","ArrowDown"].includes(e.key)) return;
+  navegarPerfil(e, perfilAtual());
+});
+
 function focarAgravo(item) {
   item.querySelector("h3 button").focus({preventScroll:true});
   item.scrollIntoView({block:"nearest", inline:"nearest"});
