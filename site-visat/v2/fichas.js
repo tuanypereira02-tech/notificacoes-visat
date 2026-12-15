@@ -176,15 +176,15 @@
       C("atendimento", "Ocorreu atendimento médico?", "chips1", { op: SNI, larg: 6 })
     ]},
     { titulo: "Exames do acidentado (data zero)", campos: [
-      C("ex_hiv", "Anti-HIV", "chips1", { op: RES, larg: 12 }), C("ex_hbsag", "HBsAg", "chips1", { op: RES, larg: 12 }),
-      C("ex_antihbs", "Anti-HBs", "chips1", { op: RES, larg: 12 }), C("ex_hcv", "Anti-HCV", "chips1", { op: RES, larg: 12 })
+      C("ex_hiv", "Anti-HIV", "chips1", { botoes: true, op: RES, larg: 12 }), C("ex_hbsag", "HBsAg", "chips1", { botoes: true, op: RES, larg: 12 }),
+      C("ex_antihbs", "Anti-HBs", "chips1", { botoes: true, op: RES, larg: 12 }), C("ex_hcv", "Anti-HCV", "chips1", { botoes: true, op: RES, larg: 12 })
     ]},
     { titulo: "Pessoa-fonte, exames e conduta", campos: [
-      C("fonte_conhecida", "Pessoa-fonte conhecida?", "chips1", { op: SNI, larg: 12 }),
-      C("f_hbsag", "HBsAg", "chips1", { op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
-      C("f_hbc", "Anti-HBc", "chips1", { op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
-      C("f_hiv", "Anti-HIV", "chips1", { op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
-      C("f_hcv", "Anti-HCV", "chips1", { op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
+      C("fonte_conhecida", "Pessoa-fonte conhecida?", "chips1", { botoes: true, op: SNI, larg: 12 }),
+      C("f_hbsag", "HBsAg", "chips1", { botoes: true, op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
+      C("f_hbc", "Anti-HBc", "chips1", { botoes: true, op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
+      C("f_hiv", "Anti-HIV", "chips1", { botoes: true, op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
+      C("f_hcv", "Anti-HCV", "chips1", { botoes: true, op: RES, larg: 12, se: ["fonte_conhecida", "Sim"] }),
       C("conduta_bio", "Conduta no acidente", "marcar", { op: ["Sem indicação de quimioprofilaxia", "Recusou quimioprofilaxia indicada", "Imunoglobulina humana contra hepatite B (HBIG)", "Vacina contra hepatite B", "AZT+3TC", "AZT+3TC+Indinavir", "AZT+3TC+Nelfinavir", "TDF/3TC + DTG", "Outro esquema de ARV"], larg: 12 }),
       outro("arv_outro", "Outro esquema de ARV (especificar)", "conduta_bio", "Outro esquema de ARV")
     ]},
