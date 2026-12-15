@@ -182,9 +182,17 @@
     "Tabagismo e outros trabalhadores": "Tabagismo",
     "Dados clínicos e relação com o trabalho": "Dados clínicos"
   };
+  const nomesIndice = {
+    "Fatores que contribuíram": "Fatores contribuintes",
+    "Dados de residência": "Dados residência",
+    "Trabalho da pessoa notificada": "Trabalho pessoa notificada"
+  };
   function ajustarNomes(botoes) {
     const visiveis = botoes.filter(b => b.clientWidth && b.title);
-    for (const b of visiveis) if (b.textContent !== b.title) b.textContent = b.title;
+    for (const b of visiveis) {
+      const nome = nomesIndice[b.title] || b.title;
+      if (b.textContent !== nome) b.textContent = nome;
+    }
     const longos = visiveis.filter(b => b.scrollWidth > b.clientWidth);
     for (const b of longos) b.textContent = nomesCurtos[b.title];
   }
@@ -192,7 +200,7 @@
   document.fonts.ready.then(() => ajustarNomes([...atalhos.values()]));
   secoes.forEach(secao => {
     const titulo = secao.querySelector("h2");
-    const atalho = el("button", { type: "button" }, titulo.textContent);
+    const atalho = el("button", { type: "button" }, nomesIndice[titulo.textContent] || titulo.textContent);
     atalho.addEventListener("click", () => {
       marcarSecao(secao);
       expandirIndice(false);
