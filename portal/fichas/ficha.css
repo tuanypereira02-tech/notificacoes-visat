@@ -189,3 +189,27 @@ label.oculto{display:none!important}
     #ficha .grade > label:has(input[name="nome_mae"]) {grid-column:7 / span 6!important}
   }
 }
+
+@layer tipografia-visat {
+  #ficha:has([data-nome="tipo_exp"]) {
+    & fieldset.chips, & .chip, & .chip span {min-width:0;overflow-wrap:anywhere}
+    & .grade-chips {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+    @media (min-width:761px) {
+      & [data-nome="tipo_exp"] .grade-chips {grid-template-columns:repeat(5,minmax(0,1fr))!important}
+      & .grade-chips:has(> :nth-child(7):last-child) {
+        grid-template-columns:repeat(12,minmax(0,1fr))!important;
+        & > .chip {grid-column:span 3}
+        & > .chip:nth-last-child(-n+3) {grid-column:span 4}
+      }
+    }
+    @media (min-width:560px) {
+      & .grade:has([data-nome="tipo_exp"]) > label:has(input[name="hora_acidente"]) {grid-column:1 / span 4!important}
+      & .grade:has([data-nome="tipo_exp"]) > label:has(select[name="local"]) {grid-column:5 / span 8!important}
+    }
+    @media (max-width:559px) {
+      & .grade-chips {grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px}
+      & .grade-chips > .chip {grid-column:span 3;padding-inline:4px!important}
+      & .grade-chips > .chip:nth-last-child(-n+3) {grid-column:span 2}
+    }
+  }
+}
