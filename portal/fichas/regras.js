@@ -75,7 +75,7 @@
     const box = e.target.closest("label,fieldset"); let a = box.parentElement.querySelector(".orientacao-cat");
     if (val("cat") === "Não") {
       if (!a) { a = document.createElement("div"); a.className = "orientacao orientacao-cat c12"; box.after(a); }
-      a.innerHTML = 'Ainda é possível emitir a CAT. <a href="https://www.gov.br/pt-br/servicos/registrar-comunicacao-de-acidente-de-trabalho-cat" target="_blank" rel="noopener">Registrar CAT</a>';
+      a.innerHTML = 'Ainda é possível emitir CAT - <a href="https://www.gov.br/pt-br/servicos/registrar-comunicacao-de-acidente-de-trabalho-cat" target="_blank" rel="noopener" aria-label="Registrar CAT">Registrar</a>';
     } else if (a) a.remove();
   });
 

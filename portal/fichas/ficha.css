@@ -129,6 +129,7 @@ input.outro{margin-top:8px}
 .aviso-auto{font-size:12px;color:#0079B8;font-weight:400;line-height:1.35}
 .orientacao{font-size:12px;color:#4A5D70;font-weight:400;line-height:1.4;background:#eef5fa;border-left:3px solid #0079B8;padding:6px 8px;margin-top:4px}
 .orientacao a{color:#0079B8}
+.orientacao-cat{margin-top:0;padding-block:2px}
 
 label.oculto{display:none!important}
 .email-envio{max-width:520px;margin:8px 0}
@@ -223,6 +224,7 @@ label.oculto{display:none!important}
     font:400 13px/1.4 Roboto,Arial,sans-serif!important;
     text-decoration:underline!important; text-underline-offset:2px;
   }
+  #ficha .orientacao-cat > a[href] {font-size:inherit!important}
   #ficha .visat-loc-pesquisa-externa :is(a[href],button):hover,
   #ficha .orientacao-cat > a[href]:hover,
   #ficha .grade > a.consulta-cadsus[href]:hover {color:#0a1f5c!important}
@@ -239,9 +241,37 @@ label.oculto{display:none!important}
   }
 }
 
+@media (min-width:761px) {
+  /* Esta linha só existe quando tabagismo e outros trabalhadores estão no mesmo bloco. */
+  #ficha .grade:has(> [data-nome="fumo"]):has([name="outros_trab"]) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    &:has(> label:not([hidden]) [name="tempo_fumo"]) {
+      grid-template-columns:1.2fr minmax(180px,.9fr) minmax(292px,1.1fr);
+    }
+    & > :is(label,fieldset) {grid-column:auto!important}
+    & legend {margin-bottom:4px}
+    & .grade-chips {display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));gap:6px}
+    & .tempo {grid-template-columns:repeat(2,minmax(0,1fr))}
+    & :is(select,input[type="number"]) {min-height:38px}
+    @media (max-width:850px) {
+      column-gap:8px;
+      &:has(> label:not([hidden]) [name="tempo_fumo"]) {
+        grid-template-columns:1fr 176px 270px;
+      }
+      & .grade-chips {gap:4px}
+      & .chip {padding-inline:3px}
+    }
+  }
+}
+
 @layer tipografia-visat {
   #ficha {
     @media (min-width:761px) {
+      & .grade:has(> [data-nome="fumo"]):has([name="outros_trab"]) {
+        @media (max-width:850px) {
+          & :is(.rot,legend) {font-size:13px!important}
+        }
+      }
       /* Dermatose e LER/DORT usam os mesmos três campos na linha de tratamento. */
       & .grade:has(select:is([name="teste_epi"],[name="limitacao"])) {
         & > label:has(select:is([name="teste_epi"],[name="limitacao"])) {grid-column:1 / span 4!important}
